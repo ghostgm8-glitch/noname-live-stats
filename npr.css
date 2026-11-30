@@ -97,3 +97,5 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .npr-match-winner button { width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere; }
 .app .npr-compare-table th:first-child { width:42%; }
 .app .npr-compare-table th:nth-child(2), .app .npr-compare-table th:last-child { width:29%; }
+.app .npr-rating-table thead th { font-size:clamp(11px,3vw,13px); overflow-wrap:normal; }
+.app .npr-rating-table th:nth-child(3):not(:last-child), .app .npr-rating-table td:nth-child(3):not(:last-child) { width:19%; }
