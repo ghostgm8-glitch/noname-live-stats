@@ -1,0 +1,44 @@
+.npr-theme {
+  --npr-bg: #0c0c0e;
+  --npr-card: #19191d;
+  --npr-highlight: #30171d;
+  --npr-red: #ff414d;
+  --npr-muted: #a5a5b0;
+  --npr-border: #303037;
+  color: #fff;
+  background: var(--npr-bg);
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.npr-panel { padding: 12px; border-radius: 12px; background: var(--npr-card); border: 1px solid var(--npr-border); min-width: 0; }
+.npr-panel h3 { margin: 0 0 8px; }
+.npr-panel header { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.npr-panel header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.npr-panel header strong { flex-shrink: 0; }
+.npr-theme small { display: block; color: var(--npr-muted); overflow-wrap: anywhere; }
+.npr-note { font-size: .86rem; line-height: 1.35; color: var(--npr-muted); margin: 6px 0; }
+.npr-metric { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(47%); align-items: start; gap: 16px; border-bottom: 1px solid var(--npr-border); padding: 8px 0; overflow-wrap: anywhere; }
+.npr-metric > div { min-width: 0; text-align: right; }
+.npr-metric:last-child { border-bottom: 0; }
+.npr-theme select, .npr-theme input, .npr-theme button { min-height: 48px; color: #fff; background: #111114; border: 1px solid var(--npr-border); border-radius: 8px; }
+.npr-theme :focus-visible { outline: 2px solid var(--npr-red); outline-offset: 1px; }
+.npr-theme select, .npr-theme input { width: 100%; min-width: 0; margin-top: 4px; padding: 0 6px; }
+.npr-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
+.npr-theme .npr-list-row { display: block; width: 100%; margin: 5px 0; text-align: left; overflow-wrap: anywhere; }
+.npr-theme button:hover { background-color: var(--npr-highlight); }
+.npr-theme details summary { min-height: 48px; display: list-item; align-content: center; cursor: pointer; color: #ff858d; }
+.npr-theme details + button, .npr-theme label + .npr-panel, .npr-panel + .npr-panel { margin-top: 8px; }
+.npr-theme .npr-positive { color: #59d99b; }
+.npr-theme .npr-negative { color: #ff858d; }
+.npr-theme .npr-position-def { color: #72afff; }
+.npr-theme .npr-position-mid { color: #59d99b; }
+.npr-theme .npr-position-att { color: #ff858d; }
+.npr-theme .npr-position-gk { color: #e0e0e7; }
+.npr-chart-scroll { overflow-x: auto; max-width: 100%; }
+.npr-chart { position: relative; height: 155px; }
+.npr-chart-controls { position: absolute; display: flex; inset: 0; }
+.npr-chart-controls button { flex: 0 0 64px; padding: 0; border: 0; background: transparent; }
+.npr-chart-controls button:hover { background-color: #ff414d19; }
