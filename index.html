@@ -63,6 +63,10 @@
   #playerRanking{overflow-x:scroll!important;touch-action:pan-x pan-y}
   #playerRanking table{width:max-content!important;min-width:100%!important}
 }
+/* Photos and badges from the verified team and player profiles of the league. */
+.sfl-identity{display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.sfl-crest,.sfl-portrait{width:30px;height:30px;object-fit:contain;flex:0 0 auto;border-radius:6px;background:var(--panel2)}
+.sfl-portrait{object-fit:cover}
 </style></head><body><main class="app">
 <header><div><h1>NoName LIVE STATS</h1><div class="sub">Публичная статистика команды · просмотр без регистрации</div></div><div class="row" style="align-items:center"><button id="pwaInstallBtn" class="primary hidden" type="button" style="min-height:44px">Установить</button><span class="pill" id="accessPill">Публичный режим</span></div></header>
 <section class="panel"><div class="row between"><div><h2>Сезон</h2><div class="sub">Отображаются только опубликованные данные</div></div><select id="seasonSelect" aria-label="Выбрать сезон"><option>Загрузка…</option></select></div><div id="seasonStatus" class="status" style="margin-top:10px">Подключение к базе данных…</div></section>
@@ -167,11 +171,23 @@ const [p,st,ts,g,c]=await Promise.all([
 const {data:pl,error:pe}=await db.from('players').select('id,name,is_active');if(pe)throw pe;
 players=pl||[];window._mp=p.data||[];stats=st.data||[];teamStats=ts.data||[];goals=g.data||[];cards=c.data||[];selectedMatch=matches[0].id;renderSeason(season);renderMatches();renderMatch(selectedMatch);renderPlayers();renderTeam();renderPublishManager();status(`${season.title}: ${matches.length} матчей загружено${adminPreview?' · предпросмотр администратора':''}.`)}
 function renderSeason(season){const wins=matches.filter(m=>m.home_score>m.away_score).length;const scored=matches.reduce((a,m)=>a+num(m.home_score),0);const passes=teamStats.reduce((a,t)=>a+num(t.passes),0);$('seasonKpis').innerHTML=[[matches.length,'Матчи'],[wins,'Победы'],[scored,'Голы NoName'],[passes,'Передачи']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}
-function renderMatches(){$('matchList').innerHTML=matches.map(m=>`<button class="match ${m.id===selectedMatch?'selected':''}" data-match="${m.id}"><span class="pill">${m.source_match_no}</span><span><b>${esc(m.opponent)}</b><small style="display:block">${esc(({completed:'Завершён',in_progress:'В процессе',scheduled:'Запланирован',cancelled:'Отменён'}[String(m.status||'').toLowerCase()]||m.status||'Завершён'))}</small></span><span class="score">${m.home_score}:${m.away_score}</span><span class="result ${m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw'}">${result(m)}</span></button>`).join('');document.querySelectorAll('[data-match]').forEach(b=>b.addEventListener('click',()=>{selectedMatch=b.dataset.match;renderMatches();renderMatch(selectedMatch)}))
+function sflImage(url,kind){
+ const asset=typeof url==='string'&&/^https:\/\/hb\.bizmrg\.com\/st\.sflspb\.ru\/(team\/\d+\/logo|player\/\d+\/photo)\/[a-f\d]{8,}(?:_\d+x\d+)?\.(?:jpg|jpeg|png|webp)$/i.exec(url);
+ if(!asset||!asset[1].startsWith(kind==='crest'?'team/':'player/'))return '';
+ return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="this.hidden=true">';
+}
+function sflPortrait(playerId){
+ for(const match of matches){
+  const photo=match.source_payload?.sfl_media?.portraits?.[playerId];
+  if(photo)return sflImage(photo,'portrait');
+ }
+ return '';
+}
+function renderMatches(){$('matchList').innerHTML=matches.map(m=>`<button class="match ${m.id===selectedMatch?'selected':''}" data-match="${m.id}"><span class="pill">${m.source_match_no}</span><span class="sfl-identity">${sflImage(m.source_payload?.sfl_media?.crest,'crest')}<span><b>${esc(m.opponent)}</b><small style="display:block">${esc(({completed:'Завершён',in_progress:'В процессе',scheduled:'Запланирован',cancelled:'Отменён'}[String(m.status||'').toLowerCase()]||m.status||'Завершён'))}</small></span></span><span class="score">${m.home_score}:${m.away_score}</span><span class="result ${m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw'}">${result(m)}</span></button>`).join('');document.querySelectorAll('[data-match]').forEach(b=>b.addEventListener('click',()=>{selectedMatch=b.dataset.match;renderMatches();renderMatch(selectedMatch)}))
 }
 function renderMatch(id){
  const m=matches.find(x=>x.id===id);if(!m)return;
- $('matchTitle').textContent=`№${m.source_match_no} · NoName — ${m.opponent} · ${m.home_score}:${m.away_score}`;
+ $('matchTitle').innerHTML=`<span class="sfl-identity">${sflImage(m.source_payload?.sfl_media?.crest,'crest')}<span>№${esc(m.source_match_no)} · NoName — ${esc(m.opponent)} · ${num(m.home_score)}:${num(m.away_score)}</span></span>`;
  const roster=window._mp.filter(x=>x.match_id===id);
  const byPlayer=new Map(players.map(p=>[p.id,p.name]));
  const rows=roster.map(r=>{
@@ -202,7 +218,7 @@ function renderMatch(id){
   if(cards)cards.classList.toggle('view-hidden',mode!=='cards');
  }));
 }
-function renderPlayers(){const agg=new Map();for(const r of stats){let a=agg.get(r.player_id);if(!a){a={id:r.player_id,passes:0,accurate:0,goals:0,assists:0,shots:0,on:0,tackles:0,interceptions:0};agg.set(r.player_id,a)}a.passes+=num(r.passes);a.accurate+=num(r.accurate_passes);a.goals+=num(r.goals);a.assists+=num(r.assists);a.shots+=num(r.shots);a.on+=num(r.shots_on_target);a.tackles+=num(r.tackles);a.interceptions+=num(r.interceptions)}const name=new Map(players.map(p=>[p.id,p.name]));const arr=[...agg.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||b.on-a.on);$('playerRanking').innerHTML=`<table><thead><tr><th>Игрок</th><th>Голы</th><th>ГП</th><th>Удары</th><th>В створ</th><th>Передачи</th><th>Точность паса</th><th>Отборы</th><th>Перехваты</th></tr></thead><tbody>${arr.map(a=>`<tr><td>${esc(name.get(a.id)||a.id)}</td><td>${a.goals}</td><td>${a.assists}</td><td>${a.shots}</td><td>${a.on}</td><td>${a.passes}</td><td>${fmtPct(a.accurate,a.passes)}</td><td>${a.tackles}</td><td>${a.interceptions}</td></tr>`).join('')}</tbody></table>`}
+function renderPlayers(){const agg=new Map();for(const r of stats){let a=agg.get(r.player_id);if(!a){a={id:r.player_id,passes:0,accurate:0,goals:0,assists:0,shots:0,on:0,tackles:0,interceptions:0};agg.set(r.player_id,a)}a.passes+=num(r.passes);a.accurate+=num(r.accurate_passes);a.goals+=num(r.goals);a.assists+=num(r.assists);a.shots+=num(r.shots);a.on+=num(r.shots_on_target);a.tackles+=num(r.tackles);a.interceptions+=num(r.interceptions)}const name=new Map(players.map(p=>[p.id,p.name]));const arr=[...agg.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||b.on-a.on);$('playerRanking').innerHTML=`<table><thead><tr><th>Игрок</th><th>Голы</th><th>ГП</th><th>Удары</th><th>В створ</th><th>Передачи</th><th>Точность паса</th><th>Отборы</th><th>Перехваты</th></tr></thead><tbody>${arr.map(a=>`<tr><td><span class="sfl-identity">${sflPortrait(a.id)}<span>${esc(name.get(a.id)||a.id)}</span></span></td><td>${a.goals}</td><td>${a.assists}</td><td>${a.shots}</td><td>${a.on}</td><td>${a.passes}</td><td>${fmtPct(a.accurate,a.passes)}</td><td>${a.tackles}</td><td>${a.interceptions}</td></tr>`).join('')}</tbody></table>`}
 function renderTeam(){const sums=teamStats.reduce((a,t)=>{for(const k of ['passes','accurate_passes','goals','shots','shots_on_target','shots_off_target','shots_blocked','interceptions','tackles','saves','errors','assists'])a[k]=(a[k]||0)+num(t[k]);return a},{});$('teamSummary').innerHTML=`<div class="kpis grid">${[['Передачи',sums.passes],['Точные передачи',sums.accurate_passes],['Точность передач',fmtPct(sums.accurate_passes,sums.passes)],['Голы',sums.goals],['Удары',sums.shots],['В створ',sums.shots_on_target],['Мимо',sums.shots_off_target],['Заблокировано',sums.shots_blocked],['Перехваты',sums.interceptions],['Отборы',sums.tackles],['Сейвы',sums.saves],['Голевые ошибки',sums.errors]].map(([l,v])=>`<div class="kpi"><b>${v??0}</b><span>${l}</span></div>`).join('')}</div>`}
 function renderPublishManager(){
  const box=$('publishManager');
