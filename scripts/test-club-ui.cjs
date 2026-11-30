@@ -121,6 +121,24 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('[data-npr-field=comparisonMode]').inputValue(),'average');
   const passes=page.locator('.metrics-table tr').filter({has:page.getByRole('rowheader',{name:'Передачи',exact:true})});
   assert.match(await passes.innerText(),/15,09.*16,60.*-1,51/s);
+  assert.deepEqual(await page.locator('.metrics-table thead th').evaluateAll(headings=>headings.flatMap(cell=>{
+    const range=document.createRange();
+    range.selectNodeContents(cell);
+    const text=range.getBoundingClientRect(), box=cell.getBoundingClientRect();
+    return text.left>=box.left-1&&text.right<=box.right+1?[]:[
+      {text:cell.textContent,width:box.width,textWidth:text.width,style:getComputedStyle(cell).fontSize}
+    ];
+  })),[]);
+  assert.deepEqual(await page.locator('.metrics-table tbody th').evaluateAll(cells=>cells.flatMap(cell=>{
+    const text=cell.firstChild;
+    if(!text)return [];
+    return [...text.textContent.matchAll(/\S+/g)].flatMap(word=>{
+      const range=document.createRange();
+      range.setStart(text,word.index);
+      range.setEnd(text,word.index+word[0].length);
+      return range.getClientRects().length<=1?[]:[word[0]];
+    });
+  })),[]);
   await page.locator('#nprTab .metrics-table-wrap').nth(1).screenshot({path:join(screenshotDir,'Player-Comparison.png')});
   await page.locator('[data-npr-field=comparisonMode]').selectOption('total');
   assert.match(await passes.innerText(),/166.*83.*\+83/s);

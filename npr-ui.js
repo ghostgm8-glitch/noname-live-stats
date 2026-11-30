@@ -30,7 +30,7 @@
 
   function comparisonHTML(rows, first, second, view, closed = []) {
     const longest=Math.max(9,...(first+' '+second).split(/\s+/).map(word=>word.length));
-    const minimum=Math.max(22,Math.ceil(2.25*longest));
+    const minimum=Math.max(24,Math.ceil(2.6*longest));
     const color = (row, side) => row.winner === side ? 'npr-positive' : '';
     const deltaColor = row => row.winner === 'a' ? 'npr-positive' : row.winner === 'b' ? 'npr-negative' : '';
     const value = (row,side) => n.formatComparison(row[side], row.mode);
@@ -40,7 +40,7 @@
       if(!list.length)return '';
       const heading = '<tr><th>Показатель</th><th class="compare-a">'+escape(first)+'</th><th class="compare-b">'+escape(second)+'</th><th>Разница</th></tr>';
       const contents = view === 'table'
-        ? '<div class="metrics-table-wrap"><table class="metrics-table" style="--metrics-width:'+minimum+'em"><thead>'+heading+'</thead><tbody>'+list.map(row=>'<tr><th scope="row">'+escape(row.label)+'</th>'+
+        ? '<div class="metrics-table-wrap"><table class="metrics-table" style="--metrics-width:'+minimum+'em"><thead>'+heading+'</thead><tbody>'+list.map(row=>'<tr><th scope="row" aria-label="'+escape(row.label)+'">'+escape(n.compactComparisonLabel(row.label))+'</th>'+
           ['a','b'].map(side=>'<td class="'+color(row,side)+'">'+escape(value(row,side))+'</td>').join('')+
           '<td class="'+deltaColor(row)+'">'+escape(delta(row))+(row.relative==null?'':'<small>'+escape(n.formatComparison(row.relative,'percent',true).replace(' п.п.','%'))+'</small>')+'</td></tr>').join('')+'</tbody></table></div>'
         : list.map(row=>'<div class="dual-chart"><b>'+escape(row.label)+'</b><div><span class="'+color(row,'a')+'">'+escape(value(row,'a'))+'</span>'+

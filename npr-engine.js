@@ -851,6 +851,7 @@ exports.comparisonRow = comparisonRow;
 exports.formatComparison = formatComparison;
 exports.surname = surname;
 exports.matchInsights = matchInsights;
+exports.compactComparisonLabel = compactComparisonLabel;
 const club_analytics_1 = require("./club-analytics");
 exports.comparisonGroups = ['Общие показатели', 'Передачи', 'Атака', 'Оборона', 'Дисциплина', 'Вратарская статистика'];
 const groups = {
@@ -910,6 +911,18 @@ function matchInsights(rows, side) {
         return [{ priority, magnitude, caption: caption + ' на ' + formatComparison(amount, row.mode, false).replace(/%$/, ' п.п.') + (unit ? ' ' + unit : '') }];
     }).sort((a, b) => b.priority - a.priority || b.magnitude - a.magnitude)
         .slice(0, 3).map(row => row.caption);
+}
+const compactLabels = {
+    'Удары, заблокированные соперником': 'Удары под блоком',
+    'Заработанные фолы': 'Фолы на игроке',
+    'Оборонительные действия': 'Действия в защите',
+    'Нереализованные моменты': 'Моменты без гола',
+    'Результативные действия': 'Гол + пас',
+    'Эффективность набора очков': 'Набор очков',
+    'Реализация ударов в створ': 'Реализация в створ',
+};
+function compactComparisonLabel(label) {
+    return compactLabels[label] ?? label;
 }
 
 return exports; })());

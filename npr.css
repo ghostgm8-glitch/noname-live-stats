@@ -159,9 +159,11 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .metric-group{margin:8px 0;background:#111114;border:1px solid #303037;border-radius:8px;padding:3px 8px;min-width:0}
 .metric-group summary{font-weight:700;cursor:pointer;min-height:48px;align-content:center}
 .metrics-table-wrap{overflow-x:auto;max-width:100%}
-.app .metrics-table{width:100%;min-width:var(--metrics-width,22em)!important;font-size:.75rem;table-layout:fixed;white-space:normal}
+.app .metrics-table{width:100%;min-width:var(--metrics-width,24em)!important;font-size:.75rem;table-layout:fixed;white-space:normal}
 .app .metrics-table :is(th,td){position:static;min-width:0!important;border:0;border-bottom:1px solid #303037;background:transparent;padding:6px 3px;font-variant-numeric:tabular-nums}
-.app .metrics-table :is(th,td):first-child{width:34%;text-align:left;overflow-wrap:break-word}
+.app .metrics-table :is(th,td):first-child{width:28%;text-align:left;overflow-wrap:break-word}
+.app .metrics-table thead th{font-size:.68rem;padding-inline:2px;text-align:center;overflow-wrap:normal}
+.app .metrics-table thead th:first-child{text-align:left}
 .app .metrics-table td{text-align:center;white-space:nowrap}
 .app .metrics-table small{display:block;color:#a5a5b0}
 .dual-chart{display:grid;text-align:center;margin:3px 0;padding:8px 3px;border-bottom:1px solid #303037;gap:4px}
