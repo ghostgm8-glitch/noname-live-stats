@@ -76,8 +76,10 @@ exports.calculateRollingForm = calculateRollingForm;
 exports.calculateStability = calculateStability;
 exports.compareNPRFormWindows = compareNPRFormWindows;
 exports.calculateRanking = calculateRanking;
+exports.calculateOverallRating = calculateOverallRating;
 exports.nprStandings = nprStandings;
 exports.nprRatingAwards = nprRatingAwards;
+exports.calculateMatchRatingTable = calculateMatchRatingTable;
 exports.calculatePlayerOfMatch = calculatePlayerOfMatch;
 exports.calculatePlayerRecords = calculatePlayerRecords;
 exports.calculateRatingHistory = calculateRatingHistory;
@@ -338,6 +340,9 @@ function compareNPRFormWindows(rows, period, chronological) {
         return null;
     return { current: a, previous: b, delta: a.mean - b.mean };
 }
+const compareRatingAverage = (a, b) => (a.value === null || b.value === null ? Number(a.value === null) - Number(b.value === null)
+    : b.sum * a.rated - a.sum * b.rated) || b.played - a.played;
+const comparePlayerNames = (a, b) => a.name.localeCompare(b.name, 'ru') || a.id.localeCompare(b.id);
 function calculateRanking(season, scope, kind = 'season', period = { last: npr_config_1.NPR_FORM_DEFAULT }) {
     const minimum = kind === 'stability' ? npr_config_1.NPR_STABILITY_MINIMUM : kind === 'form' ? (typeof period === 'object' && 'last' in period ? period.last : 1) : npr_config_1.NPR_MINIMUM[scope];
     const rows = [...season.byPlayer].flatMap(([id, appearances]) => {
@@ -349,15 +354,21 @@ function calculateRanking(season, scope, kind = 'season', period = { last: npr_c
         const value = kind === 'stability' ? calculateStability(selected)?.deviation ?? null : stats.mean;
         return [{ id, name: season.players.get(id), ...stats, value, missing: Math.max(0, minimum - stats.played), eligible: stats.played >= minimum && stats.rated === stats.played && value !== null }];
     });
-    const compare = (a, b) => (a.value === null || b.value === null ? Number(a.value === null) - Number(b.value === null)
-        : kind === 'stability' ? a.value - b.value : b.sum * a.rated - a.sum * b.rated) || b.played - a.played;
-    rows.sort((a, b) => compare(a, b) || a.name.localeCompare(b.name, 'ru') || a.id.localeCompare(b.id));
+    const compareStability = (a, b) => (a.value === null || b.value === null ? Number(a.value === null) - Number(b.value === null)
+        : a.value - b.value) || b.played - a.played;
+    const compare = kind === 'stability' ? compareStability : compareRatingAverage;
+    rows.sort((a, b) => compare(a, b) || comparePlayerNames(a, b));
     const eligible = rows.filter(row => row.eligible);
     return {
         main: eligible.map((row, i) => ({ ...row, rank: i > 0 && compare(row, eligible[i - 1]) === 0
                 ? eligible.findIndex(previous => compare(row, previous) === 0) + 1 : i + 1 })),
         provisional: rows.filter(row => !row.eligible),
     };
+}
+function calculateOverallRating(season) {
+    const { main, provisional } = calculateRanking(season, 'all');
+    return [...main, ...provisional.map(row => ({ ...row, rank: null }))]
+        .sort((a, b) => compareRatingAverage(a, b) || comparePlayerNames(a, b));
 }
 function nprStandings(season, scope) {
     const { main, provisional } = calculateRanking(season, scope);
@@ -370,15 +381,28 @@ function nprRatingAwards(season) {
         return value == null ? [] : [{ label, value, winners: leaders, format: 'rating' }];
     });
 }
+const compareMatchRatings = (a, b) => b.ratingUnits - a.ratingUnits || b.rawUnits - a.rawUnits;
+function calculateMatchRatingTable(roster, appearances) {
+    const scores = new Map(appearances.map(row => [row.playerId, row.breakdown]));
+    const rows = roster.map(player => ({ ...player, score: scores.get(player.id) ?? null }));
+    rows.sort((a, b) => (a.score && b.score ? compareMatchRatings(a.score, b.score)
+        : Number(a.score === null) - Number(b.score === null)) || comparePlayerNames(a, b));
+    let place = 0;
+    return rows.map(({ id, name, score }, index) => {
+        const previous = rows[index - 1]?.score;
+        if (score && (!previous || compareMatchRatings(previous, score) !== 0))
+            place = index + 1;
+        return { id, name, place: score ? place : null, value: score?.rating ?? null };
+    });
+}
 function calculatePlayerOfMatch(rows) {
     const valid = rated(rows);
     const best = valid.reduce((winner, row) => {
         if (!winner)
             return row;
-        const a = row.breakdown, b = winner.breakdown;
-        return a.ratingUnits > b.ratingUnits || a.ratingUnits === b.ratingUnits && a.rawUnits > b.rawUnits ? row : winner;
+        return compareMatchRatings(row.breakdown, winner.breakdown) < 0 ? row : winner;
     }, null);
-    return best ? valid.filter(row => row.breakdown.ratingUnits === best.breakdown.ratingUnits && row.breakdown.rawUnits === best.breakdown.rawUnits) : [];
+    return best ? valid.filter(row => compareMatchRatings(row.breakdown, best.breakdown) === 0) : [];
 }
 function calculatePlayerRecords(rows, teamMatches, awards, chronological = true) {
     const valid = rated(rows);

@@ -29,6 +29,12 @@
 .npr-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
 .npr-theme .npr-list-row { display: block; width: 100%; margin: 5px 0; text-align: left; overflow-wrap: anywhere; }
 .npr-theme button:hover { background-color: var(--npr-highlight); }
+.npr-rating-table { width: 100%; border-collapse: collapse; text-align: left; }
+.npr-rating-table th, .npr-rating-table td { padding: 6px; border-bottom: 1px solid var(--npr-border); }
+.npr-rating-table thead { color: var(--npr-muted); font-size: .86rem; }
+.npr-rating-table th:last-child, .npr-rating-table td:not(:first-child) { text-align: right; }
+.npr-rating-table th[scope="row"] { overflow-wrap: anywhere; }
+.npr-rating-table th[scope="row"] button { width: 100%; text-align: left; overflow-wrap: anywhere; }
 .npr-theme details summary { min-height: 48px; display: list-item; align-content: center; cursor: pointer; color: #ff858d; }
 .npr-theme details + button, .npr-theme label + .npr-panel, .npr-panel + .npr-panel { margin-top: 8px; }
 .npr-theme .npr-positive { color: #59d99b; }

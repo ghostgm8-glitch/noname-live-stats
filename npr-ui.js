@@ -48,7 +48,7 @@
     }
 
     function ratingCard(row) {
-      if (!row.breakdown) return note('NPR · оценка недоступна');
+      if (!row.breakdown) return note('Оценка недоступна');
       const match = row.match;
       const score = row.breakdown;
       const name = season.players.get(row.playerId);
@@ -58,27 +58,44 @@
         .map(part => metric(part.label + ' · ' + part.count + (part.count === part.effective ? '' : ' → ' + number(part.effective)), signed(part.contribution))).join('');
       return '<article class="npr-panel npr-rating-card"><header>' + assets.portrait(row.playerId) + '<div><b>' + escape(name) + '</b>' +
         '<small class="npr-position-' + row.position + '">' + escape(n.NPR_LABELS[row.position]) + '</small></div>' + assets.crest(match) +
-        '<strong style="color:' + color + '">NPR ' + number(score.rating) + '</strong></header>' +
+        '<strong style="color:' + color + '">Рейтинг ' + number(score.rating) + '</strong></header>' +
         note(match.opponent + ' · ' + category) + metric('К среднему до матча', signed(delta), '', emphasis(delta)) +
         '<details><summary>Как рассчитана оценка</summary>' +
         metric('База', number(score.base)) + metric('Положительные действия', signed(score.positive)) +
         metric('Штрафы', signed(-score.penalties)) + metric('Поправка за точность передач', signed(score.adjustment)) +
-        metric('До ограничения', number(score.raw)) + metric('Итоговый NPR', number(score.rating)) +
+        metric('До ограничения', number(score.raw)) + metric('Итоговый рейтинг', number(score.rating)) +
         metric('Точность передач', percent(score.passAccuracy)) + metric('Точность ударов', percent(score.shotAccuracy)) +
         metric('Реализация ударов', percent(score.conversion)) + parts + '</details>' +
-        button('npr-player', row.playerId, 'Профиль NPR') + '</article>';
+        button('npr-player', row.playerId, 'Рейтинг игрока') + '</article>';
     }
 
     function matchHTML(matchId) {
       const roster = season?.byMatch.get(matchId);
       if (!roster?.length) return '';
       const winners = season.winners.get(matchId) ?? [];
-      const award = winners.length ? panel('Игрок матча по NPR', winners.map(row =>
+      const award = winners.length ? panel('Игрок матча', winners.map(row =>
         metric(season.players.get(row.playerId), number(row.breakdown.rating))).join('')) : '';
-      return '<section class="npr-theme npr-match"><h3>NPR ' + n.NPR_VERSION + '</h3>' + award + roster.map(ratingCard).join('') + '</section>';
+      const ratings = n.calculateMatchRatingTable(roster.map(row => ({ id: row.playerId, name: season.players.get(row.playerId) })), roster);
+      return '<section class="npr-theme npr-match">' + award + panel('Рейтинг игроков за матч', ratingTable(ratings)) +
+        roster.map(ratingCard).join('') + '</section>';
+    }
+
+    function ratingTable(rows, seasonRatings = false) {
+      if (!rows.length) return note('Нет оценок для выбранного периода.');
+      const body = rows.map((row, index) => {
+        const place = seasonRatings ? (row.value === null ? '—' : index + 1) : (row.place ?? '—');
+        const status = seasonRatings && !row.eligible ? (row.value === null ? 'Без оценки' : 'Предварительно')
+          : seasonRatings && row.rank !== place ? 'Место с допуском · ' + row.rank : '';
+        const name = seasonRatings ? button('npr-player', row.id, row.name) : escape(row.name);
+        return '<tr><td>' + place + '</td><th scope="row">' + name + (status ? '<small>' + status + '</small>' : '') +
+          '</th>' + (seasonRatings ? '<td>' + row.played + '</td>' : '') + '<td><strong>' + number(row.value) + '</strong></td></tr>';
+      }).join('');
+      return '<table class="npr-rating-table"><thead><tr><th scope="col">№</th><th scope="col">Игрок</th>' +
+        (seasonRatings ? '<th scope="col">Матчи</th>' : '') + '<th scope="col">Рейтинг</th></tr></thead><tbody>' + body + '</tbody></table>';
     }
 
     function leaderboard(period) {
+      if (state.scope === 'all' && state.rank === 'season') return panel('Общая таблица', ratingTable(n.calculateOverallRating(season), true));
       const list = n.calculateRanking(season, state.scope, state.rank, period);
       const listRow = entry => '<button type="button" class="npr-list-row" data-npr-player="' + escape(entry.id) + '">' +
         metric((entry.rank ? entry.rank + '. ' : '') + entry.name, number(entry.value), entry.played + ' матч.' +
@@ -99,7 +116,7 @@
       const points = n.calculateRatingHistory(season, state.player, state.scope);
       const point = points.find(row => row.match.id === state.point);
       const chartSelector = select('chart', 'Показатель графика', [['match', 'За матч'], ['mean', 'Накопительный'], ['rank', 'Место']], state.chart);
-      if (!points.length) return panel('Динамика NPR', chartSelector + note('Недостаточно оценок или подтверждённого порядка матчей.'));
+      if (!points.length) return panel('Динамика рейтинга', chartSelector + note('Недостаточно оценок или подтверждённого порядка матчей.'));
       const values = points.map(row => state.chart === 'rank' ? row.rank : state.chart === 'mean' ? row.mean : row.breakdown.rating);
       const rankMax = Math.max(2, ...points.map(row => row.rank ?? 1));
       const x = i => 32 + i * 64;
@@ -126,10 +143,10 @@
         points.map((row, i) => '<button type="button" data-npr-point="' + escape(row.match.id) + '" aria-label="' +
           escape(row.match.opponent + ' · ' + (state.chart === 'rank' ? row.rank ?? 'без места' : number(values[i]))) + '"></button>').join('') + '</div></div></div>';
       const details = point ? panel('NoName — ' + point.match.opponent,
-        note(dateText(point.match)) + ratingCard(point) + metric('Накопительный NPR', number(point.mean)) +
+        note(dateText(point.match)) + ratingCard(point) + metric('Накопительный рейтинг', number(point.mean)) +
         metric('Место', point.rank ?? 'Предварительно') + metric('К предыдущему выступлению', signed(point.delta), '', emphasis(point.delta)) +
         button('npr-match', point.match.id, 'Открыть матч')) : '';
-      return panel('Динамика NPR', chartSelector + note('Нажми на точку. Серые подписи обозначают предварительные оценки.') +
+      return panel('Динамика рейтинга', chartSelector + note('Нажми на точку. Серые подписи обозначают предварительные оценки.') +
         (state.chart === 'rank' && values.every(value => value == null) ? note('Порог допуска ещё не достигнут.') : '') + chart + details);
     }
 
@@ -143,7 +160,7 @@
       const windows = n.compareNPRFormWindows(rows, period, season.chronological);
       const rivals = [...season.byPlayer.keys()].filter(id => id !== state.player).map(id => [id, season.players.get(id)])
         .sort((a, b) => a[1].localeCompare(b[1], 'ru'));
-      const comparison = panel('Сравнение игроков по NPR',
+      const comparison = panel('Сравнение игроков по рейтингу',
         select('other', 'Второй игрок', [['', 'Выбрать игрока'], ...rivals], state.other) +
         note('Для обоих игроков используется один период. При выборе последних матчей берутся матчи команды.') +
         (state.other ? [state.player, state.other].map(id => {
@@ -153,7 +170,7 @@
           const stats = n.calculatePlayerRecords(selected ?? [], season.matches.length, n.nprAwardCount(season, id, selected ?? []), season.chronological);
           const overallStats = n.calculateSeasonNPR(overall ?? []);
           const recent = n.calculateRollingForm(selected ?? [], { last: n.NPR_FORM_DEFAULT }, season.chronological);
-          return panel(season.players.get(id), metric('Общий NPR', number(overallStats.mean), overallStats.rated + ' оценок / ' + overallStats.played + ' матч.') +
+          return panel(season.players.get(id), metric('Общий рейтинг', number(overallStats.mean), overallStats.rated + ' оценок / ' + overallStats.played + ' матч.') +
             (state.scope === 'all' ? '' : metric(n.NPR_LABELS[state.scope], number(stats.mean), stats.rated + ' оценок / ' + stats.played + ' матч.')) +
             metric('Текущая форма за период', number(recent?.mean), (recent?.rated ?? 0) + ' / ' + n.NPR_FORM_DEFAULT + ' оценок') +
             metric('Стабильность', number(n.calculateStability(selected ?? [])?.deviation)) +
@@ -162,8 +179,8 @@
             metric('Доля от 7,00 / от 9,00', percent(stats.goodShare) + ' / ' + percent(stats.exceptionalShare)));
         }).join('') : ''));
       return panel(season.players.get(state.player), assets.portrait(state.player) +
-        metric('Средний NPR', number(summary.mean), summary.rated + ' оценок / ' + summary.played + ' матч.') +
-        metric('Участие в матчах команды', percent(summary.participation)) + metric('Награды игрока матча по NPR', summary.awards) +
+        metric('Средний рейтинг', number(summary.mean), summary.rated + ' оценок / ' + summary.played + ' матч.') +
+        metric('Участие в матчах команды', percent(summary.participation)) + metric('Награды «Игрок матча»', summary.awards) +
         metric('Матчи от 7,00 / 8,00 / 9,00', [summary.good, summary.great, summary.exceptional].join(' / ')) +
         metric('Доля матчей от 7,00', percent(summary.goodShare)) +
         metric('Лучшая серия из трёх', summary.peak3 == null ? 'Недостаточно данных' : number(summary.peak3)) + bestAndWorst(summary)) +
@@ -172,9 +189,9 @@
           const detail = row?.rank != null ? ' · место ' + row.rank : row?.mean != null ? ' · предв.' : '';
           return metric(n.NPR_LABELS[position], number(row?.mean), (row?.played ?? 0) + ' матч.' + detail);
         }).join('')) +
-        panel('Стабильность NPR', metric('Средняя оценка', number(stability?.mean)) + metric('Стандартное отклонение', number(stability?.deviation)) +
+        panel('Стабильность рейтинга', metric('Средняя оценка', number(stability?.mean)) + metric('Стандартное отклонение', number(stability?.deviation)) +
           metric('Минимум / максимум', number(stability?.min) + ' / ' + number(stability?.max))) +
-        panel('Текущая форма', form?.mean != null ? metric('Средний NPR за период', number(form.mean), form.rated + ' / ' + form.target + ' оценок') +
+        panel('Текущая форма', form?.mean != null ? metric('Средний рейтинг за период', number(form.mean), form.rated + ' / ' + form.target + ' оценок') +
           (form.complete ? '' : note('Неполная выборка.')) + metric('Разница со средним за сезон', signed(form.delta), '', emphasis(form.delta)) +
           (windows ? metric('Предыдущий сопоставимый период', number(windows.previous.mean), signed(windows.delta)) : '')
           : note('Недостаточно данных для выбранного периода.')) + history() + comparison;
@@ -182,7 +199,7 @@
 
     function render() {
       if (!season?.matches.length) {
-        root.innerHTML = panel('NPR ' + n.NPR_VERSION, note('Нет опубликованных завершённых матчей.'));
+        root.innerHTML = panel('Рейтинг игроков', note('Нет опубликованных завершённых матчей.'));
         return;
       }
       const names = [...season.byPlayer.keys()].map(id => [id, season.players.get(id)]).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
@@ -194,7 +211,7 @@
         (!state.player ? select('rank', 'Рейтинг', [['season', 'Сезон'], ['form', 'Форма'], ['stability', 'Стабильность']], state.rank) : '') +
         (state.player || state.rank === 'form' ? select('period', 'Период', choices, state.period) + dateInputs : '') + '</div>';
       const scroll = root.querySelector('.npr-chart-scroll')?.scrollLeft ?? 0;
-      root.innerHTML = panel('NPR ' + n.NPR_VERSION, note('Опубликованных завершённых матчей · ' + season.matches.length) + controls) +
+      root.innerHTML = panel('Рейтинг игроков', note('Опубликованных завершённых матчей · ' + season.matches.length) + controls) +
         (state.player ? profile(periodOf(state)) : leaderboard(periodOf(state)));
       const chart = root.querySelector('.npr-chart-scroll');
       if (chart) chart.scrollLeft = scroll;
