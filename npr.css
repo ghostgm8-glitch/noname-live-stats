@@ -48,3 +48,52 @@
 .npr-chart-controls { position: absolute; display: flex; inset: 0; }
 .npr-chart-controls button { flex: 0 0 64px; padding: 0; border: 0; background: transparent; }
 .npr-chart-controls button:hover { background-color: #ff414d19; }
+
+/* Clean Club uses the same club palette as Android. */
+:root { --bg:#0C0C0E; --panel:#19191D; --panel2:#111114; --line:#303037; --text:#FFFFFF; --muted:#A5A5B0; --blue:#72AFFF; --green:#59D99B; --red:#FF858D; --yellow:#E6BD71; }
+body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-nums; }
+.app { padding-inline:16px; }
+.app .panel, .app .kpi, .app .match, .app .player-card { background:var(--panel); border-color:var(--line); }
+.app button, .app select, .app summary { min-height:48px; }
+.app button, .app select { background:var(--panel2); border-color:var(--line); color:var(--text); }
+.app .primary, .app button.active, .app button[aria-pressed=true], .app .match.selected { background:#30171D; border-color:#FF414D; color:#FFFFFF; }
+.app .win { color:#59D99B; }.app .draw { color:#E0E0E7; }.app .loss { color:#FF858D; }
+.app .hidden { display:none !important; }
+.web-identity, .clean-score { display:flex; align-items:center; gap:12px; }
+.web-identity img { object-fit:contain; }
+.clean-score { justify-content:space-between; margin:12px 0; padding:16px; border-radius:14px; background:#30171D; }
+.clean-score > div { flex:1; min-width:0; display:grid; justify-items:center; gap:4px; text-align:center; overflow-wrap:anywhere; }
+.clean-score strong { font-size:clamp(20px, 5vw, 34px); }
+.clean-score small { color:var(--muted); }
+.crest-fallback { display:grid; place-items:center; min-height:40px; color:var(--muted); font-size:28px; }
+.clean-filters { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.clean-filters > button, .clean-filters > select { flex:1 1 auto; }
+.clean-match-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); gap:6px; margin:10px 0; }
+.clean-event { display:grid; grid-template-columns:45px 1fr; gap:16px; padding:10px 0; border-bottom:1px solid var(--line); }
+.goal-chart { display:block; width:100%; max-height:210px; }
+.goal-chart line { stroke:#303037; stroke-width:1; }.goal-chart text { fill:#A5A5B0; font-size:9px; text-anchor:middle; }
+.app .status, .app .notice { background:#111114; color:#E0E0E7; border-color:#303037; }
+.app .kpi b { color:#FFFFFF; }.app .kpi span { color:#A5A5B0; }
+.app .npr-rating-table { min-width:0 !important; table-layout:fixed; }
+.app .npr-rating-table th, .app .npr-rating-table td {
+  position:static; background:transparent; border:0; border-bottom:1px solid #303037; min-width:0; width:auto;
+  text-align:left; white-space:normal; overflow-wrap:anywhere; padding:6px 4px;
+}
+.app .npr-rating-table th:first-child, .app .npr-rating-table td:first-child { width:10%; }
+.app .npr-rating-table th:nth-child(3):not(:last-child), .app .npr-rating-table td:nth-child(3):not(:last-child) { width:16%; text-align:right; }
+.app .npr-rating-table th:last-child, .app .npr-rating-table td:last-child { width:24%; text-align:right; }
+.app .npr-rating-table th[scope=row] { font-weight:400; }
+.app .npr-rating-table th[scope=row] button { width:100%; font-weight:700; padding:5px 3px; background:transparent; border:0; }
+.app .npr-rating-table th[scope=row] button:hover { background:#30171D; }
+.app .npr-panel .npr-rating-table th[scope=row] small { font-weight:400; }
+.app nav.clean-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr)); }
+.app .clean-score img { width:42px; height:42px; object-fit:contain; }
+.app .clean-score > div { flex:1.15; }
+.app .clean-score > div:nth-child(2) { flex:.9; }
+.app .clean-score > div:last-child b { font-size:.88rem; }
+.npr-chart-controls { padding-left:24px; }
+.npr-match-winner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; }
+.npr-match-winner > div { flex:1; min-width:0; }
+.npr-match-winner button { width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.app .npr-compare-table th:first-child { width:42%; }
+.app .npr-compare-table th:nth-child(2), .app .npr-compare-table th:last-child { width:29%; }

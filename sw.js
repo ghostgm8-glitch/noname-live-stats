@@ -1,5 +1,5 @@
-const CACHE_NAME = 'noname-public-shell-v146-rating-table';
-const SHELL = ['./', './index.html', './npr-engine.js', './npr-ui.js', './npr.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
+const CACHE_NAME = 'noname-public-shell-clean-club';
+const SHELL = ['./', './index.html', './npr-engine.js', './npr-ui.js', './npr.css', './manifest.webmanifest', './icons/noname-mark.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

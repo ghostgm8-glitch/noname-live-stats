@@ -3,7 +3,7 @@
 const config = (function () { const exports = {};
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NPR_FIELDS = exports.NPR_COLORS = exports.NPR_PASS_BANDS = exports.NPR_ACTIONS = exports.NPR_FULL_PASS_SAMPLE = exports.NPR_VOLUME_FACTORS = exports.NPR_SCALE = exports.NPR_STABILITY_MINIMUM = exports.NPR_FORM_DEFAULT = exports.NPR_MINIMUM = exports.NPR_LABELS = exports.NPR_POSITIONS = exports.NPR_VERSION = void 0;
+exports.NPR_FIELDS = exports.NPR_NO_DATA_COLOR = exports.NPR_COLORS = exports.NPR_PASS_BANDS = exports.NPR_ACTIONS = exports.NPR_FULL_PASS_SAMPLE = exports.NPR_VOLUME_FACTORS = exports.NPR_SCALE = exports.NPR_STABILITY_MINIMUM = exports.NPR_FORM_DEFAULT = exports.NPR_MINIMUM = exports.NPR_LABELS = exports.NPR_POSITIONS = exports.NPR_VERSION = void 0;
 exports.NPR_VERSION = '1.1';
 exports.NPR_POSITIONS = ['def', 'mid', 'att', 'gk'];
 exports.NPR_LABELS = { all: 'Общий', field: 'Полевые', def: 'Оборона', mid: 'Полузащита', att: 'Атака', gk: 'Вратари' };
@@ -45,13 +45,14 @@ exports.NPR_PASS_BANDS = [
     [0, [-300, -400, -200, -300]],
 ];
 exports.NPR_COLORS = [
-    [900, 'Выдающееся', '#E6BD71'],
-    [800, 'Отличное', '#59D99B'],
-    [700, 'Хорошее', '#A9DF89'],
-    [600, 'Удовлетворительное', '#F1CF53'],
-    [500, 'Слабое', '#FFAE76'],
-    [100, 'Очень слабое', '#FF858D'],
+    [900, 'Выдающийся', '#E6BD71'],
+    [800, 'Отличный', '#59D99B'],
+    [700, 'Хороший', '#9DD59B'],
+    [600, 'Средний', '#E0E0E7'],
+    [500, 'Ниже среднего', '#F1AE68'],
+    [100, 'Слабый', '#FF858D'],
 ];
+exports.NPR_NO_DATA_COLOR = [0, 'Нет данных', '#A5A5B0'];
 exports.NPR_FIELDS = [
     'passes', 'accurate_passes', 'assists', 'successful_dribbles', 'blocked_actions', 'interceptions',
     'tackles', 'losses', 'beaten', 'fouls_committed', 'fouls_won', 'shots', 'shots_on_target',
@@ -63,7 +64,7 @@ const exports = {};
 const require = name => { if (name === './npr-config') return config; throw new Error('Unknown NPR import ' + name); };
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.inNPRScope = exports.isNPRPosition = exports.nprColor = exports.formatNPR = void 0;
+exports.inNPRScope = exports.isNPRPosition = exports.getNPRColor = exports.nprColor = exports.formatNPR = void 0;
 exports.validateMatchStatistics = validateMatchStatistics;
 exports.effectiveTenths = effectiveTenths;
 exports.calculateMatchNPR = calculateMatchNPR;
@@ -76,23 +77,28 @@ exports.calculateRollingForm = calculateRollingForm;
 exports.calculateStability = calculateStability;
 exports.compareNPRFormWindows = compareNPRFormWindows;
 exports.calculateRanking = calculateRanking;
-exports.calculateOverallRating = calculateOverallRating;
 exports.nprStandings = nprStandings;
 exports.nprRatingAwards = nprRatingAwards;
 exports.calculateMatchRatingTable = calculateMatchRatingTable;
 exports.calculatePlayerOfMatch = calculatePlayerOfMatch;
 exports.calculatePlayerRecords = calculatePlayerRecords;
 exports.calculateRatingHistory = calculateRatingHistory;
+exports.ratingChartHistory = ratingChartHistory;
+exports.ratingFactors = ratingFactors;
 exports.calculateMatchDelta = calculateMatchDelta;
 exports.nprAwardCount = nprAwardCount;
 const npr_config_1 = require("./npr-config");
 const unit = 10_000;
 const score = (value) => value / unit;
 const hundredths = (value) => Math.round((Math.abs(value) + Number.EPSILON * Math.abs(value)) * 100) * Math.sign(value);
-const formatNPR = (value) => value === null ? '—' : (hundredths(value) / 100).toFixed(2).replace('.', ',');
+const formatNPR = (value) => value == null || !Number.isFinite(value)
+    ? '—' : (hundredths(value) / 100).toFixed(2).replace('.', ',');
 exports.formatNPR = formatNPR;
-const nprColor = (value) => npr_config_1.NPR_COLORS.find(([min]) => hundredths(value) >= min) ?? npr_config_1.NPR_COLORS[5];
+const nprColor = (value) => value == null || !Number.isFinite(value) || value < npr_config_1.NPR_SCALE.min || value > npr_config_1.NPR_SCALE.max
+    ? npr_config_1.NPR_NO_DATA_COLOR : npr_config_1.NPR_COLORS.find(([min]) => hundredths(value) >= min) ?? npr_config_1.NPR_NO_DATA_COLOR;
 exports.nprColor = nprColor;
+const getNPRColor = (value) => (0, exports.nprColor)(value)[2];
+exports.getNPRColor = getNPRColor;
 const isNPRPosition = (value) => npr_config_1.NPR_POSITIONS.some(position => position === value);
 exports.isNPRPosition = isNPRPosition;
 const ratio = (numerator, denominator) => denominator ? numerator / denominator * 100 : null;
@@ -365,11 +371,6 @@ function calculateRanking(season, scope, kind = 'season', period = { last: npr_c
         provisional: rows.filter(row => !row.eligible),
     };
 }
-function calculateOverallRating(season) {
-    const { main, provisional } = calculateRanking(season, 'all');
-    return [...main, ...provisional.map(row => ({ ...row, rank: null }))]
-        .sort((a, b) => compareRatingAverage(a, b) || comparePlayerNames(a, b));
-}
 function nprStandings(season, scope) {
     const { main, provisional } = calculateRanking(season, scope);
     return new Map([...main, ...provisional.map(row => ({ ...row, rank: null }))].map(row => [row.id, row]));
@@ -448,6 +449,18 @@ function calculateRatingHistory(season, playerId, scope) {
         previous = value;
         return [{ ...row, breakdown: row.breakdown, mean: prefix.mean, rank: current?.rank ?? null, provisional: !current, delta }];
     });
+}
+function ratingChartHistory(season, playerId, scope, length) {
+    if (!season.chronological)
+        return [];
+    const history = new Map(calculateRatingHistory(season, playerId, scope).map(point => [point.match.id, point]));
+    const all = (season.byPlayer.get(playerId) ?? []).filter(row => (0, exports.inNPRScope)(row.position, scope));
+    const selected = length === 'season' ? all : all.slice(-Number(length));
+    return selected.map(row => history.get(row.match.id) ?? { ...row, mean: null, rank: null, provisional: true, delta: null });
+}
+function ratingFactors(breakdown) {
+    return breakdown.parts.filter(part => part.contributionUnits !== 0)
+        .sort((a, b) => Math.abs(b.contributionUnits) - Math.abs(a.contributionUnits));
 }
 function calculateMatchDelta(season, target) {
     if (!target.breakdown || !season.chronological)
