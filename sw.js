@@ -1,4 +1,4 @@
-const CACHE_NAME = 'noname-public-shell-v146';
+const CACHE_NAME = 'noname-public-shell-v147';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 
 self.addEventListener('install', event => {
