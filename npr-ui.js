@@ -154,7 +154,7 @@
           const overallStats = n.calculateSeasonNPR(overall ?? []);
           const recent = n.calculateRollingForm(selected ?? [], { last: n.NPR_FORM_DEFAULT }, season.chronological);
           return panel(season.players.get(id), metric('Общий NPR', number(overallStats.mean), overallStats.rated + ' оценок / ' + overallStats.played + ' матч.') +
-            metric(n.NPR_LABELS[state.scope], number(stats.mean), stats.rated + ' оценок / ' + stats.played + ' матч.') +
+            (state.scope === 'all' ? '' : metric(n.NPR_LABELS[state.scope], number(stats.mean), stats.rated + ' оценок / ' + stats.played + ' матч.')) +
             metric('Текущая форма за период', number(recent?.mean), (recent?.rated ?? 0) + ' / ' + n.NPR_FORM_DEFAULT + ' оценок') +
             metric('Стабильность', number(n.calculateStability(selected ?? [])?.deviation)) +
             metric('Лучший / худший матч', number(stats.best?.breakdown.rating) + ' / ' + number(stats.worst?.breakdown.rating)) +
@@ -168,8 +168,9 @@
         metric('Доля матчей от 7,00', percent(summary.goodShare)) +
         metric('Лучшая серия из трёх', summary.peak3 == null ? 'Недостаточно данных' : number(summary.peak3)) + bestAndWorst(summary)) +
         panel('Позиционные оценки', n.NPR_POSITIONS.map(position => {
-          const totals = n.calculateSeasonNPR(all.filter(row => row.position === position));
-          return metric(n.NPR_LABELS[position], number(totals.mean), totals.played + ' матч.');
+          const row = n.nprStandings(season, position).get(state.player);
+          const detail = row?.rank != null ? ' · место ' + row.rank : row?.mean != null ? ' · предв.' : '';
+          return metric(n.NPR_LABELS[position], number(row?.mean), (row?.played ?? 0) + ' матч.' + detail);
         }).join('')) +
         panel('Стабильность NPR', metric('Средняя оценка', number(stability?.mean)) + metric('Стандартное отклонение', number(stability?.deviation)) +
           metric('Минимум / максимум', number(stability?.min) + ' / ' + number(stability?.max))) +

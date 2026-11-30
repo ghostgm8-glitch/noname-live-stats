@@ -1,4 +1,4 @@
-const CACHE_NAME = 'noname-public-shell-v146-npr11';
+const CACHE_NAME = 'noname-public-shell-v146-rating-npr11';
 const SHELL = ['./', './index.html', './npr-engine.js', './npr-ui.js', './npr.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 
 self.addEventListener('install', event => {

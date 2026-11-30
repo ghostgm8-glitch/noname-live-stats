@@ -70,11 +70,14 @@ exports.calculateMatchNPR = calculateMatchNPR;
 exports.buildNPRSeason = buildNPRSeason;
 exports.calculateSeasonNPR = calculateSeasonNPR;
 exports.selectNPRPeriod = selectNPRPeriod;
+exports.nprComparisonMatches = nprComparisonMatches;
 exports.compareNPRPeriod = compareNPRPeriod;
 exports.calculateRollingForm = calculateRollingForm;
 exports.calculateStability = calculateStability;
 exports.compareNPRFormWindows = compareNPRFormWindows;
 exports.calculateRanking = calculateRanking;
+exports.nprStandings = nprStandings;
+exports.nprRatingAwards = nprRatingAwards;
 exports.calculatePlayerOfMatch = calculatePlayerOfMatch;
 exports.calculatePlayerRecords = calculatePlayerRecords;
 exports.calculateRatingHistory = calculateRatingHistory;
@@ -166,7 +169,7 @@ function groupByPlayer(rows) {
     return groups;
 }
 function buildNPRSeason(source, seasonId, access) {
-    const data = source.matches.filter(({ match }) => match.season_id === seasonId && match.status === 'completed' && (access === 'admin' || match.is_published === true));
+    const data = source.matches.filter(({ match }) => (seasonId === null || match.season_id === seasonId) && match.status === 'completed' && (access === 'admin' || match.is_published === true));
     const matches = [...new Map(data.map(({ match }) => [match.id, match])).values()];
     const duplicateMatches = new Set();
     const seen = new Set();
@@ -284,14 +287,13 @@ function selectNPRPeriod(rows, period, chronological) {
         return null;
     return rows.filter(({ match }) => match.match_date.slice(0, 10) >= period.from && match.match_date.slice(0, 10) <= period.to);
 }
+function nprComparisonMatches(season, period) {
+    const selected = selectNPRPeriod(season.matches.map(match => ({ match })), period, season.chronological);
+    return selected && new Set(selected.map(({ match }) => match.id));
+}
 function compareNPRPeriod(season, rows, period) {
-    if (typeof period === 'object' && 'last' in period) {
-        if (!season.chronological)
-            return null;
-        const ids = new Set(season.matches.slice(-period.last).map(match => match.id));
-        return rows.filter(row => ids.has(row.match.id));
-    }
-    return selectNPRPeriod(rows, period, season.chronological);
+    const ids = nprComparisonMatches(season, period);
+    return ids && rows.filter(row => ids.has(row.match.id));
 }
 function calculateRollingForm(rows, period = { last: npr_config_1.NPR_FORM_DEFAULT }, chronological = true) {
     const selected = selectNPRPeriod(rows, period, chronological);
@@ -356,6 +358,17 @@ function calculateRanking(season, scope, kind = 'season', period = { last: npr_c
                 ? eligible.findIndex(previous => compare(row, previous) === 0) + 1 : i + 1 })),
         provisional: rows.filter(row => !row.eligible),
     };
+}
+function nprStandings(season, scope) {
+    const { main, provisional } = calculateRanking(season, scope);
+    return new Map([...main, ...provisional.map(row => ({ ...row, rank: null }))].map(row => [row.id, row]));
+}
+function nprRatingAwards(season) {
+    return [['Лучший по рейтингу', 'all'], ['Лучший вратарь', 'gk']].flatMap(([label, scope]) => {
+        const leaders = calculateRanking(season, scope).main.filter(row => row.rank === 1);
+        const value = leaders[0]?.mean;
+        return value == null ? [] : [{ label, value, winners: leaders, format: 'rating' }];
+    });
 }
 function calculatePlayerOfMatch(rows) {
     const valid = rated(rows);
