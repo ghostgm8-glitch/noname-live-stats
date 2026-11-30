@@ -30,7 +30,7 @@ self.addEventListener('fetch', event => {
       fetch(request).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', './npr-engine.js', './npr-ui.js', './npr.css', copy));
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)));
         }
         return response;
       }).catch(() => caches.match('./index.html').then(cached => cached || caches.match('./')))
