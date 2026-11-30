@@ -1,8 +1,8 @@
-const RELEASE = '1.1.3';
+const RELEASE = '1.2.2';
 const CACHE_PREFIX = 'noname-public-shell-';
 const CACHE_NAME = CACHE_PREFIX + RELEASE;
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"0184af2afb8312eb4db09d1b8c0a083e1c7e8e24238c49a57f926758cf9bc35c","./npr-engine.js?v=1.1.3":"39c3cfe57f5b1dd28512f8bf086c3dab1e0d4bca75cbc26416dfff3de0470cd7","./npr-ui.js?v=1.1.3":"a19ac7f3d3e6f1991916c71cdd271cf2d6e9ae4f6adc98b318c4c87026773bfa","./npr.css?v=1.1.3":"7fdb6db2f2305402032a9bae1449f498700fef0775d7be3a40203730b2614fd5"};
+const INTEGRITY = {"./index.html":"e32e4757d8e21b25b4fb837eb7d00b96465a483ac64c6746c6cad8191f96e3f9","./npr-engine.js?v=1.2.2":"f709b6d2cbbb7fe8096487d97d7046cadf8920b17507367116f6e284cc1b6c85","./npr-ui.js?v=1.2.2":"044123c7f7ebb4cc778cf3d6bbcd869a8102faf7c6b1b0a0c911d0f75214748f","./npr.css?v=1.2.2":"9c457ab889dea76fd08f2cc7e85a356c4ad614628c5f097ccd2c1b8d61336036"};
 const STATIC = ['./manifest.webmanifest', './icons/noname-mark.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
 

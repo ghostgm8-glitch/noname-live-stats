@@ -1,4 +1,4 @@
-# NoName LIVE STATS — Clean Club Edition 1.1
+# NoName LIVE STATS — Clean Club Edition 1.2
 
 Для сборки публичной версии сгенерируй `npr-engine.js` из проверенного коммита Android командой `node app/scripts/export-npr-web.cjs /путь/к/noname-live-stats/npr-engine.js`. Затем задай новый номер оболочки в корне Web командой `node scripts/release-pwa.cjs <версия>` и проверь `node scripts/release-pwa.cjs --check`. Публикуй все файлы одним коммитом.
 

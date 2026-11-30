@@ -13,6 +13,7 @@ const ladoga=pub.find(row=>row.match.opponent==='Ладога');
 const first=ladoga.match;
 const publicSeason={id:first.season_id,title:'Осень 2026/27',is_published:true,sort_order:0};
 const profile=data.players.find(player=>player.name.endsWith('Бабаев'));
+const opponent=data.players.find(player=>player.name.endsWith('Кривошеин'));
 const provisional=data.players.find(player=>player.name.endsWith('Юрьев'));
 const types={html:'text/html',js:'application/javascript',css:'text/css',webmanifest:'application/manifest+json',png:'image/png'};
 const server=createServer((req,res)=>{
@@ -81,6 +82,18 @@ const server=createServer((req,res)=>{
   await page.locator('[data-tab=team]').click();
   await page.locator('#analysisSection').selectOption('team');
   await screenshot('#teamTab','Analytics-Switch');
+  await page.locator('#analysisSection').selectOption('lines');
+  const keeper=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Вратари',exact:true})});
+  assert.match(await keeper.innerText(),/Сейвы за участие/);
+  await page.locator('#analysisSection').selectOption('timing');
+  assert.ok(await page.getByText('Полный журнал голов · 86 из 86',{exact:true}).isVisible());
+  await page.locator('#analysisSection').selectOption('matchCompare');
+  await page.locator('[data-club-compare=a]').selectOption(ladoga.match.id);
+  await page.locator('[data-club-compare=b]').selectOption(pub.find(row=>row.match.id!==ladoga.match.id).match.id);
+  assert.equal(await page.locator('.compare-pinned .compare-card').count(),2);
+  assert.ok(await page.getByRole('heading',{name:'Ключевые различия',exact:true}).isVisible());
+  await screenshot('.compare-pinned','Match-Comparison');
+  await page.locator('#analysisSection').selectOption('team');
   await page.locator('[data-tab=players]').click();
   await page.locator('[data-npr-field=player]').selectOption(profile.id);
   assert.equal(await page.locator('.npr-appearances tbody tr').count(),3);
@@ -95,6 +108,26 @@ const server=createServer((req,res)=>{
   await profileTabs().getByRole('button',{name:'Достижения',exact:true}).click();
   await page.getByRole('heading',{name:'Достижения'}).waitFor();
   await profileTabs().getByRole('button',{name:'Обзор',exact:true}).click();
+  assert.equal(await page.locator('[data-npr-field=chart]').inputValue(),'match');
+  assert.equal(await page.locator('[data-npr-field=length]').inputValue(),'season');
+  assert.equal(await page.locator('[data-npr-field=chartView]').inputValue(),'fit');
+  const graphSummary=page.locator('.npr-panel').filter({has:page.getByRole('heading',{name:'Динамика рейтинга',exact:true})}).last();
+  assert.match(await graphSummary.innerText(),/Лучшая оценка\s*7,95/);
+  assert.match(await graphSummary.innerText(),/Худшая оценка\s*4,94/);
+  assert.match(await graphSummary.innerText(),/Последняя оценка\s*7,72/);
+  await screenshot('.npr-chart-scroll','Match-Rating-Chart');
+  await page.locator('[data-compare-open]').click();
+  await page.locator('[data-npr-field=other]').selectOption(opponent.id);
+  assert.equal(await page.locator('[data-npr-field=comparisonMode]').inputValue(),'average');
+  const passes=page.locator('.metrics-table tr').filter({has:page.getByRole('rowheader',{name:'Передачи',exact:true})});
+  assert.match(await passes.innerText(),/15,09.*16,60.*-1,51/s);
+  await page.locator('#nprTab .metrics-table-wrap').nth(1).screenshot({path:join(screenshotDir,'Player-Comparison.png')});
+  await page.locator('[data-npr-field=comparisonMode]').selectOption('total');
+  assert.match(await passes.innerText(),/166.*83.*\+83/s);
+  await page.locator('[data-npr-field=comparisonView]').selectOption('chart');
+  assert.ok(await page.locator('.dual-chart').count()>12);
+  assert.equal(await page.locator('.metrics-table').count(),0);
+  await page.locator('[data-compare-close]').click();
   await page.locator('[data-npr-field=chart]').selectOption('mean');
   assert.equal(await page.locator('.npr-chart circle').count(),11);
   assert.ok(await page.locator('.npr-chart-controls button').last().evaluate(button =>
@@ -116,6 +149,8 @@ const server=createServer((req,res)=>{
   await screenshot('.npr-chart-scroll','Season-Rating-Chart');
   await page.locator('[data-npr-field=player]').selectOption(provisional.id);
   assert.equal(await page.locator('.npr-chart circle').count(),3);
+  assert.equal(await page.getByText('Сезонный рейтинг предварительный',{exact:false}).count(),0);
+  await page.locator('[data-npr-field=chart]').selectOption('mean');
   assert.ok(await page.getByText('Сезонный рейтинг предварительный',{exact:false}).isVisible());
   await page.evaluate(() => {
    window.restoreStorage=Storage.prototype.setItem;

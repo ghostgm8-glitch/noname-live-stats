@@ -568,6 +568,8 @@ exports.summarizeScenarios = summarizeScenarios;
 exports.buildSeasonAnalytics = buildSeasonAnalytics;
 exports.compareMatchToPrior = compareMatchToPrior;
 exports.deviationIndicator = deviationIndicator;
+exports.keeperLineMetrics = keeperLineMetrics;
+exports.goalCoverage = goalCoverage;
 const analytics_1 = require("./analytics");
 exports.POSITIONS = ['gk', 'def', 'mid', 'att'];
 function percent(numerator, denominator) {
@@ -820,6 +822,133 @@ function deviationIndicator(row) {
     const tone = row.delta === 0 || row.lower === null ? 'neutral' : (row.lower ? row.delta < 0 : row.delta > 0) ? 'positive' : 'negative';
     return { width, tone, left: row.delta < 0 ? 50 - width : 50 };
 }
+function keeperLineMetrics(analysis) {
+    const stats = analysis.lines.gk, count = analysis.lineAppearances.gk, reported = analysis.lineReported.gk;
+    const known = count > 0 && count === reported;
+    return {
+        count, passes: known ? stats.passes : null, accurate: known ? stats.accurate_passes : null,
+        passAccuracy: known ? percent(stats.accurate_passes, stats.passes) : null,
+        passesPer: known ? average(stats.passes, count) : null,
+        share: known && analysis.teamMatches === analysis.count && !analysis.mismatchedMatches ? percent(stats.passes, analysis.totals.passes) : null,
+        saves: known ? stats.saves : null, savesPer: known ? average(stats.saves, count) : null,
+        errors: known ? stats.errors : null, errorsPer: known ? average(stats.errors, count) : null,
+    };
+}
+function goalCoverage(analysis) {
+    const { timing } = analysis;
+    return {
+        known: timing.recorded.home + timing.recorded.away, total: timing.total.home + timing.total.away,
+        complete: analysis.count > 0 && timing.completeMatches === analysis.count,
+    };
+}
+
+return exports; })());
+modules.set("./comparison", (function () { const exports = {};
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.comparisonViews = exports.comparisonModes = exports.comparisonGroups = void 0;
+exports.comparisonRow = comparisonRow;
+exports.formatComparison = formatComparison;
+exports.surname = surname;
+exports.matchInsights = matchInsights;
+const club_analytics_1 = require("./club-analytics");
+exports.comparisonGroups = ['Общие показатели', 'Передачи', 'Атака', 'Оборона', 'Дисциплина', 'Вратарская статистика'];
+const groups = {
+    'Общие показатели': ['Матчи', 'Победы', 'Сыграно', 'Участие в матчах', 'Эффективность набора очков'],
+    'Передачи': ['Передачи', 'Точные передачи', 'Неточные передачи', 'Точность передач'],
+    'Атака': ['Голы', 'Забито', 'ГП', 'Результативные действия', 'Успешные обводки', 'Удары', 'Удары в створ',
+        'Удары, заблокированные соперником', 'Удары мимо', 'Точность ударов', 'Реализация ударов', 'Реализация ударов в створ', 'Нереализованные моменты'],
+    'Оборона': ['Пропущено', 'Потери', 'Блок удара', 'Перехваты', 'Отборы', 'Обыгран', 'Оборонительные действия'],
+    'Дисциплина': ['Сфолил', 'Фолы на игроке', 'Нарушения соперника', 'Заработанные фолы', 'ЖК', 'КК'],
+    'Вратарская статистика': ['Сейвы', 'ГО'],
+};
+const negative = new Set(['Пропущено', 'Потери', 'Обыгран', 'Сфолил', 'Удары мимо', 'Нереализованные моменты', 'ГО', 'ЖК', 'КК', 'Неточные передачи']);
+const positive = new Set(['Голы', 'Забито', 'ГП', 'Результативные действия', 'Точные передачи', 'Точность передач',
+    'Удары в створ', 'Точность ударов', 'Реализация ударов', 'Реализация ударов в створ', 'Перехваты', 'Отборы', 'Блок удара', 'Успешные обводки', 'Победы', 'Эффективность набора очков']);
+exports.comparisonModes = [['average', 'За матч'], ['total', 'Суммы'], ['percent', 'Проценты']];
+exports.comparisonViews = [['table', 'Таблица'], ['chart', 'Графики']];
+function comparisonRow(label, left, right, mode, rule) {
+    const a = left != null && Number.isFinite(left) ? left : null;
+    const b = right != null && Number.isFinite(right) ? right : null;
+    const direction = rule ?? (negative.has(label) ? 'lower' : positive.has(label) ? 'higher' : 'neutral');
+    const delta = a != null && b != null ? a - b : null;
+    const max = mode === 'percent' ? 100 : Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0));
+    const winner = delta == null || delta === 0 || direction === 'neutral' ? null : (direction === 'higher' ? delta > 0 : delta < 0) ? 'a' : 'b';
+    return {
+        label, a, b, mode, direction, delta, winner,
+        group: exports.comparisonGroups.find(group => groups[group].includes(label)) ?? exports.comparisonGroups[0],
+        relative: delta != null && b !== null && b !== 0 && mode !== 'percent' ? delta / b * 100 : null,
+        widthA: max ? Math.min(100, Math.abs(a ?? 0) / max * 100) : 0,
+        widthB: max ? Math.min(100, Math.abs(b ?? 0) / max * 100) : 0,
+    };
+}
+function formatComparison(value, mode, delta = false) {
+    if (value == null || !Number.isFinite(value))
+        return '—';
+    const digits = mode === 'total' ? 0 : 2;
+    const rounded = Math.abs(value) < 0.5 / 10 ** digits ? 0 : value;
+    return (delta && rounded > 0 ? '+' : '') + (0, club_analytics_1.formatNumber)(rounded, digits) + (mode === 'percent' ? delta ? ' п.п.' : '%' : '');
+}
+function surname(name) {
+    return name.trim().split(/\s+/).at(-1) || '—';
+}
+const insights = {
+    'Забито': [3, 'Забито больше', 'гол.'], 'Пропущено': [3, 'Пропущено меньше', 'гол.'],
+    'Точность передач': [3, 'Точность передач выше', ''], 'Точность ударов': [3, 'Точность ударов выше', ''],
+    'Потери': [2, 'Потерь меньше', ''], 'ГО': [2, 'Голевых ошибок меньше', ''],
+    'Отборы': [2, 'Отборов больше', ''], 'Перехваты': [2, 'Перехватов больше', ''],
+    'Точные передачи': [1, 'Точных передач больше', ''], 'Удары в створ': [1, 'Ударов в створ больше', ''],
+};
+function matchInsights(rows, side) {
+    return rows.flatMap(row => {
+        const config = insights[row.label];
+        if (!config || row.winner !== side || row.delta == null || row.a == null || row.b == null)
+            return [];
+        const [priority, caption, unit] = config;
+        const amount = Math.abs(row.delta);
+        const magnitude = row.mode === 'percent' ? amount / 100 : amount / Math.max(Math.abs(row.a), Math.abs(row.b), 1);
+        return [{ priority, magnitude, caption: caption + ' на ' + formatComparison(amount, row.mode, false).replace(/%$/, ' п.п.') + (unit ? ' ' + unit : '') }];
+    }).sort((a, b) => b.priority - a.priority || b.magnitude - a.magnitude)
+        .slice(0, 3).map(row => row.caption);
+}
+
+return exports; })());
+modules.set("./rating-presentation", (function () { const exports = {};
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.defaultHistory = void 0;
+exports.historySummary = historySummary;
+exports.chartLabels = chartLabels;
+exports.gamesLabel = gamesLabel;
+exports.defaultHistory = { mode: 'match', length: 'season', view: 'fit' };
+const names = {
+    match: ['Лучшая оценка', 'Худшая оценка', 'Последняя оценка'],
+    mean: ['Максимальное среднее', 'Минимальное среднее', 'Последнее среднее'],
+    rank: ['Лучшее место', 'Худшее место', 'Последнее место'],
+};
+function historySummary(mode, values, currentRank) {
+    const known = values.filter((value) => value != null && Number.isFinite(value));
+    const top = known.length ? Math.max(...known) : null;
+    const bottom = known.length ? Math.min(...known) : null;
+    const metrics = mode === 'rank' ? [bottom, top] : [top, bottom];
+    return [...metrics, mode === 'rank' && currentRank !== undefined ? currentRank : known.at(-1) ?? null].map((value, index) => [names[mode][index], value]);
+}
+function chartLabels(values, space, detailed) {
+    const indexes = values.flatMap((value, i) => value == null ? [] : [i]);
+    if (detailed)
+        return indexes;
+    const gap = Math.max(1, Math.ceil(42 / Math.max(1, space)));
+    const labels = [];
+    for (const index of indexes.reverse()) {
+        if (!labels.length || labels.at(-1) - index >= gap)
+            labels.push(index);
+    }
+    return labels;
+}
+function gamesLabel(count) {
+    const tail = count % 100;
+    return count + ' ' + (tail % 10 === 1 && tail !== 11 ? 'матч' : tail % 10 >= 2 && tail % 10 <= 4 && (tail < 12 || tail > 14) ? 'матча' : 'матчей');
+}
 
 return exports; })());
 modules.set("./club-players", (function () { const exports = {};
@@ -832,6 +961,9 @@ exports.comparePlayerStats = comparePlayerStats;
 exports.personalRecords = personalRecords;
 exports.clubAchievements = clubAchievements;
 exports.clubPassingAward = clubPassingAward;
+exports.seasonComparisonRows = seasonComparisonRows;
+exports.matchComparisonRows = matchComparisonRows;
+const comparison_1 = require("./comparison");
 const analytics_1 = require("./analytics");
 const club_analytics_1 = require("./club-analytics");
 exports.POSITION_NAMES = { gk: 'Вратарь', def: 'Оборона', mid: 'Полузащита', att: 'Атака' };
@@ -924,19 +1056,7 @@ function comparePlayerStats(a, b, mode, teamMatches) {
             rows.push({ label, a: cards(a), b: cards(b), lower: true });
         }
     }
-    return rows.map(row => {
-        const { a, b } = row;
-        const known = a != null && b != null;
-        const max = mode === 'percent' ? 100 : Math.max(a ?? 0, b ?? 0);
-        return {
-            ...row,
-            delta: known ? a - b : null,
-            relative: known && mode !== 'percent' ? (0, club_analytics_1.percent)(a - b, b) : null,
-            widthA: a == null ? 0 : ((0, club_analytics_1.percent)(a, max) ?? 0),
-            widthB: b == null ? 0 : ((0, club_analytics_1.percent)(b, max) ?? 0),
-            winner: !known || a === b ? null : (row.lower ? a < b : a > b) ? 'a' : 'b',
-        };
-    });
+    return rows.map(row => (0, comparison_1.comparisonRow)(row.label, row.a, row.b, mode, row.lower ? 'lower' : undefined));
 }
 const RECORDED_REPEATS = [
     exports.PLAYER_METRICS.goals, exports.PLAYER_METRICS.assists, derivedMetrics[3], exports.PLAYER_METRICS.passes,
@@ -1014,6 +1134,32 @@ function clubPassingAward(players) {
                 row.summary.totals.passes === passers[0].summary.totals.passes).map(row => row.player),
             format: 'percentage',
         }] : [];
+}
+function comparisonRatios(left, right) {
+    const a = left ? (0, club_analytics_1.deriveStats)(left) : null, b = right ? (0, club_analytics_1.deriveStats)(right) : null;
+    return [['Точность передач', 'passAccuracy'], ['Точность ударов', 'shotAccuracy'], ['Реализация ударов', 'conversion']]
+        .map(([title, key]) => (0, comparison_1.comparisonRow)(title, a?.[key] ?? null, b?.[key] ?? null, 'percent'));
+}
+function seasonComparisonRows(a, b, amount) {
+    const quantity = (value, count) => amount === 'average' ? (0, club_analytics_1.average)(value, count) : count ? value : null;
+    return [
+        (0, comparison_1.comparisonRow)('Матчи', a.count, b.count, 'total'),
+        (0, comparison_1.comparisonRow)('Победы', a.winRate, b.winRate, 'percent'),
+        (0, comparison_1.comparisonRow)('Забито', quantity(a.scored, a.count), quantity(b.scored, b.count), amount),
+        (0, comparison_1.comparisonRow)('Пропущено', quantity(a.conceded, a.count), quantity(b.conceded, b.count), amount),
+        (0, comparison_1.comparisonRow)('Эффективность набора очков', a.pointsEfficiency, b.pointsEfficiency, 'percent'),
+        ...comparisonRatios(a.teamMatches ? a.totals : null, b.teamMatches ? b.totals : null),
+        ...Object.values(exports.PLAYER_METRICS).map(metric => (0, comparison_1.comparisonRow)(metric.title, quantity(metric.get(a.totals), a.teamMatches), quantity(metric.get(b.totals), b.teamMatches), amount)),
+    ];
+}
+function matchComparisonRows(a, b) {
+    return [
+        (0, comparison_1.comparisonRow)('Забито', a.match.home_score, b.match.home_score, 'total'),
+        (0, comparison_1.comparisonRow)('Пропущено', a.match.away_score, b.match.away_score, 'total'),
+        ...Object.values(exports.PLAYER_METRICS).map(metric => (0, comparison_1.comparisonRow)(metric.title, a.team ? metric.get(a.team) : null, b.team ? metric.get(b.team) : null, 'total')),
+        ...comparisonRatios(a.team, b.team),
+        ...['yellow', 'red'].map(type => (0, comparison_1.comparisonRow)(type === 'yellow' ? 'ЖК' : 'КК', a.cards.filter(card => card.team === 'noname' && card.card_type === type).length, b.cards.filter(card => card.team === 'noname' && card.card_type === type).length, 'total')),
+    ];
 }
 
 return exports; })());

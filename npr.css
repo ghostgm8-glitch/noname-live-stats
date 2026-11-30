@@ -151,3 +151,32 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .accuracy-target .neutral { background:#A5A5B0; }
 .accuracy-target .mark { width:2px; height:10px; top:-2px; background:#E0E0E7; }
 .analytics-filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+.compare-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.compare-card{border-top:3px solid currentColor;min-width:0;overflow-wrap:break-word}
+.compare-a{color:#ff414d}.compare-b{color:#72afff}
+.compare-card p,.compare-card .npr-metric{color:#fff}
+.metric-group{margin:8px 0;background:#111114;border:1px solid #303037;border-radius:8px;padding:3px 8px;min-width:0}
+.metric-group summary{font-weight:700;cursor:pointer;min-height:48px;align-content:center}
+.metrics-table-wrap{overflow-x:auto;max-width:100%}
+.app .metrics-table{width:100%;min-width:var(--metrics-width,22em)!important;font-size:.75rem;table-layout:fixed;white-space:normal}
+.app .metrics-table :is(th,td){position:static;min-width:0!important;border:0;border-bottom:1px solid #303037;background:transparent;padding:6px 3px;font-variant-numeric:tabular-nums}
+.app .metrics-table :is(th,td):first-child{width:34%;text-align:left;overflow-wrap:break-word}
+.app .metrics-table td{text-align:center;white-space:nowrap}
+.app .metrics-table small{display:block;color:#a5a5b0}
+.dual-chart{display:grid;text-align:center;margin:3px 0;padding:8px 3px;border-bottom:1px solid #303037;gap:4px}
+.dual-chart > div{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px;align-items:center}
+.dual-chart i{background:#303037;display:flex;height:6px;border-radius:4px;overflow:hidden}
+.dual-chart i.left{justify-content:flex-end}
+.dual-chart em{background:#72afff}.dual-chart .left em{background:#ff414d}
+.dual-chart .npr-positive,.metrics-table .npr-positive{color:#59d99b}
+.dual-chart .npr-negative,.metrics-table .npr-negative{color:#ff858d}
+.npr-rating-table progress{max-width:100%;height:5px;accent-color:#ff414d}
+.compare-pinned{position:sticky;top:0;z-index:2;background:#0c0c0e}
+.compare-pinned .sfl-crest{vertical-align:middle;margin-right:8px}
+.comparison-legend{font-size:.85rem;color:#a5a5b0}
+.comparison-legend .positive{color:#59d99b}.comparison-legend .negative{color:#ff858d}
+.match-rating-details summary{align-content:center;color:#ff858d;font-weight:700;cursor:pointer}
+#teamSummary label{display:inline-grid;margin:3px 7px 6px 0}
+#teamSummary label select{width:100%;min-width:0;max-width:100%}
+.match-link{display:inline-block;color:#ff858d;padding:12px 0}
