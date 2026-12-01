@@ -1,0 +1,25 @@
+name: Verify Web 2.1
+on:
+  push:
+    branches: [codex/player-account-2.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/test-club-ui.cjs
+      - run: node scripts/release-pwa.cjs 2.1.0
+      - run: node scripts/release-pwa.cjs --check
+      - run: node scripts/package-pages.cjs public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-web-21
+          path: public
