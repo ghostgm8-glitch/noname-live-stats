@@ -55,6 +55,8 @@
     let records = [];
     let histories = [];
     let savedScroll = 0;
+    let mountHistoryChart;
+    let chartObserver;
     let state = defaultState();
     let favorite = assets.readPreference('favorite');
     function showFavorite() {
@@ -181,34 +183,50 @@
       const values = points.map(row => state.chart === 'rank' ? row.rank : state.chart === 'mean' ? row.mean : row.breakdown?.rating);
       const rankMax = Math.max(2, ...points.map(row => row.rank ?? 1));
       const detailed = state.chartView === 'detail';
-      const svgWidth = detailed ? points.length * 64 + 24 : 320;
-      const step = detailed ? 64 : (svgWidth - 45) / points.length;
-      const x = i => 28 + (i + 0.5) * step;
-      const visibleLabels=n.chartLabels(values, step, detailed);
-      const interval = Math.max(1, Math.ceil(36 / step));
-      const y = value => state.chart === 'rank' ? 25 + 100 * (value - 1) / (rankMax - 1) : 125 - 100 * (value - 1) / 9;
+      const y = value => state.chart === 'rank' ? 30 + 106 * (value - 1) / (rankMax - 1) : 136 - 106 * (value - 1) / 9;
       const ticks = state.chart === 'rank' ? [...new Set([1, Math.ceil(rankMax / 2), rankMax])] : [1,4,7,10];
-      const lines = ticks.map(tick => '<line x1="24" x2="' + svgWidth + '" y1="' + y(tick) + '" y2="' + y(tick) + '" stroke="#303037"/>' +
-        '<text x="17" y="' + (y(tick)+4) + '" text-anchor="end" fill="#A5A5B0" font-size="10">' + tick + '</text>');
-      const dots = points.map((row, i) => {
-        const value = values[i];
-        const text = state.chart === 'rank' ? value : number(value);
-        const caption = row.match.source_match_no == null ? i + 1 : '№' + row.match.source_match_no;
-        const vx = x(i);
-        const label = (detailed || i === points.length - 1 || i % interval === 0 && i + interval < points.length) ? '<text x="' + vx + '" y="145" text-anchor="middle" fill="#A5A5B0" font-size="11">' + caption + '</text>' : '';
-        if (value == null) return label;
-        const color = state.chart === 'rank' ? '#E0E0E7' : n.getNPRColor(value);
-        const vy = y(value);
-        const previous = values[i - 1];
-        if (previous != null) lines.push('<line x1="' + x(i - 1) + '" x2="' + vx + '" y1="' + y(previous) + '" y2="' + vy + '" stroke="#FF414D" stroke-width="2"/>');
-        return label + '<circle cx="' + vx + '" cy="' + vy + '" r="4" fill="' + color + '" stroke="' + color + '" stroke-width="2"/>' +
-          (visibleLabels.includes(i) ? '<text x="' + vx + '" y="' + (vy - 8) + '" text-anchor="middle" fill="' + color +
-          '" font-size="12" font-weight="700">' + text + '</text>' : '');
-      }).join('');
-      const chart = '<div class="npr-chart-scroll"><div class="npr-chart ' + (detailed ? '' : 'npr-chart-fit') + '" style="width:' +
-        (detailed ? svgWidth + 'px' : '100%') + '"><svg width="100%" height="155" viewBox="0 0 ' + svgWidth +
-        ' 155" preserveAspectRatio="none" aria-hidden="true">' + lines.join('') + dots + '</svg><div class="npr-chart-controls" style="left:' +
-        (detailed ? '28px' : (28 / svgWidth * 100) + '%') + ';right:' + (detailed ? '0' : (17 / svgWidth * 100) + '%') + '">' +
+      mountHistoryChart = scroll => {
+        const container = scroll.querySelector('.npr-chart');
+        const svg = container.querySelector('svg');
+        const controls = container.querySelector('.npr-chart-controls');
+        const hint = root.querySelector('.npr-chart-hint');
+        const draw = viewport => {
+          const layout = n.layoutHistoryChart(values, viewport, detailed, y);
+          container.style.width = layout.width + 'px';
+          svg.setAttribute('width', layout.width);
+          svg.setAttribute('height', layout.height);
+          controls.style.left = layout.left + 'px';
+          controls.style.right = (layout.width - layout.left - points.length * layout.step) + 'px';
+          hint.hidden = detailed || layout.width <= viewport + 1;
+          const grid = ticks.map(tick => '<line x1="24" x2="' + (layout.width - 12) + '" y1="' + y(tick) + '" y2="' + y(tick) + '" stroke="#303037"/>' +
+            '<text x="18" y="' + (y(tick)+4) + '" text-anchor="end" fill="#A5A5B0" font-size="10">' + tick + '</text>').join('');
+          const lines = layout.points.map((current, i) => {
+            const previous = layout.points[i - 1];
+            if (current.y == null || previous?.y == null) return '';
+            return '<line x1="' + previous.x + '" x2="' + current.x + '" y1="' + previous.y + '" y2="' + current.y + '" stroke="#FF414D" stroke-width="2"/>';
+          }).join('');
+          const marks = layout.points.map(({ x, y: dotY, labelY, matchY }, i) => {
+            const caption = '№' + (points[i].match.source_match_no ?? i + 1);
+            const label = '<text class="npr-chart-match" x="' + x + '" y="' + matchY + '" text-anchor="middle" fill="#A5A5B0" font-size="11">' + escape(caption) + '</text>';
+            if (dotY == null) return label;
+            const value = values[i];
+            const color = state.chart === 'rank' ? '#E0E0E7' : n.getNPRColor(value);
+            return label + '<circle cx="' + x + '" cy="' + dotY + '" r="4" fill="' + color + '" stroke="' + color + '" stroke-width="2"/>' +
+              '<text class="npr-chart-value" x="' + x + '" y="' + labelY + '" text-anchor="middle" fill="' + color +
+              '" font-size="12" font-weight="700">' + (state.chart === 'rank' ? value : number(value)) + '</text>';
+          }).join('');
+          svg.innerHTML = grid + lines + marks;
+        };
+        draw(scroll.clientWidth || 280);
+        if (global.ResizeObserver) {
+          chartObserver = new global.ResizeObserver(([entry]) => {
+            if (entry.contentRect.width > 0) draw(entry.contentRect.width);
+          });
+          chartObserver.observe(scroll);
+        }
+      };
+      const chart = '<p class="npr-note npr-chart-hint" hidden>Сдвиньте график, чтобы увидеть оставшиеся матчи.</p>' +
+        '<div class="npr-chart-scroll"><div class="npr-chart"><svg aria-hidden="true"></svg><div class="npr-chart-controls">' +
         points.map((row, i) => '<button type="button" data-npr-point="' + escape(row.match.id) + '" aria-label="' +
           escape(row.match.opponent + ' · ' + (state.chart === 'rank' ? row.rank ?? 'без официального места' : number(values[i]))) + '"></button>').join('') + '</div></div></div>';
       const details = point ? panel('NoName — ' + point.match.opponent,
@@ -316,6 +334,8 @@
     }
 
     function render() {
+      chartObserver?.disconnect();
+      mountHistoryChart = undefined;
       if (!season?.matches.length) {
         root.innerHTML = panel('Рейтинг игроков', note('Нет опубликованных завершённых матчей.'));
         return;
@@ -335,7 +355,10 @@
         '<details><summary>Как рассчитывается рейтинг</summary><p>База 6,00 меняется по зарегистрированным действиям и позиции. Итог ограничен шкалой от 1 до 10.</p><p>Игровое время не регистрируется. Оценка относится к матчу и не рассчитывается за минуту или за 90 минут.</p></details>') +
         (state.player ? profile(periodOf(state)) : leaderboard(periodOf(state)));
       const chart = root.querySelector('.npr-chart-scroll');
-      if (chart) chart.scrollLeft = scroll;
+      if (chart) {
+        mountHistoryChart?.(chart);
+        chart.scrollLeft = scroll;
+      }
     }
 
     function openProfile(id) {

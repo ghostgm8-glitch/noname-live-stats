@@ -12,6 +12,7 @@ const pub=data.matches.filter(row=>row.match.is_published);
 const ladoga=pub.find(row=>row.match.opponent==='Ладога');
 const first=ladoga.match;
 const publicSeason={id:first.season_id,title:'Осень 2026/27',is_published:true,sort_order:0};
+const emptySeason={id:'winter_2026',title:'Зимний кубок 2026',is_published:true,sort_order:1};
 const profile=data.players.find(player=>player.name.endsWith('Бабаев'));
 const opponent=data.players.find(player=>player.name.endsWith('Кривошеин'));
 const provisional=data.players.find(player=>player.name.endsWith('Юрьев'));
@@ -27,16 +28,26 @@ const server=createServer((req,res)=>{
  const errors=[];
  try{
   const context=await browser.newContext({viewport:{width:390,height:850},deviceScaleFactor:1});
+  let winterRequest;
+  let winterGate;
+  let failWinter=false;
   await context.route('https://**.supabase.co/**',async route=>{
    const url=new URL(route.request().url());
    assert.equal(route.request().method(),'GET');
    assert.ok(!url.pathname.startsWith('/auth/'));
    const table=url.pathname.split('/').at(-1);
-   const map={seasons:[publicSeason],matches:pub.map(row=>row.match),players:data.players,
+   const map={seasons:[publicSeason,emptySeason],matches:pub.map(row=>row.match),players:data.players,
     match_players:pub.flatMap(row=>row.lineup), player_match_stats:pub.flatMap(row=>row.stats),
     match_team_stats:pub.map(row=>row.teamStats).filter(Boolean),match_goals:pub.flatMap(row=>row.goals),
     match_cards:pub.flatMap(row=>row.cards),match_fives:pub.flatMap(row=>row.fives)};
-   if(table==='matches')assert.equal(url.searchParams.get('is_published'),'eq.true');
+   if(table==='matches'){
+    assert.equal(url.searchParams.get('is_published'),'eq.true');
+    if(url.searchParams.get('season_id')==='eq.'+emptySeason.id){
+     winterRequest?.();
+     await winterGate;
+     return route.fulfill(failWinter ? {status:503,json:{message:'Offline in test'}} : {json:[]});
+    }
+   }
    assert.ok(map[table],table);
    await route.fulfill({json:map[table]});
   });
@@ -115,6 +126,10 @@ const server=createServer((req,res)=>{
   assert.match(await graphSummary.innerText(),/Лучшая оценка\s*7,95/);
   assert.match(await graphSummary.innerText(),/Худшая оценка\s*4,94/);
   assert.match(await graphSummary.innerText(),/Последняя оценка\s*7,72/);
+  assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),
+   ['7,30','6,45','7,23','5,95','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
+  assert.deepEqual(await page.locator('.npr-chart-match').allTextContents(),
+   Array.from({length:11}, (_, i) => '№'+(i+1)));
   await screenshot('.npr-chart-scroll','Match-Rating-Chart');
   await page.locator('[data-compare-open]').click();
   await page.locator('[data-npr-field=other]').selectOption(opponent.id);
@@ -159,6 +174,8 @@ const server=createServer((req,res)=>{
   for(const [period,count] of [['3',3],['5',5],['10',10],['season',11]]){
    await page.locator('[data-npr-field=length]').selectOption(period);
    assert.equal(await page.locator('.npr-chart circle').count(),count);
+   assert.equal(await page.locator('.npr-chart-value').count(),count);
+   assert.equal(await page.locator('.npr-chart-match').count(),count);
   }
   await page.locator('[data-npr-field=chartView]').selectOption('detail');
   assert.ok(await page.locator('.npr-chart-scroll').evaluate(node=>node.scrollWidth>node.clientWidth));
@@ -187,11 +204,49 @@ const server=createServer((req,res)=>{
    await page.locator('html').evaluate(node=>node.style.fontSize='21px');
    await page.locator('[data-tab=players]').click();
    await page.locator('[data-npr-field=player]').selectOption(profile.id);
+   await profileTabs().getByRole('button',{name:'Обзор',exact:true}).click();
+   assert.equal(await page.locator('.npr-chart-value').count(),11);
+   assert.deepEqual(await page.locator('.npr-chart svg').evaluate(svg=>{
+    const labels = [...svg.querySelectorAll('.npr-chart-value,.npr-chart-match')].map(node=>[node.textContent,node.getBBox()]);
+    return labels.flatMap(([label, box],i)=>{
+     const outside = box.x < 0 || box.x + box.width > svg.width.baseVal.value ||
+      box.y < 0 || box.y + box.height > svg.height.baseVal.value;
+     const overlaps = labels.slice(i+1).some(([, other])=>box.x<other.x+other.width && other.x<box.x+box.width &&
+      box.y<other.y+other.height && other.y<box.y+box.height);
+     return outside || overlaps ? [label] : [];
+    });
+   }),[],width+' chart label geometry');
    await profileTabs().getByRole('button',{name:'Матчи',exact:true}).click();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' page overflow');
    assert.ok(await profileTabs().locator('button').evaluateAll(rows=>rows.every(row=>row.offsetHeight>=48&&getComputedStyle(row).whiteSpace==='nowrap')));
    assert.ok(await page.locator('.npr-appearances').evaluate(node=>node.getBoundingClientRect().right<=innerWidth));
   }
+  await page.locator('[data-tab=matches]').click();
+  failWinter=true;
+  await page.locator('#seasonSelect').selectOption(emptySeason.id);
+  const retry=page.getByRole('button',{name:'Повторить загрузку',exact:true});
+  await retry.waitFor();
+  assert.equal(await page.locator('#matchList .match').count(),0);
+  failWinter=false;
+  await retry.click();
+  await page.getByText('В этом сезоне пока нет опубликованных матчей.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#seasonSelect').inputValue(),emptySeason.id);
+  let resumeWinter;
+  winterGate=new Promise(resolve=>{resumeWinter=resolve});
+  const started=new Promise(resolve=>{winterRequest=resolve});
+  await page.locator('#seasonSelect').selectOption(publicSeason.id);
+  await page.getByText(/11 матчей загружено/).waitFor();
+  await page.locator('#seasonSelect').selectOption(emptySeason.id);
+  await started;
+  assert.equal(await page.locator('#matchList .match').count(),0);
+  await page.locator('#seasonSelect').selectOption(publicSeason.id);
+  await page.getByText(/11 матчей загружено/).waitFor();
+  failWinter=true;
+  const lateFailure=page.waitForResponse(response=>response.status()===503);
+  resumeWinter();
+  await lateFailure;
+  await page.getByText(/11 матчей загружено/).waitFor();
+  assert.equal(await retry.count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');
  }finally{await browser.close();}

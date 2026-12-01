@@ -932,6 +932,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.defaultHistory = void 0;
 exports.historySummary = historySummary;
 exports.chartLabels = chartLabels;
+exports.layoutHistoryChart = layoutHistoryChart;
 exports.gamesLabel = gamesLabel;
 exports.defaultHistory = { mode: 'match', length: 'season', view: 'fit' };
 const names = {
@@ -957,6 +958,31 @@ function chartLabels(values, space, detailed) {
             labels.push(index);
     }
     return labels;
+}
+function layoutHistoryChart(values, viewport, detailed, positionY) {
+    const left = 28;
+    const padding = left + 17;
+    const step = detailed ? 64 : Math.max(19, (viewport - padding) / Math.max(1, values.length));
+    const staggered = step < 36;
+    let previous;
+    const points = values.map((value, index) => {
+        const x = left + (index + 0.5) * step;
+        const matchY = staggered && index % 2 !== 0 ? 198 : 181;
+        const y = value == null || !Number.isFinite(value) ? null : positionY(value);
+        if (y === null)
+            return { x, y, labelY: null, matchY };
+        const above = y - 10;
+        const below = y + 22;
+        const lowerFirst = staggered && index % 2 !== 0;
+        let labelY = lowerFirst ? below : above;
+        // At the minimum step, only adjacent labels can overlap horizontally.
+        if (staggered && previous?.index === index - 1 && Math.abs(previous.labelY - labelY) < 15) {
+            labelY = lowerFirst ? above : below;
+        }
+        previous = { index, labelY };
+        return { x, y, labelY, matchY };
+    });
+    return { width: padding + values.length * step, height: staggered ? 208 : 192, left, step, points };
 }
 function gamesLabel(count) {
     const tail = count % 100;

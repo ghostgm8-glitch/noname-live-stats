@@ -44,9 +44,10 @@
 .npr-theme .npr-position-att { color: #ff858d; }
 .npr-theme .npr-position-gk { color: #e0e0e7; }
 .npr-chart-scroll { overflow-x: auto; max-width: 100%; }
-.npr-chart { position: relative; height: 155px; }
+.npr-chart { position: relative; }
+.npr-chart svg { display: block; }
 .npr-chart-controls { position: absolute; display: flex; inset: 0; }
-.app .npr-chart-controls button { flex: 0 0 64px; padding: 0; border: 0; background: transparent; }
+.app .npr-chart-controls button { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: transparent; }
 .app .npr-chart-controls button:hover, .app .npr-chart-controls button:focus-visible { background-color: #ff414d19; }
 
 /* Clean Club uses the same club palette as Android. */
@@ -91,7 +92,6 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .app .clean-score > div { flex:1.15; }
 .app .clean-score > div:nth-child(2) { flex:.9; }
 .app .clean-score > div:last-child b { font-size:.88rem; }
-.npr-chart-controls { padding-left:24px; }
 .npr-match-winner { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; }
 .npr-match-winner > div { flex:1; min-width:0; }
 .npr-match-winner button { width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere; }
@@ -106,7 +106,6 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
   border:0; border-radius:0; border-bottom:2px solid var(--line); background:transparent; color:var(--muted);
 }
 .app .polish-tabs button[aria-pressed=true] { color:#FF414D; border-color:#FF414D; }
-.app .npr-chart-fit .npr-chart-controls button { flex:1 1 0; min-width:0; }
 .app .npr-appearances { white-space:normal; table-layout:auto; }
 .app .npr-appearances th, .app .npr-appearances td { border:0; border-bottom:1px solid var(--line); padding:6px 3px; }
 .app .npr-appearances th { position:static; background:transparent; color:var(--muted); }
