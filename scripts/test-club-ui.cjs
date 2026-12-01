@@ -100,7 +100,17 @@ const server=createServer((req,res)=>{
   assert.ok(await page.getByText('Полный журнал голов · 86 из 86',{exact:true}).isVisible());
   await page.locator('#analysisSection').selectOption('matchCompare');
   await page.locator('[data-club-compare=a]').selectOption(ladoga.match.id);
-  await page.locator('[data-club-compare=b]').selectOption(pub.find(row=>row.match.id!==ladoga.match.id).match.id);
+  await page.locator('[data-club-compare=b]').selectOption(pub.find(row=>row.match.opponent==='Чисто пятая').match.id);
+  const matchGoals=page.locator('.dual-chart[data-metric="Забито"]');
+  assert.equal(await matchGoals.locator('.dual-values .npr-positive').innerText(),'7');
+  assert.equal(await page.locator('.dual-chart[data-metric="Пропущено"] .dual-values .npr-positive').innerText(),'3');
+  await matchGoals.screenshot({path:join(screenshotDir,'Match-Comparison-Goals.png')});
+  await page.locator('[data-club-compare=mode]').selectOption('lines');
+  assert.ok(await page.locator('.dual-chart[data-metric="Точность передач"]').count()>1);
+  await page.locator('.metric-group[data-group="Передачи"]').nth(1).screenshot({path:join(screenshotDir,'Match-Comparison-Lines.png')});
+  await page.locator('[data-club-compare=mode]').selectOption('fives');
+  assert.ok(await page.getByText('Пятёрки в выбранных матчах не назначены.').isVisible());
+  await page.locator('[data-club-compare=mode]').selectOption('team');
   assert.equal(await page.locator('.compare-pinned .compare-card').count(),2);
   assert.ok(await page.getByRole('heading',{name:'Ключевые различия',exact:true}).isVisible());
   await screenshot('.compare-pinned','Match-Comparison');
@@ -134,32 +144,45 @@ const server=createServer((req,res)=>{
   await page.locator('[data-compare-open]').click();
   await page.locator('[data-npr-field=other]').selectOption(opponent.id);
   assert.equal(await page.locator('[data-npr-field=comparisonMode]').inputValue(),'average');
-  const passes=page.locator('.metrics-table tr').filter({has:page.getByRole('rowheader',{name:'Передачи',exact:true})});
+  const passes=page.locator('.dual-chart[data-metric="Передачи"]');
+  const assists=page.locator('.dual-chart[data-metric="ГП"]');
+  const losses=page.locator('.dual-chart[data-metric="Потери"]');
+  const winner = row => row.locator('.dual-values .npr-positive');
+  assert.equal(await winner(passes).innerText(),'16,60');
+  assert.equal(await winner(assists).innerText(),'0,40');
+  assert.equal(await winner(losses).innerText(),'2,91');
   assert.match(await passes.innerText(),/15,09.*16,60.*-1,51/s);
-  assert.deepEqual(await page.locator('.metrics-table thead th').evaluateAll(headings=>headings.flatMap(cell=>{
-    const range=document.createRange();
-    range.selectNodeContents(cell);
-    const text=range.getBoundingClientRect(), box=cell.getBoundingClientRect();
-    return text.left>=box.left-1&&text.right<=box.right+1?[]:[
-      {text:cell.textContent,width:box.width,textWidth:text.width,style:getComputedStyle(cell).fontSize}
-    ];
-  })),[]);
-  assert.deepEqual(await page.locator('.metrics-table tbody th').evaluateAll(cells=>cells.flatMap(cell=>{
-    const text=cell.firstChild;
-    if(!text)return [];
-    return [...text.textContent.matchAll(/\S+/g)].flatMap(word=>{
-      const range=document.createRange();
-      range.setStart(text,word.index);
-      range.setEnd(text,word.index+word[0].length);
-      return range.getClientRects().length<=1?[]:[word[0]];
-    });
-  })),[]);
-  await page.locator('#nprTab .metrics-table-wrap').nth(1).screenshot({path:join(screenshotDir,'Player-Comparison.png')});
+  assert.equal(await page.locator('.metrics-table, [data-npr-field=comparisonView]').count(),0);
+  assert.equal(await page.getByText('Вратарская статистика',{exact:true}).count(),0);
+  const passage=page.locator('.metric-group[data-group="Передачи"]');
+  await passage.screenshot({path:join(screenshotDir,'Player-Comparison-Average.png')});
   await page.locator('[data-npr-field=comparisonMode]').selectOption('total');
   assert.match(await passes.innerText(),/166.*83.*\+83/s);
-  await page.locator('[data-npr-field=comparisonView]').selectOption('chart');
-  assert.ok(await page.locator('.dual-chart').count()>12);
-  assert.equal(await page.locator('.metrics-table').count(),0);
+  assert.equal(await winner(passes).innerText(),'166');
+  assert.equal(await winner(assists).count(),0);
+  assert.equal(await winner(losses).innerText(),'26');
+  await passage.screenshot({path:join(screenshotDir,'Player-Comparison-Total.png')});
+  await page.locator('[data-npr-field=comparisonMode]').selectOption('percent');
+  const accuracy=page.locator('.dual-chart[data-metric="Точность передач"]');
+  assert.equal(await winner(accuracy).innerText(),'72,89%');
+  assert.match(await accuracy.innerText(),/\+4,22 п\.п\./);
+  await passage.screenshot({path:join(screenshotDir,'Player-Comparison-Percent.png')});
+  await passage.locator('summary').click();
+  assert.equal(await passage.getAttribute('open'),null);
+  await page.locator('[data-compare-close]').click();
+  await page.locator('[data-compare-open]').click();
+  assert.equal(await passage.getAttribute('open'),null);
+  assert.equal(await page.locator('[data-npr-field=comparisonMode]').inputValue(),'percent');
+  const keeperPlayer=data.players.find(row=>row.name.endsWith('Мамедов'));
+  await page.locator('[data-npr-field=other]').selectOption(keeperPlayer.id);
+  await page.locator('[data-npr-field=comparisonMode]').selectOption('average');
+  const saves=page.locator('.dual-chart[data-metric="Сейвы"]');
+  assert.match(await saves.innerText(),/—.*12,50/s);
+  assert.equal(await winner(saves).count(),0);
+  await saves.screenshot({path:join(screenshotDir,'Player-Comparison-Mixed-Positions.png')});
+  await page.locator('[data-npr-field=first]').selectOption(opponent.id);
+  assert.equal(await page.locator('.compare-cards h3').first().innerText(),opponent.name);
+
   await page.locator('[data-compare-close]').click();
   await page.locator('[data-npr-field=chart]').selectOption('mean');
   assert.equal(await page.locator('.npr-chart circle').count(),11);
@@ -220,6 +243,18 @@ const server=createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' page overflow');
    assert.ok(await profileTabs().locator('button').evaluateAll(rows=>rows.every(row=>row.offsetHeight>=48&&getComputedStyle(row).whiteSpace==='nowrap')));
    assert.ok(await page.locator('.npr-appearances').evaluate(node=>node.getBoundingClientRect().right<=innerWidth));
+   await page.locator('[data-compare-open]').click();
+   await page.locator('[data-npr-field=first]').selectOption(profile.id);
+   await page.locator('[data-npr-field=other]').selectOption(opponent.id);
+   await page.locator('[data-npr-field=comparisonMode]').selectOption('average');
+   assert.ok(await page.locator('.dual-values').count()>15);
+   assert.ok(await page.locator('.dual-values:visible').evaluateAll(rows=>rows.every(node=>{
+    const [a,b]=[...node.children].map(child=>child.getBoundingClientRect());
+    return a.left>=0 && a.right<b.left && b.right<=innerWidth;
+   })));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' comparison overflow');
+   await page.locator('[data-compare-close]').click();
+
   }
   await page.locator('[data-tab=matches]').click();
   failWinter=true;

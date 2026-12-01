@@ -166,7 +166,10 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .app .metrics-table td{text-align:center;white-space:nowrap}
 .app .metrics-table small{display:block;color:#a5a5b0}
 .dual-chart{display:grid;text-align:center;margin:3px 0;padding:8px 3px;border-bottom:1px solid #303037;gap:4px}
-.dual-chart > div{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px;align-items:center}
+.dual-chart > .dual-bars{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+.dual-chart > .dual-values{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;font-weight:800}
+.dual-chart .npr-missing,.metrics-table .npr-missing{color:#A5A5B0}
+.dual-chart small{color:#A5A5B0}
 .dual-chart i{background:#303037;display:flex;height:6px;border-radius:4px;overflow:hidden}
 .dual-chart i.left{justify-content:flex-end}
 .dual-chart em{background:#72afff}.dual-chart .left em{background:#ff414d}

@@ -1,0 +1,23 @@
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { cpSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { join, resolve } = require('node:path');
+
+const source = resolve(__dirname, '..');
+const destination = resolve(process.argv[2] || 'public');
+const { GITHUB_SHA: commit, GITHUB_RUN_ID: run } = process.env;
+assert.match(commit ?? '', /^[a-f0-9]{40}$/);
+assert.match(run ?? '', /^[1-9][0-9]*$/);
+assert.notEqual(destination, source);
+execFileSync(process.execPath, [join(source, 'scripts/release-pwa.cjs'), '--check'], { stdio: 'inherit' });
+const version = readFileSync(join(source, 'sw.js'), 'utf8').match(/^const RELEASE = '([^']+)';$/m)?.[1];
+assert.ok(version);
+mkdirSync(destination, { recursive: false });
+const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'sw.js', 'manifest.webmanifest'];
+for (const asset of assets) cpSync(join(source, asset), join(destination, asset));
+mkdirSync(join(destination, 'icons'));
+for (const icon of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'noname-mark.png']) {
+  cpSync(join(source, 'icons', icon), join(destination, 'icons', icon));
+}
+writeFileSync(join(destination, 'build-info.json'), JSON.stringify({ version, commit, run }) + '\n');
+writeFileSync(join(destination, '.nojekyll'), '');
