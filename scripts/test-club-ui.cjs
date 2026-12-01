@@ -68,6 +68,22 @@ const server=createServer((req,res)=>{
   await tabs('stats').click();
   assert.equal(await page.locator('#matchDetails .npr-rating-table tbody tr').count(),ladoga.lineup.length);
   assert.ok(await page.getByRole('heading',{name:'Относительно сезона'}).isVisible());
+  const lineTable=page.locator('#matchDetails .compact-lines');
+  assert.equal(await lineTable.count(),1);
+  assert.deepEqual(await lineTable.locator('thead th').allTextContents(),['Показатель','ОБР','ПЗ','АТК']);
+  assert.equal(await lineTable.locator('tbody tr').count(),20);
+  assert.equal(await lineTable.getByText('Сейвы',{exact:true}).count(),0);
+  assert.equal(await lineTable.getByText('Нереализовано',{exact:true}).count(),1);
+  const keeperBlock=page.locator('#matchDetails .keeper-metrics');
+  assert.equal(await keeperBlock.locator('.kpi').count(),3);
+  assert.deepEqual(await keeperBlock.locator('.kpi span').allTextContents(),['Точность передач','Сейвы','Голевые ошибки']);
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:850});
+   assert.ok(await lineTable.evaluate(node=>node.getBoundingClientRect().right<=innerWidth),'line table overflow at '+width);
+  }
+  await page.setViewportSize({width:390,height:850});
+  await screenshot('#matchDetails .compact-lines','Match-Compact-Lines');
+  await screenshot('#matchDetails .keeper-metrics','Match-Keeper-Statistics');
   await screenshot('#matchDetails .npr-panel','Match-Ratings');
   await tabs('events').click();
   assert.match(await page.locator('#matchDetails').innerText(),/Перерыв\s*2:1/);

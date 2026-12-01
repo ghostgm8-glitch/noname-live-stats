@@ -67,7 +67,7 @@
 .sfl-identity{display:inline-flex;align-items:center;gap:8px;max-width:100%}
 .sfl-crest,.sfl-portrait{width:30px;height:30px;object-fit:contain;flex:0 0 auto;border-radius:6px;background:var(--panel2)}
 .sfl-portrait{object-fit:cover}
-</style><link rel="stylesheet" href="./npr.css?v=1.3.0" integrity="sha256-Vjkd+DqRpI7zETKnPi9VzL9vSqtJNtPNp5HQWJk2nEM="></head><body><main class="app">
+</style><link rel="stylesheet" href="./npr.css?v=2.1.0" integrity="sha256-Vjkd+DqRpI7zETKnPi9VzL9vSqtJNtPNp5HQWJk2nEM="><style>.compact-lines{table-layout:fixed;width:100%;white-space:normal}.compact-lines th,.compact-lines td{padding:6px 3px;position:static;overflow-wrap:anywhere;vertical-align:middle}.compact-lines th:first-child{width:40%;text-align:left}.compact-lines td{font-variant-numeric:tabular-nums;font-weight:700}.keeper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keeper-metrics .kpi{padding:6px;overflow-wrap:anywhere}</style></head><body><main class="app">
 <header><div class="web-identity"><img src="./icons/noname-mark.png" alt="" width="44" height="44"><div><h1>NoName LIVE STATS</h1><div class="sub">Red &amp; Black Edition</div></div></div><div class="row" style="align-items:center"><button id="pwaInstallBtn" class="primary hidden" type="button" style="min-height:44px">Установить</button><button id="pwaUpdateBtn" class="primary hidden" type="button">Доступно обновление</button><span class="pill" id="accessPill">Публичный режим</span></div></header>
 <section class="panel"><div class="row between"><label for="seasonSelect">Сезон</label><select id="seasonSelect" aria-label="Выбрать сезон"><option>Загрузка…</option></select></div><div id="seasonStatus" class="status" style="margin-top:10px">Подключение к базе данных…</div></section>
 <aside class="panel hidden" id="preferencesNotice" aria-live="polite"><span>Не удалось сохранить настройки. Выбор действует до закрытия страницы.</span> <button type="button" id="retryPreferences">Повторить сохранение</button></aside>
@@ -98,8 +98,8 @@
 </details></section>
 
 </main>
-<script src="./npr-engine.js?v=1.3.0" integrity="sha256-q3Rqufkp8N+IGs2U8q+m7FgKXK5lx6QbRJwJn9FHnME="></script>
-<script src="./npr-ui.js?v=1.3.0" integrity="sha256-u0gsv7aVeLUhJfFneg7/5AxvOQ7jW14FRiJKR40vIeM="></script>
+<script src="./npr-engine.js?v=2.1.0" integrity="sha256-q3Rqufkp8N+IGs2U8q+m7FgKXK5lx6QbRJwJn9FHnME="></script>
+<script src="./npr-ui.js?v=2.1.0" integrity="sha256-u0gsv7aVeLUhJfFneg7/5AxvOQ7jW14FRiJKR40vIeM="></script>
 <script>
 (function(){const m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute("content","width=device-width,initial-scale=1,viewport-fit=cover")})();
 const SUPABASE_URL='https://odswnpydcbkqveqyulbi.supabase.co';
@@ -346,10 +346,13 @@ function renderMatch(id){
  const keeperCard=r=>`<details class="player-card"><summary><div class="player-card-head"><div><b>${esc(r.name)}</b><small class="${posClass(r.position)}">${posLabel(r.position)}</small>${grade(r)}</div><div class="player-card-quick"><span><b>${fmtPct(num(r.accurate_passes),num(r.passes))}</b><small>Точность передач</small></span><span><b>${num(r.saves)}</b><small>Сейвы</small></span><span><b>${num(r.errors)}</b><small>ГО</small></span></div></div><span class="player-card-open">Все показатели <span>＋</span></span></summary><div class="player-card-stats">${[['Точность передач',fmtPct(num(r.accurate_passes),num(r.passes))],['Сейвы',r.saves],['ГО',r.errors]].map(([label,value])=>`<div class="player-stat"><span>${label}</span><b>${typeof value==='string'?value:num(value)}</b></div>`).join('')}</div></details>`;
  const fieldCard=r=>`<details class="player-card"><summary><div class="player-card-head"><div><b>${esc(r.name)}</b><small class="${posClass(r.position)}">${posLabel(r.position)}</small>${grade(r)}</div><div class="player-card-quick"><span><b>${num(r.goals)}</b><small>Голы</small></span><span><b>${num(r.assists)}</b><small>ГП</small></span><span><b>${num(r.errors)}</b><small>ГО</small></span></div></div><span class="player-card-open">Все показатели <span>＋</span></span></summary><div class="player-card-stats">${[['Передачи',r.passes],['Точные передачи',r.accurate_passes],['ГП',r.assists],['Успешный дриблинг',r.successful_dribbles],['Блок удара',r.blocked_actions],['Перехваты',r.interceptions],['Отборы',r.tackles],['Потери',r.losses],['Обыгран',r.beaten],['Сфолил',r.fouls_committed],['Заработанные фолы',r.fouls_won],['Удары',r.shots],['В створ',r.shots_on_target],['Удар заблокирован',r.shots_blocked],['Голы',r.goals],['Нереализованный момент',r.missed_chances],['ГО',r.errors],['Сейвы',r.saves]].map(([label,value])=>`<div class="player-stat"><span>${label}</span><b>${num(value)}</b></div>`).join('')}</div></details>`;
  const team = teamStats.find(row=>row.match_id===id) ?? {};
+ const uniqueRows=[...new Map(rows.map(row=>[row.player_id,row])).values()];
+ const missedChances=uniqueRows.reduce((sum,row)=>sum+num(row.missed_chances),0);
+ const keeperSaves=uniqueRows.filter(row=>posClass(row.position)==='gk').reduce((sum,row)=>sum+num(row.saves),0);
  const ratio=(made, attempts, bar)=>({value:attempts ? fmtPct(made,attempts) : '—',color:attempts ? made/attempts >= bar ? 'var(--green)' : 'var(--red)' : 'var(--muted)'});
  const pass=ratio(num(team.accurate_passes),num(team.passes),.8), shot=ratio(num(team.shots_on_target),num(team.shots),.5);
  const discipline=(type)=>cs.filter(c=>c.team==='noname'&&c.card_type===type).length;
- const kpis=[['Точность передач',pass.value,pass.color],['Точность ударов',shot.value,shot.color],['Удары / в створ',num(team.shots)+' / '+num(team.shots_on_target)],['Сейвы',num(team.saves)],['Голевые ошибки',num(team.errors)],['ЖК',discipline('yellow')]];
+ const kpis=[['Точность передач',pass.value,pass.color],['Точность ударов',shot.value,shot.color],['Удары / в створ',num(team.shots)+' / '+num(team.shots_on_target)],['Сейвы',keeperSaves],['Голевые ошибки',num(team.errors)],['ЖК',discipline('yellow')]];
  if(discipline('red'))kpis.push(['КК',discipline('red')]);
  const kpi=(label,value,color='inherit')=>`<div class="kpi"><b style="color:${color}">${esc(value)}</b><span>${label}</span></div>`;
  const tabs=[['overview','Обзор'],['players','Игроки'],['stats','Статистика'],['events','События']];
@@ -382,7 +385,7 @@ function renderMatch(id){
    <select id="matchPlayerSort" aria-label="Порядок игроков"><option value="position">По позиции</option><option value="rating">По рейтингу</option></select>
    <div class="stats-view-toggle"><button type="button" class="stats-view-btn active" data-stats-view="cards">Карточки</button><button type="button" class="stats-view-btn" data-stats-view="table">Полная таблица</button></div>
    <div class="table-view view-hidden"><p class="muted">Листай таблицу вправо, чтобы увидеть остальные показатели.</p>${allTable}</div><div class="player-cards">${allRows.map(row=>posClass(row.position)==='gk'?keeperCard(row):fieldCard(row)).join('')}</div></details>`,
-   stats:`<details class="match-rating-details" open><summary>Рейтинг игроков за матч</summary>${nprViewer?.matchHTML(id,'table')??''}</details><div class="clean-match-kpis">${[...kpis,['Передачи',num(team.passes)],['Точные передачи',num(team.accurate_passes)],['Голевые передачи',num(team.assists)],
+   stats:`<details class="match-rating-details" open><summary>Рейтинг игроков за матч</summary>${nprViewer?.matchHTML(id,'table')??''}</details><div class="clean-match-kpis">${[...kpis,['Передачи',num(team.passes)],['Точные передачи',num(team.accurate_passes)],['Голевые передачи',num(team.assists)],['Нереализованные моменты',missedChances],
    ['Удары мимо',Math.max(0,num(team.shots)-num(team.shots_on_target)-num(team.shots_blocked))],['Перехваты',num(team.interceptions)],['Отборы',num(team.tackles)]].map(args=>kpi(...args)).join('')}</div>${relativeMatchHTML(id)}${groupStats(rows,fives.filter(row=>row.match_id===id),byPlayer,stats.filter(row=>row.match_id===id))}`,
    events:timelineHTML,
  };
@@ -432,12 +435,16 @@ function renderMatch(id){
  }));
 }
 function groupStats(players,groups,names,reported) {
- const lines=['def','mid','att'].map((position,index)=>{
-  const rows=players.filter(player=>posClass(player.position)===position);
-  const sum=key=>rows.reduce((value,row)=>value+num(row[key]),0);
-  return '<tr><th>'+['Оборона','Полузащита','Атака'][index]+'</th><td>'+sum('passes')+'</td><td>'+
-   fmtPct(sum('accurate_passes'),sum('passes'))+'</td><td>'+sum('shots')+'</td><td>'+sum('tackles')+'</td></tr>';
- }).join('');
+ const aggregate=position=>{
+  const rows=[...new Map(players.filter(p=>posClass(p.position)===position).map(p=>[p.player_id,p])).values()];
+  return key=>rows.reduce((value,row)=>value+num(row[key]),0);
+ };
+ const sums=['def','mid','att'].map(aggregate), colors=['#72AFFF','#59D99B','#FF858D'];
+ const accuracy=(sum,made,attempts,threshold)=>({value:sum(attempts)?fmtPct(sum(made),sum(attempts)):'—',color:sum(attempts)?sum(made)/sum(attempts)>=threshold?'#59D99B':'#FF858D':'#A5A5B0'});
+ const metrics=[['Передачи','passes'],['Точные передачи','accurate_passes'],['Точность передач',sum=>accuracy(sum,'accurate_passes','passes',.8)],['ГП','assists'],['Обводки','successful_dribbles'],['Блок удара','blocked_actions'],['Перехваты','interceptions'],['Отборы','tackles'],['Потери','losses'],['Обыгран','beaten'],['Фолы совершено','fouls_committed'],['Фолы заработано','fouls_won'],['Удары','shots'],['В створ','shots_on_target'],['Точность ударов',sum=>accuracy(sum,'shots_on_target','shots',.5)],['Блок соперника','shots_blocked'],['Мимо',sum=>({value:Math.max(0,sum('shots')-sum('shots_on_target')-sum('shots_blocked'))})],['Голы','goals'],['Нереализовано','missed_chances'],['ГО','errors']];
+ const lines=metrics.map(([label,metric])=>'<tr><th scope="row">'+label+'</th>'+sums.map((sum,i)=>{const item=typeof metric==='function'?metric(sum):{value:sum(metric)};return '<td style="color:'+(item.color||colors[i])+'">'+esc(item.value)+'</td>';}).join('')+'</tr>').join('');
+ const gk=aggregate('gk'), pass=accuracy(gk,'accurate_passes','passes',.8);
+ const keeper='<section class="panel"><h3>Вратарская статистика</h3><div class="keeper-metrics">'+[['Точность передач',pass.value,pass.color],['Сейвы',gk('saves'),'#E0E0E7'],['Голевые ошибки',gk('errors'),'#E0E0E7']].map(([label,value,color])=>'<div class="kpi"><b style="color:'+color+'">'+esc(value)+'</b><span>'+label+'</span></div>').join('')+'</div></section>';
  const groupHTML=['A','B'].map(group=>{
   const members=groups.filter(row=>row.five_name===group);
   return members.length ? '<p><b>Группа '+group+'</b> · '+members.map(row=>esc(names.get(row.player_id)||'')).join(', ')+'</p>' : '';
@@ -446,7 +453,7 @@ function groupStats(players,groups,names,reported) {
   NoNameNPR.unitTotals(reported,groups.filter(row=>row.five_name===group).map(row=>row.player_id))),
   players.some(player=>posClass(player.position)==='gk'&&groups.some(row=>row.player_id===player.player_id))),
   'Пятёрка A','Пятёрка B','chart') : '';
- return '<details class="panel"><summary>Игровые линии</summary><div class="tablewrap"><table><thead><tr><th>Линия</th><th>Передачи</th><th>Точность</th><th>Удары</th><th>Отборы</th></tr></thead><tbody>'+lines+'</tbody></table></div></details>'+
+ return '<section class="panel"><h3>По игровым линиям</h3><table class="compact-lines"><thead><tr><th>Показатель</th><th style="color:#72AFFF">ОБР</th><th style="color:#59D99B">ПЗ</th><th style="color:#FF858D">АТК</th></tr></thead><tbody>'+lines+'</tbody></table></section>'+keeper+''+
   '<details class="panel"><summary>Пятёрки</summary>'+(groupHTML||'<p>Пятёрки не назначены.</p>')+groupComparison+'</details>';
 }
 function goalChart(rows,match,names) {

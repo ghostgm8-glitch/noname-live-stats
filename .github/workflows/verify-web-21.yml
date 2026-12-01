@@ -1,0 +1,41 @@
+name: Verify Web 2.1
+on:
+  push:
+    branches: [codex/player-account-2.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/test-club-ui.cjs
+      - run: node scripts/release-pwa.cjs --check
+      - name: Record release fingerprints
+        run: |
+          grep '^const RELEASE\|^const INTEGRITY' sw.js
+          grep -oE '(href|src)="\./npr-[^"]+" integrity="[^"]+"' index.html
+          grep -oE 'href="\./npr.css[^"]+" integrity="[^"]+"' index.html
+      - run: node scripts/package-pages.cjs public
+      - run: node scripts/export-public-season.cjs /tmp/public-season.json
+      - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
+      - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/test-club-ui.cjs /tmp/public-season.json
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screens
+          path: test-screens
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-web-21
+          path: public
