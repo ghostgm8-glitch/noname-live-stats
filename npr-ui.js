@@ -277,7 +277,7 @@
         select('other','Второй игрок',[['','Выбрать игрока'], ...candidates.filter(([id])=>id!==first)],state.other)+
         select('comparisonPeriod','Период',[['season','Весь сезон'],['3','Последние 3 матча'],['5','Последние 5 матчей'],['10','Последние 10 матчей'],['dates','По датам']],state.comparisonPeriod)+
         select('scope','Категория',positions,state.scope)+dates+'</div>'+note(matchIds?'Общий период · '+n.gamesLabel(matchIds.size)+' команды':'Нужны корректные даты и подтверждённый порядок матчей.')+
-        '<div class="compare-cards">'+comparisonCards+'</div>'+
+        '<div class="compare-cards player-compare-cards">'+comparisonCards+'</div>'+
         (data.length===2?'<div class="npr-controls">'+select('comparisonMode','Способ расчёта',n.comparisonModes,state.comparisonMode)+'</div>'+
         note(n.comparisonDescriptions[state.comparisonMode])+note(n.comparisonLegend):'')+
         (rows.length?comparisonHTML(rows,n.surname(selected[0].name),n.surname(selected[1].name),'chart',comparisonGroupsClosed):''));

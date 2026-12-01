@@ -152,6 +152,8 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .analytics-filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 
 .compare-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.player-compare-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr))}
+.player-compare-cards h3{overflow-wrap:normal;hyphens:none}
 .compare-card{border-top:3px solid currentColor;min-width:0;overflow-wrap:break-word}
 .compare-a{color:#ff414d}.compare-b{color:#72afff}
 .compare-card p,.compare-card .npr-metric{color:#fff}

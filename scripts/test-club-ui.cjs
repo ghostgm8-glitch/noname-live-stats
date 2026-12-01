@@ -253,6 +253,18 @@ const server=createServer((req,res)=>{
     return a.left>=0 && a.right<b.left && b.right<=innerWidth;
    })));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' comparison overflow');
+   if(width===320){
+    const long=data.players.find(row=>row.name.endsWith('Белохвостиков'));
+    await page.locator('[data-npr-field=other]').selectOption(long.id);
+    const bad=await page.locator('.compare-cards h3').last().evaluate(node=>{
+     const text=node.firstChild, word=text.textContent.split(' ').at(-1);
+     const range=document.createRange();
+     range.setStart(text,text.textContent.length-word.length);
+     range.setEnd(text,text.textContent.length);
+     return range.getClientRects().length;
+    });
+    assert.equal(bad,1,'surname split at 320 CSS px with 21px base font');
+   }
    await page.locator('[data-compare-close]').click();
 
   }
