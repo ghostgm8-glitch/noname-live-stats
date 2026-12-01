@@ -141,6 +141,14 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .analytics-group { margin:8px 0; }
 .analytical-row { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:6px 0; }
 .analytical-row b { text-align:right; }
+.match-team-stats .analytical-row { border-bottom:1px solid var(--line); }
+.match-team-stats .analytical-row span { min-width:0; color:var(--muted); word-break:normal; overflow-wrap:normal; hyphens:none; }
+.match-team-stats .analytical-row b { flex-shrink:0; font-variant-numeric:tabular-nums; }
+.stat-description { display:block; font-size:.85em; margin-top:2px; }
+.match-lines-table th { white-space:nowrap; }
+.app :is(b, td).efficiency-positive { color:var(--green); }
+.app :is(b, td).efficiency-negative { color:var(--red); }
+.app :is(b, td).efficiency-neutral { color:var(--muted); }
 .analytical-row .positive { color:#59D99B; }
 .analytical-row .negative { color:#FF858D; }
 .accuracy-target { height:6px; position:relative; border-radius:4px; background:#303037; margin:1px 0 9px; }

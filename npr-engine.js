@@ -585,6 +585,8 @@ exports.percent = percent;
 exports.average = average;
 exports.formatNumber = formatNumber;
 exports.formatPercent = formatPercent;
+exports.teamAccuracy = teamAccuracy;
+exports.matchTeamMetrics = matchTeamMetrics;
 exports.deriveStats = deriveStats;
 exports.addTotals = addTotals;
 exports.orderedCompletedMatches = orderedCompletedMatches;
@@ -612,6 +614,34 @@ function formatNumber(value, decimals = 0) {
 }
 function formatPercent(value) {
     return `${formatNumber(value, 2)}%`;
+}
+function teamAccuracy(totals, metric) {
+    const { attempts, made, target } = metric === 'passes'
+        ? { attempts: totals.passes, made: totals.accurate_passes, target: 80 }
+        : { attempts: totals.shots, made: totals.shots_on_target, target: 50 };
+    const value = percent(made, attempts);
+    const tone = value === null ? 'neutral' : value >= target ? 'positive' : 'negative';
+    return { value, tone, target, label: value === null ? '—' : formatPercent(value) };
+}
+function matchTeamMetrics(team) {
+    const passes = teamAccuracy(team, 'passes');
+    const shots = teamAccuracy(team, 'shots');
+    const totals = deriveStats(team);
+    return [
+        { label: 'Передачи', value: team.passes },
+        { label: 'Точность передач', value: passes.label, tone: passes.tone },
+        { label: 'Удары', value: team.shots },
+        { label: 'Удары в створ', value: team.shots_on_target },
+        { label: 'Точность ударов', value: shots.label, tone: shots.tone },
+        { label: 'Удары мимо', value: Math.max(0, totals.shotsWide) },
+        { label: 'Голы', value: team.goals },
+        { label: 'Голевые передачи', value: team.assists },
+        { label: 'Нереализованные моменты', value: team.missed_chances },
+        { label: 'Оборонительные действия', value: totals.defensiveActions, description: 'Отборы, перехваты и блоки ударов' },
+        { label: 'Сейвы', value: team.saves },
+        { label: 'Перехваты', value: team.interceptions },
+        { label: 'Отборы', value: team.tackles },
+    ];
 }
 function deriveStats(stats) {
     return {

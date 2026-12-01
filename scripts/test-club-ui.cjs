@@ -92,6 +92,8 @@ const server=createServer((req,res)=>{
   }
   await page.locator('[data-tab=team]').click();
   await page.locator('#analysisSection').selectOption('team');
+  const seasonTargets = page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Эффективность',exact:true})});
+  assert.deepEqual(await seasonTargets.locator('.efficiency-negative').allTextContents(),['75,51%','41,30%']);
   await screenshot('#teamTab','Analytics-Switch');
   await page.locator('#analysisSection').selectOption('lines');
   const keeper=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Вратари',exact:true})});
@@ -268,6 +270,58 @@ const server=createServer((req,res)=>{
    await page.locator('[data-compare-close]').click();
 
   }
+  await page.locator('html').evaluate(node=>node.style.fontSize='');
+  const dopsa = pub.find(row=>row.match.source_match_no===5 && row.match.opponent==='Dopsa Enjoyers');
+  assert.ok(dopsa, 'The fixture must include match №5 Dopsa Enjoyers');
+  await page.goto(link(dopsa.match.id));
+  const overview = page.locator('#matchDetails .clean-match-kpis');
+  for (const [label, expected] of [['Точность передач','rgb(255, 133, 141)'],['Точность ударов','rgb(89, 217, 155)']]){
+    const tile=overview.locator('.kpi').filter({has:page.getByText(label,{exact:true})});
+    assert.equal(await tile.locator('b').evaluate(node=>getComputedStyle(node).color),expected);
+  }
+  await page.locator('#matchDetails nav').getByRole('button',{name:'Статистика',exact:true}).click();
+  const teamStats = page.locator('.match-team-stats');
+  const metric = label => teamStats.locator('.analytical-row').filter({
+    has: page.getByText(label,{exact:true}),
+  }).locator('b');
+  for (const [label,value,color] of [
+    ['Точность передач','73,13%','rgb(255, 133, 141)'],
+    ['Точность ударов','60,71%','rgb(89, 217, 155)'],
+    ['Сейвы','12',null], ['Нереализованные моменты','7',null],
+  ]) {
+    assert.equal(await metric(label).innerText(),value);
+    if(color) assert.equal(await metric(label).evaluate(node=>getComputedStyle(node).color),color);
+  }
+  assert.equal(await teamStats.getByText('Результативные действия',{exact:true}).count(),0);
+  assert.equal(await teamStats.getByText('Голевые передачи',{exact:true}).locator('xpath=../following-sibling::div[1]/span').innerText(),'Нереализованные моменты');
+  await page.getByText('По игровым линиям',{exact:true}).click();
+  const table = page.locator('.match-lines-table');
+  const missed = await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>Number(row.lastElementChild.textContent)));
+  assert.deepEqual(missed,['def','mid','att'].map(position=>dopsa.stats
+    .filter(stat=>dopsa.lineup.some(player=>player.player_id===stat.player_id && player.position===position))
+    .reduce((sum,stat)=>sum+stat.missed_chances,0)));
+  for(const width of [320,360,390,430,768,1280]){
+    await page.setViewportSize({width,height:900});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' match stats overflow');
+    assert.equal(await teamStats.locator('.stat-description').evaluate(note=>{
+      const label = note.previousSibling;
+      const word = document.createRange();
+      word.setStart(label,0);
+      word.setEnd(label,'Оборонительные'.length);
+      const title = word.getBoundingClientRect();
+      const value = note.parentNode.nextElementSibling.getBoundingClientRect();
+      return word.getClientRects().length===1 && note.getBoundingClientRect().top>=title.bottom && value.left>=note.getBoundingClientRect().right;
+    }),true,width+' defensive row');
+    assert.equal(await table.getByRole('columnheader',{name:'Нереализовано'}).evaluate(node=>{
+      const word=document.createRange();
+      word.selectNodeContents(node);
+      return word.getClientRects().length;
+    }),1);
+  }
+  await page.setViewportSize({width:390,height:900});
+  await screenshot('.match-team-stats','NoName-Dopsa-Web-Stats');
+  await page.setViewportSize({width:768,height:900});
+  await screenshot('.match-lines-table','NoName-Dopsa-Web-Lines');
   await page.locator('[data-tab=matches]').click();
   failWinter=true;
   await page.locator('#seasonSelect').selectOption(emptySeason.id);
