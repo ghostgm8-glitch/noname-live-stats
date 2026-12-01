@@ -19,6 +19,18 @@ jobs:
       - run: node scripts/release-pwa.cjs 2.1.0
       - run: node scripts/release-pwa.cjs --check
       - run: node scripts/package-pages.cjs public
+      - run: node scripts/export-public-season.cjs /tmp/public-season.json
+      - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
+      - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/test-club-ui.cjs /tmp/public-season.json
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screens
+          path: test-screens
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: verified-web-21
