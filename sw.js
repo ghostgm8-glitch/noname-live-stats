@@ -1,8 +1,8 @@
-const RELEASE = '2.1.4';
+const RELEASE = '3.0.0-highlights.2';
 const CACHE_PREFIX = 'noname-public-shell-';
 const CACHE_NAME = CACHE_PREFIX + RELEASE;
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"a2f45438ed0e3688fe7edc9b6bdc6996493df225d85cf6a5a16050a4c12834a0","./npr-engine.js?v=2.1.4":"ab746ab9f929f0df881acd94f2afa6ec580a5cae65c7a41b449c099fd1479cc1","./npr-ui.js?v=2.1.4":"f722feffb5290cd15e4dfb2067c3fb4bfb7784c39f9e593657e91ad2dea33fa0","./npr.css?v=2.1.4":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b"};
+const INTEGRITY = {"./index.html":"f7b8e26118b61bb8d0bfda2845e927acd3064570790aa89d30b29759b9bbc03c","./npr-engine.js?v=3.0.0-highlights.2":"ab746ab9f929f0df881acd94f2afa6ec580a5cae65c7a41b449c099fd1479cc1","./npr-ui.js?v=3.0.0-highlights.2":"3644d15313803438396a8ae8353bee26c8a615b6ba8f472b5c45fe692d6eba5c","./npr.css?v=3.0.0-highlights.2":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b","./highlights-ui.js?v=3.0.0-highlights.2":"dae84acbf6b7db611682fbf4a6956c0be572279aa66a12a759b67dcd0219da88","./highlights.css?v=3.0.0-highlights.2":"ee27e4d7dd03e783beb5ad6fee64ba1a64129add1be5eb0f5eb690758cf20405"};
 const STATIC = ['./manifest.webmanifest', './icons/noname-mark.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
 

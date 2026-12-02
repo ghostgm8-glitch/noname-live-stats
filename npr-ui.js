@@ -4,7 +4,7 @@
   const n = global.NoNameNPR;
   const choices = [['3', 'Последние 3'], ['5', 'Последние 5'], ['10', 'Последние 10'], ['season', 'Весь сезон'], ['dates', 'По датам']];
   const positions = Object.entries(n.NPR_LABELS);
-  const profileTabs = [['overview','Обзор'], ['stats','Статистика'], ['matches','Матчи'], ['awards','Достижения']];
+  const profileTabs = [['overview','Обзор'], ['stats','Статистика'], ['matches','Матчи'], ['awards','Достижения'], ['video','Видео']];
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const number = value => n.formatNPR(value ?? null);
@@ -319,6 +319,7 @@
         ratingMetric('Средний рейтинг', summary.mean, summary.rated + ' оценок / ' + summary.played + ' матч.') +
         metric('Участие в матчах команды', percent(summary.participation)) + button('compare-open','yes','Сравнить игроков'));
       const newest = season.chronological ? [...rows].reverse() : rows;
+      if (state.profileTab === 'video') return header + tabs + '<section class="panel" data-profile-highlights></section>';
       if (state.profileTab === 'matches') return header + tabs + appearances(newest, 'Фактические участия');
       if (state.profileTab === 'awards') return header + tabs + panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + bestAndWorst(summary));
       if (state.profileTab === 'stats') return header + tabs + panel('Позиционные оценки', n.NPR_POSITIONS.map(position => {
@@ -363,6 +364,8 @@
       root.innerHTML = panel('Рейтинг игроков', note('Опубликованных завершённых матчей · ' + season.matches.length) + controls +
         '<details><summary>Как рассчитывается рейтинг</summary><p>База 6,00 меняется по зарегистрированным действиям и позиции. Итог ограничен шкалой от 1 до 10.</p><p>Игровое время не регистрируется. Оценка относится к матчу и не рассчитывается за минуту или за 90 минут.</p></details>') +
         (state.player ? profile(periodOf(state)) : leaderboard(periodOf(state)));
+      const videos = root.querySelector('[data-profile-highlights]');
+      if (videos) document.dispatchEvent(new CustomEvent('noname-player-videos', { detail: { root: videos, player: state.player } }));
       const chart = root.querySelector('.npr-chart-scroll');
       if (chart) {
         mountHistoryChart?.(chart);

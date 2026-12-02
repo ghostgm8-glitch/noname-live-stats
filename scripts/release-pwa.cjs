@@ -10,9 +10,9 @@ const current = worker.match(/^const RELEASE = '([^']+)';$/m)?.[1];
 const check = process.argv[2] === '--check';
 const version = check ? current : process.argv[2];
 assert.match(version ?? '', /^\d+\.\d+\.\d+(?:[.-][\da-z]+)*$/, 'Supply a release version or --check');
-const names = ['npr-engine.js', 'npr-ui.js', 'npr.css'];
+const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'highlights-ui.js', 'highlights.css'];
 const html = read('index.html').toString();
-const nextHTML = html.replace(/(href|src)="\.\/(npr-(?:engine|ui)\.js|npr\.css)(?:\?v=[^"]+)?"(?:(?: integrity="[^"]+")?)/g,
+const nextHTML = html.replace(/(href|src)="\.\/(npr-(?:engine|ui)\.js|npr\.css|highlights-ui\.js|highlights\.css)(?:\?v=[^"]+)?"(?:(?: integrity="[^"]+")?)/g,
   (_tag, attribute, name) => attribute + '="./' + name + '?v=' + version + '" integrity="sha256-' + createHash('sha256').update(read(name)).digest('base64') + '"');
 const fingerprint = data => createHash('sha256').update(data).digest('hex');
 const integrity = Object.fromEntries([

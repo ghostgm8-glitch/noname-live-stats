@@ -1,0 +1,286 @@
+(function (global) {
+  'use strict';
+  const labels = { goal_noname: 'Гол NoName', goal_opponent: 'Гол соперника', missed_chance: 'Нереализованный момент' };
+  const make = (name, value, style) => {
+    const node = document.createElement(name);
+    if (value) node.textContent = value;
+    if (style) node.className = style;
+    return node;
+  };
+  const button = (label, action) => {
+    const node = make('button', label);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  };
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+  function connect(base, key, getContext) {
+    const state = new Map();
+    const httpsUrl = value => {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Ссылка на видео недоступна.');
+      return url.href;
+    };
+    async function request(path, body) {
+      const response = await fetch(base + path, { method: 'POST', headers: {
+        apikey: key, 'content-type': 'application/json', accept: 'application/json',
+      }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000), cache: 'no-store' });
+      if (!response.ok) throw new Error('Видео сейчас недоступно.');
+      return response.json();
+    }
+    const catalogue = filter => request('/rest/v1/rpc/highlights_videos', filter);
+    const media = async (id, action, filename) => {
+      if (!uuid.test(id)) throw new Error('Видеозапись не найдена.');
+      return httpsUrl((await request('/functions/v1/highlights-media', { id, action, filename })).url);
+    };
+    const closeOnBack = new Set();
+    function modal(title) {
+      const dialog = make('dialog', '', 'hl-dialog');
+      const body = make('div', '', 'hl-dialog-body');
+      const header = make('div', '', 'hl-heading');
+      const heading = make('h2', title);
+      heading.id = 'hl-' + Math.random().toString(36).slice(2);
+      dialog.setAttribute('aria-labelledby', heading.id);
+      header.append(heading, button('Закрыть', () => dialog.close()));
+      body.append(header);
+      dialog.append(body);
+      document.body.append(dialog);
+      dialog.addEventListener('close', () => { closeOnBack.delete(dialog); dialog.remove(); }, { once: true });
+      closeOnBack.add(dialog);
+      dialog.showModal();
+      return { dialog, body };
+    }
+    let playing;
+    async function openClip(clip, sequence = []) {
+      playing?.close();
+      const { dialog, body } = modal(clip.title || 'Видео момента');
+      playing = dialog;
+      const video = make('video', '', 'hl-video');
+      video.controls = true;
+      video.playsInline = true;
+      video.crossOrigin = 'anonymous';
+      video.preload = 'metadata';
+      const notice = make('p', '', 'muted');
+      notice.setAttribute('role','status');
+      const actionRow = make('div', '', 'clean-filters');
+      let revision = 0;
+      const setMedia = async () => {
+        const generation = ++revision;
+        notice.textContent = 'Загрузка видео…';
+        try {
+          const url = await media(clip.id, 'play');
+          if (!dialog.open || generation !== revision) return;
+          video.src = url;
+          notice.textContent = '';
+        } catch (error) { if (dialog.open && generation === revision) notice.textContent = error.message; }
+      };
+      actionRow.append(
+        button('Повторить загрузку', () => { void setMedia(); }),
+        button('Скачать', async () => {
+          try {
+            const url = await media(clip.id, 'download', ['NoName', clip.opponent, labels[clip.kind], clip.minute + 'мин'].filter(Boolean).join('-'));
+            if (dialog.open) { const anchor = make('a'); anchor.href = url; anchor.download = ''; anchor.click(); }
+          } catch (error) { notice.textContent = error.message; }
+        }),
+        button('Поделиться ссылкой', async () => {
+          const url = new URL(location.pathname, location.origin);
+          url.searchParams.set('video', clip.id);
+          try {
+            if (navigator.share) await navigator.share({ title: clip.title, url: url.href });
+            else { await navigator.clipboard.writeText(url.href); notice.textContent = 'Ссылка скопирована.'; }
+          } catch (error) { if (error.name !== 'AbortError') notice.textContent = 'Скопировать ссылку не удалось.'; }
+        }),
+      );
+      const current = sequence.findIndex(item => item.id === clip.id);
+      if (current > 0) actionRow.append(button('Предыдущее видео', () => { void openClip(sequence[current - 1], sequence); }));
+      if (current >= 0 && current + 1 < sequence.length) actionRow.append(button('Следующее видео', () => { void openClip(sequence[current + 1], sequence); }));
+      body.append(video, notice, actionRow);
+      video.addEventListener('error', () => { if (dialog.open) notice.textContent = 'Воспроизведение прервалось. Повтори загрузку.'; });
+      const pause = () => { if (document.hidden) video.pause(); };
+      document.addEventListener('visibilitychange', pause);
+      dialog.addEventListener('close', () => {
+        ++revision;
+        document.removeEventListener('visibilitychange', pause);
+        video.pause(); video.removeAttribute('src'); video.load();
+        if (playing === dialog) playing = undefined;
+      }, { once: true });
+      await setMedia();
+    }
+
+    const observer = new IntersectionObserver(items => {
+      for (const { target, isIntersecting } of items) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        void media(target.dataset.clip, 'thumbnail').then(url => {
+          if (target.isConnected) { const image = target.querySelector('img'); image.src = url; image.hidden = false; }
+        }).catch(() => {});
+      }
+    }, { rootMargin: '100px' });
+    function card(clip, sequence = () => []) {
+      const box = make('article', '', 'hl-card');
+      const thumbnail = make('div', '▶', 'hl-thumb');
+      if (clip.has_thumbnail) {
+        const img = make('img');
+        img.alt = '';
+        img.hidden = true;
+        img.loading = 'lazy';
+        thumbnail.dataset.clip = clip.id;
+        thumbnail.append(img);
+        observer.observe(thumbnail);
+      }
+      box.append(thumbnail, make('strong', clip.minute + '′ · ' + (labels[clip.kind] ?? clip.title)),
+        make('small', [clip.opponent, clip.match_date && new Date(clip.match_date).toLocaleDateString('ru-RU'),
+          Math.round(clip.duration_ms / 1000) + ' с'].filter(Boolean).join(' · ')),
+        make('small', [clip.player_name, clip.assist_name && 'ГП · ' + clip.assist_name].filter(Boolean).join(' · ')),
+        button('Смотреть видео', () => { void openClip(clip, sequence()); }));
+      return box;
+    }
+
+    function select(label, options) {
+      const wrapper = make('label', label);
+      const field = make('select');
+      for (const [value, name] of options) {
+        const item = make('option', name); item.value = value; field.append(item);
+      }
+      wrapper.append(field);
+      return { wrapper, field };
+    }
+    function library(root, options = {}) {
+      const generation = { current: 0 };
+      const { seasons, matches, players } = getContext();
+      const filters = make('div', '', 'hl-filters');
+      const cards = make('div', '', 'hl-grid');
+      const feedback = make('p', '', 'muted');
+      feedback.setAttribute('role','status');
+      const season = select('Сезон', [['', 'Все сезоны'], ...seasons.map(row => [row.id, row.title])]);
+      const match = select('Матч', [['', 'Все матчи'], ...matches.map(row => [row.id, row.opponent])]);
+      const player = select('Футболист', [['', 'Все игроки'], ...players.map(row => [row.id, row.name])]);
+      const kind = options.player ? select('Участие', [['', 'Все моменты'], ['scorer', 'Голы'], ['assist', 'Голевые передачи'], ['missed', 'Нереализованные моменты']]) :
+        select('Тип события', [['', 'Все моменты'], ...Object.entries(labels)]);
+      const sort = select('Сортировка', options.match ? [['minute','По минуте'], ['added','По дате добавления']] :
+        [['match_date','По дате матча'], ['added','По дате добавления']]);
+      const term = make('input');
+      term.type = 'search';
+      term.placeholder = 'Соперник или футболист';
+      term.maxLength = 100;
+      term.setAttribute('aria-label','Поиск видео');
+      const minute = make('input');
+      minute.type = 'number';
+      minute.min = '0';
+      minute.max = '100';
+      minute.placeholder = 'Минута события';
+      minute.setAttribute('aria-label','Минута события');
+      season.field.value = options.season ?? '';
+      if (!options.match) filters.append(season.wrapper, match.wrapper);
+      if (!options.player && !options.match) filters.append(player.wrapper);
+      filters.append(kind.wrapper, sort.wrapper, minute, term, button('Найти', () => { void read(); }));
+      let cursor;
+      let listed = [];
+      const more = button('Загрузить ещё', () => { void read(cursor); });
+      more.hidden = true;
+      async function read(after) {
+        const requestId = ++generation.current;
+        if (!after) { cards.replaceChildren(); cursor = undefined; listed = []; }
+        feedback.textContent = 'Загрузка видео…';
+        more.hidden = true;
+        try {
+          const result = await catalogue({
+            p_match: options.match || match.field.value || undefined,
+            p_player: options.player || player.field.value || undefined,
+            p_season: season.field.value || undefined,
+            p_kind: options.player ? undefined : kind.field.value || undefined,
+            p_participation: options.player ? kind.field.value || undefined : undefined,
+            p_sort: sort.field.value, p_search: term.value.trim() || undefined,
+            p_minute: minute.value === '' ? undefined : Number(minute.value),
+            p_before: after?.sort_key, p_before_id: after?.id,
+          });
+          if (requestId !== generation.current || !root.isConnected) return;
+          listed = [...listed, ...result];
+          cards.append(...result.map(item => card(item, () => listed)));
+          cursor = result.at(-1);
+          more.hidden = result.length !== 25;
+          feedback.textContent = cards.children.length ? '' : 'Видео по этим фильтрам пока нет.';
+        } catch (error) { if (root.isConnected && requestId === generation.current) feedback.textContent = error.message; }
+      }
+      [season, match, player, kind, sort].forEach(control => control.field.addEventListener('change', () => { void read(); }));
+      root.replaceChildren(filters, feedback, cards, more);
+      void read();
+    }
+    const openLibrary = options => {
+      const { body } = modal(options.match ? 'Все видео матча' : 'NoName Highlights');
+      const root = make('div');
+      body.append(root);
+      library(root, options);
+    };
+
+    async function loadMatch(root, match) {
+      if (!root || !uuid.test(match.id)) return;
+      const rail = root.querySelector('[data-highlight-rail]');
+      const groups = [...root.querySelectorAll('[data-highlight-group]')];
+      if (!rail && !groups.length) return;
+      try {
+        const videos = catalogue({ p_match: match.id, p_sort: 'minute' });
+        if (rail) {
+          const rows = await videos;
+          if (!rail.isConnected || !rows.length) return;
+          const list = make('div', '', 'hl-rail');
+          list.append(...rows.slice(0, 6).map(item => card(item, () => rows)));
+          rail.replaceChildren(make('h3', 'Видео моментов'), list, button('Все видео матча', () => openLibrary({ match: match.id })));
+          rail.hidden = false;
+          return;
+        }
+        const [clips, chances] = await Promise.all([videos, request('/rest/v1/rpc/highlights_match_chances', { p_match_id: match.id })]);
+        if (!groups[0].isConnected) return;
+        const byEvent = new Map(clips.map(clip => [clip.goal_id ?? clip.chance_id, clip]));
+        const eventFilter = select('События', [['all','Все события'], ['goal','Голы'], ['chance','Нереализованные моменты'], ['card','Карточки'], ['video','С видео']]);
+        eventFilter.field.value = state.get(match.id) || 'all';
+        root.querySelector('[data-highlight-filters]')?.replaceChildren(eventFilter.wrapper);
+        for (const group of groups) {
+          const expected = group.dataset.highlightGroup;
+          const oldRows = [...group.querySelectorAll('[data-event-kind]')];
+          const newRows = expected === 'undated' ? [] : chances.filter(chance => (chance.minute <= 25 ? 'first' : 'second') === expected).map(chance => {
+            const row = make('div', '', 'clean-event');
+            row.dataset.eventKind = 'chance'; row.dataset.eventId = chance.id; row.dataset.minute = chance.minute;
+            const detail = make('span');
+            detail.append(make('strong','◇ Нереализованный момент','hl-missed'), make('small',chance.player_name));
+            row.append(make('b',chance.minute + '′'), detail);
+            return row;
+          });
+          const rows = [...oldRows, ...newRows].sort((a,b) => Number(a.dataset.minute) - Number(b.dataset.minute));
+          const empty = make('p','Событий выбранного типа нет.','muted');
+          for (const row of rows) {
+            const clip = byEvent.get(row.dataset.eventId);
+            if (clip) row.querySelector('span')?.append(button('▶ Смотреть видео', () => { void openClip(clip); }));
+          }
+          group.replaceChildren(...rows, empty);
+          const update = () => {
+            const picked = eventFilter.field.value;
+            state.set(match.id, picked);
+            rows.forEach(row => { row.hidden = !(picked === 'all' || picked === row.dataset.eventKind || picked === 'video' && byEvent.has(row.dataset.eventId)); });
+            empty.hidden = rows.some(row => !row.hidden);
+          };
+          eventFilter.field.addEventListener('change', update);
+          update();
+        }
+      } catch {
+        // Keep the existing match chronology usable during rollout or a connection failure.
+      }
+    }
+
+    document.addEventListener('noname-player-videos', event => {
+      const root = event.detail.root;
+      if (root?.isConnected) library(root, { player: event.detail.player, season: getContext().season });
+    });
+    global.addEventListener('popstate', () => { for (const dialog of closeOnBack) dialog.close(); });
+    return { loadMatch, openLibrary, openById: async id => {
+      if (!uuid.test(id)) return;
+      try {
+        const [clip] = await catalogue({ p_id: id });
+        if (!clip) throw new Error();
+        await openClip(clip);
+      } catch { modal('Видео недоступно'); }
+    } };
+  }
+  global.NoNameHighlights = { connect };
+})(window);
