@@ -25,9 +25,10 @@ jobs:
           grep -oE 'href="\./npr.css[^"]+" integrity="[^"]+"' index.html
       - run: node scripts/package-pages.cjs public
       - run: node scripts/export-public-season.cjs /tmp/public-season.json
+      - run: node scripts/export-public-season.cjs /tmp/winter.json 'Зимний кубок 2026'
       - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
       - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
-      - run: node scripts/test-club-ui.cjs /tmp/public-season.json
+      - run: node scripts/test-club-ui.cjs /tmp/public-season.json /tmp/winter.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
       - uses: actions/upload-artifact@v4
