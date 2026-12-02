@@ -146,12 +146,13 @@ async function adminPatch(table,id,values){
   return check[0];
 }
 function queryBuilder(table){
-  let columns='*',filters=[],orders=[],single=false;
+  let columns='*',filters=[],orders=[],single=false,offset=null,limit=null;
   const q={
     select(v='*'){columns=v;return q},
     eq(k,v){filters.push(k+'=eq.'+encodeURIComponent(v));return q},
     in(k,values){filters.push(k+'=in.('+values.map(v=>encodeURIComponent(v)).join(',')+')');return q},
     order(k,{ascending=true}={}){orders.push(k+'.'+(ascending?'asc':'desc'));return q},
+    range(from,to){offset=from;limit=to-from+1;return q},
     maybeSingle(){single=true;return run()},
     then(resolve,reject){return run().then(resolve,reject)}
   };
@@ -159,6 +160,7 @@ function queryBuilder(table){
     let url='/rest/v1/'+table+'?select='+encodeURIComponent(columns);
     if(filters.length)url+='&'+filters.join('&');
     if(orders.length)url+='&order='+encodeURIComponent(orders.join(','));
+    if(offset!==null)url+='&offset='+offset+'&limit='+limit;
     const data=await api(url);
     return {data:single?(data?.[0]||null):data,error:null};
   }
