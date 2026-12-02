@@ -52,6 +52,7 @@ const server=createServer((req,res)=>{
    await route.fulfill({json:map[table]});
   });
   await context.route('https://**.bizmrg.com/**',route=>{
+   if(route.request().url()==='https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg')return route.continue();
    const path=photos[route.request().url()];
    return path ? route.fulfill({path,contentType:/\.png(?:$|\?)/i.test(route.request().url())?'image/png':'image/jpeg'}) : route.abort();
   });
@@ -132,6 +133,11 @@ const server=createServer((req,res)=>{
   await screenshot('.compare-pinned','Match-Comparison');
   await page.locator('#analysisSection').selectOption('team');
   await page.locator('[data-tab=players]').click();
+  await page.locator('[data-npr-field=player]').selectOption('sfl-player-8475');
+  const ivanovPhoto=page.locator('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').filter({visible:true}).first();
+  await ivanovPhoto.waitFor({timeout:10000});
+  await ivanovPhoto.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]')).some(img=>img.complete&&img.naturalWidth>0&&!img.hidden),null,{timeout:20000});
   await page.locator('[data-npr-field=player]').selectOption(profile.id);
   assert.equal(await page.locator('.npr-appearances tbody tr').count(),3);
   await profileTabs().getByRole('button',{name:'Матчи',exact:true}).click();
