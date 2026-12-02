@@ -222,6 +222,18 @@ async function loadSeasons(){const request=++seasonsRequest;const {data,error}=a
 const current=visible.find(row=>row.id===linkedSeason)??visible.find(row=>row.id===saved)??visible[0];
 $('seasonSelect').value=current.id;await loadSeason(current.id)}
 function clearView(){++comparisonRead;compareState.remote=null;compareState.loading=false;analysisData=null;analysisSource=null;nprViewer?.load({players:[],matches:[]},$('seasonSelect').value,false);matches=[];selectedMatch=null;$('matchList').innerHTML='';$('matchDetails').textContent='Нет опубликованных матчей.';$('seasonKpis').innerHTML=['Матчи','Победы','Голы','Передачи'].map(x=>`<div class="kpi"><b>0</b><span>${x}</span></div>`).join('');$('playerTotals').innerHTML='';$('teamSummary').innerHTML=''}
+let publicPortraits=new Map();
+async function readPublicPortraits(){
+ const result=new Map();
+ const ids=seasons.filter(s=>s.is_published).map(s=>s.id);
+ if(!ids.length)return result;
+ for(let offset=0;;offset+=500){
+  const {data,error}=await db.from('matches').select('id,source_payload').in('season_id',ids).eq('is_published',true).eq('status','completed').order('id').range(offset,offset+499);
+  if(error)throw error;
+  for(const match of data??[])for(const [id,url] of Object.entries(match.source_payload?.sfl_media?.portraits??{}))if(sflImage(url,'portrait'))result.set(id,url);
+  if((data??[]).length<500)return result;
+ }
+}
 async function loadSeason(id){
  const request=++seasonRequest;
  clearView();
@@ -245,7 +257,7 @@ async function loadSeason(id){
    status(adminPreview?'В выбранном сезоне пока нет завершённых матчей.':'В этом сезоне пока нет опубликованных матчей.');
    return;
   }
-  const [p,st,ts,g,c,f,pl]=await Promise.all([
+  const [p,st,ts,g,c,f,pl,portraits]=await Promise.all([
    db.from('match_players').select('match_id,player_id,position,lineup_order').in('match_id',matchIds).order('lineup_order'),
    db.from('player_match_stats').select('*').in('match_id',matchIds),
    db.from('match_team_stats').select('*').in('match_id',matchIds),
@@ -253,9 +265,10 @@ async function loadSeason(id){
    db.from('match_cards').select('*').in('match_id',matchIds).order('minute'),
    db.from('match_fives').select('match_id,five_name,player_id').in('match_id',matchIds),
    db.from('players').select('id,name,is_active'),
+   readPublicPortraits().catch(()=>new Map()),
   ]);
   if(request!==seasonRequest)return;
-  matches=loaded;players=pl.data||[];window._mp=p.data||[];stats=st.data||[];teamStats=ts.data||[];goals=g.data||[];cards=c.data||[];fives=f.data||[];refreshNPR();
+  publicPortraits=portraits;matches=loaded;players=pl.data||[];window._mp=p.data||[];stats=st.data||[];teamStats=ts.data||[];goals=g.data||[];cards=c.data||[];fives=f.data||[];refreshNPR();
   const requested=linkedMatch;linkedMatch=null;
   selectedMatch=requested ? matches.find(row=>row.id===requested&&row.is_published)?.id??null : matches.at(-1).id;
   renderSeason(season);renderMatches();
@@ -280,6 +293,8 @@ function sflImage(url,kind){
  return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="this.hidden=true">';
 }
 function sflPortrait(playerId){
+ const shared=sflImage(publicPortraits.get(playerId),'portrait');
+ if(shared)return shared;
  if(String(playerId)==='sfl-player-8475')return sflImage('https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg','portrait');
  for(const match of matches){
   const image=sflImage(match.source_payload?.sfl_media?.portraits?.[playerId],'portrait');
