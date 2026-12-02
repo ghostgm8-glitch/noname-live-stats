@@ -1,7 +1,7 @@
 name: Verify Web 2.1
 on:
   push:
-    branches: [codex/player-account-2.1]
+    branches: [codex/player-account-2.1, codex/player-account-2.1.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check scripts/test-club-ui.cjs
+      - run: node scripts/release-pwa.cjs 2.1.1
       - run: node scripts/release-pwa.cjs --check
       - name: Record release fingerprints
         run: |
