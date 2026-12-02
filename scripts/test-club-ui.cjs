@@ -55,6 +55,7 @@ const server=createServer((req,res)=>{
   await context.route('https://**.bizmrg.com/**',route=>{
    if(route.request().url()==='https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg')return route.continue();
    if(winterData && data.matches.some(row=>Object.values(row.match.source_payload?.sfl_media?.portraits??{}).includes(route.request().url())))return route.continue();
+   if(winterData && [...data.matches,...winterData.matches].some(row=>[row.match.source_payload?.sfl_media?.crest,row.match.source_payload?.sfl?.crest].includes(route.request().url())))return route.continue();
    const path=photos[route.request().url()];
    return path ? route.fulfill({path,contentType:/\.png(?:$|\?)/i.test(route.request().url())?'image/png':'image/jpeg'}) : route.abort();
   });
@@ -327,6 +328,14 @@ const server=createServer((req,res)=>{
    });
    await page.goto(host+'/?season='+winterSeason.id+'&match='+winterMatch.id+'#matchDetails');
    await page.locator('.clean-score').waitFor();
+   const crest=page.locator('.clean-score img.sfl-crest');
+   assert.equal(await crest.getAttribute('src'),winterMatch.source_payload.sfl.crest);
+   await crest.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{const img=document.querySelector('.clean-score img.sfl-crest');return img?.complete&&img.naturalWidth>0&&!img.hidden;},null,{timeout:20000});
+   assert.equal(await page.locator('#matchList .pill').innerText(),winterMatch.source_payload.sfl.stage);
+   assert.ok(!(await page.locator('#matchTitle').innerText()).includes('№'));
+   assert.equal(await page.locator('#matchList .selected').evaluate(n=>getComputedStyle(n).outlineColor),'rgb(255, 65, 77)');
+   console.log('PASS: winter crest loaded, stage label and red selection');
    await page.locator('[data-tab=players]').click();
    await page.locator('[data-npr-field=player]').selectOption('sfl-player-8475');
    const photo=page.locator('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').first();
