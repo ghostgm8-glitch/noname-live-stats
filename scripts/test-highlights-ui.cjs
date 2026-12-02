@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { mkdir } = require('node:fs/promises');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const match = '00000000-0000-4000-8000-000000000001';
@@ -40,6 +41,7 @@ async function main() {
     });
     await page.route(media + '/**', route => route.fulfill({ status: 404, headers: { 'access-control-allow-origin': origin } }));
     await page.goto(origin + '/app');
+    await page.addStyleTag({ path: path.resolve(__dirname, '../npr.css') });
     await page.addStyleTag({ path: path.resolve(__dirname, '../highlights.css') });
     await page.addScriptTag({ path: path.resolve(__dirname, '../highlights-ui.js') });
     await page.evaluate(async ({ api, match }) => {
@@ -49,6 +51,11 @@ async function main() {
     const order = await page.locator('#match [data-event-kind]').evaluateAll(rows => rows.map(row => row.dataset.eventKind));
     assert.deepEqual(order, ['goal', 'chance', 'card']);
     assert.deepEqual(sign, [], 'video must not be signed before opening it');
+    const screenshots = process.env.HIGHLIGHTS_SCREENSHOTS;
+    if (screenshots) {
+      await mkdir(screenshots, { recursive: true });
+      await page.screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Timeline.png') });
+    }
     await page.getByLabel('События').selectOption('video');
     assert.equal(await page.locator('#match [data-event-kind]:visible').count(), 1);
     await page.getByRole('button', { name: /Смотреть видео/ }).click();
@@ -61,6 +68,7 @@ async function main() {
       { detail: { root: document.querySelector('#profile'), player: 'fixture-player' } })));
     await page.locator('#profile .hl-card').waitFor();
     assert.match(await page.locator('#profile .hl-card').textContent(), /Ассистент/);
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Player.png') });
     await page.evaluate(id => hl.openById(id), hidden);
     assert.equal(await page.locator('dialog[open] h2').textContent(), 'Видео недоступно');
     assert.deepEqual(sign, ['play'], 'hidden public link must not request a signed URL');
