@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { mkdir } = require('node:fs/promises');
+const { mkdir, readFile } = require('node:fs/promises');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const match = '00000000-0000-4000-8000-000000000001';
@@ -8,8 +8,11 @@ const goal = '00000000-0000-4000-8000-000000000002';
 const chance = '00000000-0000-4000-8000-000000000003';
 const id = '00000000-0000-4000-8000-000000000004';
 const hidden = '00000000-0000-4000-8000-000000000005';
+const chanceClip = '00000000-0000-4000-8000-000000000006';
 const clip = { id, match_id: match, goal_id: goal, kind: 'goal_noname', title: 'Гол NoName', duration_ms: 12000,
   opponent: 'Соперник', minute: 5, player_name: 'Футболист', assist_name: 'Ассистент', has_thumbnail: false };
+const missed = { ...clip, id: chanceClip, goal_id: null, chance_id: chance, kind: 'missed_chance',
+  title: 'Нереализованный момент', minute: 8, player_name: 'Игрок момента', assist_name: null };
 const origin = 'https://noname.example.test';
 const api = 'https://db.example.test';
 const media = 'https://media.example.test';
@@ -19,11 +22,18 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const sign = [];
-    await page.route(origin + '/*', route => route.fulfill({ contentType: 'text/html', body: `
-      <main id="match"><div data-highlight-filters></div>
-        <div data-highlight-group="first"><div class="clean-event" data-event-kind="goal" data-event-id="${goal}" data-minute="5"><span>Гол</span></div></div>
-        <div data-highlight-group="second"><div class="clean-event" data-event-kind="card" data-minute="40"><span>Карточка</span></div></div>
-      </main><section id="profile"></section>` }));
+    const html = await readFile(path.resolve(__dirname, '../index.html'), 'utf8');
+    const styles = [...html.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n');
+    await page.route(origin + '/*', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+      <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+      <body><main id="match" class="panel"><h2>События матча</h2><div data-highlight-filters></div>
+        <h3>Первый тайм</h3><div data-highlight-group="first">
+          <div class="clean-event" data-event-kind="goal" data-event-id="${goal}" data-minute="5">
+            <b>5′</b><span><strong class="home-goal">Гол · NoName</strong><small>Футболист</small><small>ГП · Ассистент</small></span><b>1:0</b>
+          </div></div>
+        <h3>Второй тайм</h3><div data-highlight-group="second">
+          <div class="clean-event" data-event-kind="card" data-minute="40"><b>40′</b><span>Жёлтая карточка</span></div>
+        </div></main><section id="profile" class="panel" hidden><h2>Видео футболиста</h2><div id="profile-videos"></div></section></body></html>` }));
     await page.route(api + '/**', async route => {
       const request = route.request();
       const headers = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'apikey, content-type',
@@ -35,12 +45,15 @@ async function main() {
       if (url.pathname.endsWith('highlights_match_chances')) return route.fulfill({ status: 200, headers, json: [
         { id: chance, match_id: match, minute: 8, player_name: 'Игрок момента' },
       ] });
-      if (url.pathname.endsWith('highlights_videos')) return route.fulfill({ status: 200, headers, json: data.p_id === hidden ? [] : [clip] });
-      sign.push(data.action);
+      if (url.pathname.endsWith('highlights_videos')) return route.fulfill({
+        status: 200, headers, json: data.p_id === hidden ? [] : data.p_player ? [clip] : [clip, missed],
+      });
+      sign.push([data.action,data.id]);
       return route.fulfill({ status: 200, headers, json: { url: media + '/clip.mp4?signature=temporary' } });
     });
     await page.route(media + '/**', route => route.fulfill({ status: 404, headers: { 'access-control-allow-origin': origin } }));
     await page.goto(origin + '/app');
+    await page.addStyleTag({ content: styles });
     await page.addStyleTag({ path: path.resolve(__dirname, '../npr.css') });
     await page.addStyleTag({ path: path.resolve(__dirname, '../highlights.css') });
     await page.addScriptTag({ path: path.resolve(__dirname, '../highlights-ui.js') });
@@ -54,24 +67,33 @@ async function main() {
     const screenshots = process.env.HIGHLIGHTS_SCREENSHOTS;
     if (screenshots) {
       await mkdir(screenshots, { recursive: true });
-      await page.screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Timeline.png') });
+      await page.locator('#match').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Timeline.png') });
     }
     await page.getByLabel('События').selectOption('video');
-    assert.equal(await page.locator('#match [data-event-kind]:visible').count(), 1);
-    await page.getByRole('button', { name: /Смотреть видео/ }).click();
+    assert.equal(await page.locator('#match [data-event-kind]:visible').count(), 2);
+    await page.locator('[data-event-kind="goal"]').getByRole('button', { name: /Смотреть видео/ }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog video').evaluate(video => video.autoplay), false);
     await page.getByRole('button', { name: 'Закрыть' }).click();
     await page.locator('dialog').waitFor({ state: 'detached' });
     assert.equal(await page.getByLabel('События').inputValue(), 'video');
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('noname-player-videos',
-      { detail: { root: document.querySelector('#profile'), player: 'fixture-player' } })));
+    await page.locator('[data-event-kind="chance"]').getByRole('button', { name: /Смотреть видео/ }).click();
+    await page.locator('dialog video[src]').waitFor();
+    assert.equal(await page.locator('dialog h2').textContent(), 'Нереализованный момент');
+    await page.getByRole('button', { name: 'Закрыть' }).click();
+    await page.locator('dialog').waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+      document.querySelector('#match').hidden = true;
+      document.querySelector('#profile').hidden = false;
+      document.dispatchEvent(new CustomEvent('noname-player-videos',
+        { detail: { root: document.querySelector('#profile-videos'), player: 'fixture-player' } }));
+    });
     await page.locator('#profile .hl-card').waitFor();
     assert.match(await page.locator('#profile .hl-card').textContent(), /Ассистент/);
-    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Player.png') });
+    if (screenshots) await page.locator('#profile').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Player.png') });
     await page.evaluate(id => hl.openById(id), hidden);
     assert.equal(await page.locator('dialog[open] h2').textContent(), 'Видео недоступно');
-    assert.deepEqual(sign, ['play'], 'hidden public link must not request a signed URL');
+    assert.deepEqual(sign, [['play',id],['play',chanceClip]], 'hidden public link must not request a signed URL');
     console.log('PASS Web Highlights: timeline, filters, on-demand player, profile and hidden share links');
   } finally { await browser.close(); }
 }

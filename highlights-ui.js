@@ -169,7 +169,7 @@
       minute.type = 'number';
       minute.min = '0';
       minute.max = '100';
-      minute.placeholder = 'Минута события';
+      minute.placeholder = 'Минута';
       minute.setAttribute('aria-label','Минута события');
       season.field.value = options.season ?? '';
       if (!options.match) filters.append(season.wrapper, match.wrapper);
