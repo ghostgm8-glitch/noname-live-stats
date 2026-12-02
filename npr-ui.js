@@ -148,7 +148,7 @@
       const body = rows.map(row => {
         const name = seasonRatings ? button('npr-player', row.id, row.name) : escape(row.name);
         const color = stability ? '' : ' style="color:' + n.getNPRColor(row.value) + '"';
-        return '<tr><td>' + (row.place ?? '—') + '</td><th scope="row">' + name +
+        return '<tr><td>' + (row.place ?? '—') + '</td><th scope="row"><div class="npr-rank-identity">' + assets.portrait(row.id) + name + '</div>' +
           (row.detail ? '<small>' + escape(row.detail) + '</small>' : '') + (row.threshold ? '<progress aria-label="Допуск в рейтинг" max="'+row.threshold+'" value="'+row.played+'"></progress>' : '') + '</th>' +
           (seasonRatings ? '<td>' + row.played + (row.threshold ? '/'+row.threshold : '') + '</td>' : '') +
           '<td><strong' + color + '>' + number(row.value) + '</strong></td></tr>';
