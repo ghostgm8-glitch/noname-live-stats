@@ -321,7 +321,8 @@ const server=createServer((req,res)=>{
     const table=new URL(route.request().url()).pathname.split('/').at(-1);
     const rows=winterData.matches;
     const query=new URL(route.request().url()).searchParams;
-    const map={seasons:[publicSeason,winterSeason],matches:query.get('select')==='id,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
+    const map={seasons:[publicSeason,winterSeason],matches:query.get('select')?.replace(/\s/g,'')==='id,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
+    if(table==='matches')console.log('Winter matches request',route.request().url(),'rows',map.matches.length);
     return route.fulfill({json:map[table]??[]});
    });
    await page.goto(host+'/?season='+winterSeason.id+'&match='+winterMatch.id+'#matchDetails');
@@ -337,6 +338,7 @@ const server=createServer((req,res)=>{
    assert.ok(expected.length,'Mamedov source portrait exists');
    const portrait=page.locator('img.sfl-portrait').filter({visible:true}).first();
    console.log('Mamedov expected URLs',expected,'rendered',await page.locator('img.sfl-portrait').evaluateAll(nodes=>nodes.map(n=>({src:n.src,hidden:n.hidden,complete:n.complete,width:n.naturalWidth}))));
+   await page.waitForFunction(urls=>Array.from(document.querySelectorAll('img.sfl-portrait')).some(img=>urls.includes(img.src)),expected,{timeout:10000});
    await portrait.waitFor({state:'attached'});
    await portrait.scrollIntoViewIfNeeded();
    await page.waitForFunction(urls=>Array.from(document.querySelectorAll('img.sfl-portrait')).some(img=>urls.includes(img.src)&&img.complete&&img.naturalWidth>0&&!img.hidden),expected,{timeout:20000});
