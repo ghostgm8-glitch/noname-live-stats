@@ -283,7 +283,7 @@ function sflPortrait(playerId){
   const photo=match.source_payload?.sfl_media?.portraits?.[playerId];
   if(photo)return sflImage(photo,'portrait');
  }
- return '';
+ return playerId==='sfl-player-8475'?sflImage('https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg','portrait'):'';
 }
 function renderMatches(){
 const list=matches.filter(m=>matchFilters.result==='all'||result(m)===matchFilters.result);
