@@ -319,7 +319,8 @@ const server=createServer((req,res)=>{
    await context.route('https://**.supabase.co/**',route=>{
     const table=new URL(route.request().url()).pathname.split('/').at(-1);
     const rows=winterData.matches;
-    const map={seasons:[winterSeason],matches:rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
+    const query=new URL(route.request().url()).searchParams;
+    const map={seasons:[publicSeason,winterSeason],matches:query.get('select')==='id,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
     return route.fulfill({json:map[table]??[]});
    });
    await page.goto(host+'/?season='+winterSeason.id+'&match='+winterMatch.id+'#matchDetails');
@@ -330,7 +331,14 @@ const server=createServer((req,res)=>{
    await photo.waitFor({state:'attached'});
    await photo.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]')).some(img=>img.complete&&img.naturalWidth>0&&!img.hidden),null,{timeout:20000});
-   console.log('PASS: Ivanov winter profile portrait loaded');
+   await page.locator('[data-npr-field=player]').selectOption('p1795098866211');
+   assert.ok(await page.locator('img.sfl-portrait:visible').count()>0,'winter player portrait from autumn');
+   await page.locator('[data-tab=matches]').click();
+   for(const width of [320,360,390,430]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.locator('.player-card-head').evaluateAll(nodes=>nodes.every(node=>{const a=node.querySelector('.player-card-identity').getBoundingClientRect(),b=node.querySelector('.player-card-quick').getBoundingClientRect();return !a.height||!b.height||a.bottom<=b.top;})), 'player card identity above metrics '+width);
+   }
+   console.log('PASS: Ivanov winter profile portrait loaded; cross-season portrait and card layout');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');
