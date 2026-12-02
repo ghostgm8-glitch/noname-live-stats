@@ -186,3 +186,6 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 #teamSummary label{display:inline-grid;margin:3px 7px 6px 0}
 #teamSummary label select{width:100%;min-width:0;max-width:100%}
 .match-link{display:inline-block;color:#ff858d;padding:12px 0}
+
+/* Compact rating identity and bounded progress on narrow screens. */
+.app .npr-panel{min-width:0;max-width:100%}.app .npr-rating-table{width:100%;max-width:100%;table-layout:fixed}.app .npr-rating-table th,.app .npr-rating-table td{min-width:0;padding:6px 3px;white-space:normal}.npr-rank-identity{display:flex;align-items:center;gap:6px;min-width:0}.npr-rank-identity button{min-width:0;flex:1}.npr-rank-identity .sfl-portrait{width:28px;height:28px;flex-shrink:0}.app .npr-rating-table progress{display:block;width:100%;min-width:0;max-width:100%}.app .npr-rating-table th[scope=row] small{display:block;overflow-wrap:anywhere}.app .npr-rating-table td{font-variant-numeric:tabular-nums}.app .npr-rating-table thead th{overflow-wrap:anywhere}
