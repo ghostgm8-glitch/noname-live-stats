@@ -279,11 +279,12 @@ function sflImage(url,kind){
  return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="this.hidden=true">';
 }
 function sflPortrait(playerId){
+ if(String(playerId)==='sfl-player-8475')return sflImage('https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg','portrait');
  for(const match of matches){
-  const photo=match.source_payload?.sfl_media?.portraits?.[playerId];
-  if(photo)return sflImage(photo,'portrait');
+  const image=sflImage(match.source_payload?.sfl_media?.portraits?.[playerId],'portrait');
+  if(image)return image;
  }
- return playerId==='sfl-player-8475'?sflImage('https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg','portrait'):'';
+ return '';
 }
 function renderMatches(){
 const list=matches.filter(m=>matchFilters.result==='all'||result(m)===matchFilters.result);
