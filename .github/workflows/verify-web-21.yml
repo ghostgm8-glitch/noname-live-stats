@@ -16,7 +16,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --check scripts/test-club-ui.cjs
-      - run: node scripts/release-pwa.cjs 2.1.2
       - run: node scripts/release-pwa.cjs --check
       - name: Record release fingerprints
         run: |
