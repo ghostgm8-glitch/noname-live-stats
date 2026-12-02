@@ -15,10 +15,10 @@ async function get(table,filters={}){
  }
 }
 (async()=>{
- const seasons=await get('seasons',{is_published:'eq.true',title:'eq.Осень 2026/27'});
+ const seasons=await get('seasons',{is_published:'eq.true',title:'eq.'+(process.argv[3]||'Осень 2026/27')});
  assert.equal(seasons.length,1);
  const matches=await get('matches',{season_id:'eq.'+seasons[0].id,is_published:'eq.true',status:'eq.completed',order:'source_match_no.asc,id.asc'});
- assert.equal(matches.length,11);
+ assert.equal(matches.length,process.argv[3]?1:11);
  const ids='in.('+matches.map(m=>m.id).join(',')+')';
  const tables=['match_players','player_match_stats','match_team_stats','match_goals','match_cards','match_fives'];
  const [players,...rows]=await Promise.all([get('players',{order:'id'}),...tables.map(t=>get(t,{match_id:ids,order:t==='match_goals'||t==='match_cards'?'match_id.asc,minute.asc':'match_id.asc'}))]);
