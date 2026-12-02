@@ -6,6 +6,7 @@ const { chromium }=require(process.env.NONAME_PLAYWRIGHT || 'playwright');
 const repo=resolve(__dirname,'..');
 assert.ok(process.argv[2], 'Supply a verified, published autumn SeasonSource snapshot');
 const data=JSON.parse(readFileSync(resolve(process.argv[2]),'utf8'));
+const winterData=process.argv[3]?JSON.parse(readFileSync(resolve(process.argv[3]),'utf8')):null;
 const photos=process.env.NONAME_TEST_PHOTOS ? JSON.parse(readFileSync(process.env.NONAME_TEST_PHOTOS,'utf8')) : {};
 const screenshotDir=resolve(process.env.NONAME_TEST_SCREENS || 'test-screens');
 const pub=data.matches.filter(row=>row.match.is_published);
@@ -311,6 +312,26 @@ const server=createServer((req,res)=>{
   await lateFailure;
   await page.getByText(/11 матчей загружено/).waitFor();
   assert.equal(await retry.count(),0);
+  if(winterData){
+   const winterMatch=winterData.matches[0].match;
+   const winterSeason={id:winterMatch.season_id,title:'Зимний кубок — проверка фото',is_published:true,sort_order:2};
+   await context.unroute('https://**.supabase.co/**');
+   await context.route('https://**.supabase.co/**',route=>{
+    const table=new URL(route.request().url()).pathname.split('/').at(-1);
+    const rows=winterData.matches;
+    const map={seasons:[winterSeason],matches:rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
+    return route.fulfill({json:map[table]??[]});
+   });
+   await page.goto(host+'/?season='+winterSeason.id+'&match='+winterMatch.id+'#matchDetails');
+   await page.locator('.clean-score').waitFor();
+   await page.locator('[data-tab=players]').click();
+   await page.locator('[data-npr-field=player]').selectOption('sfl-player-8475');
+   const photo=page.locator('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').first();
+   await photo.waitFor({state:'attached'});
+   await photo.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]')).some(img=>img.complete&&img.naturalWidth>0&&!img.hidden),null,{timeout:20000});
+   console.log('PASS: Ivanov winter profile portrait loaded');
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');
  }finally{await browser.close();}
