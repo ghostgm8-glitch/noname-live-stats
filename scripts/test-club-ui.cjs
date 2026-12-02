@@ -335,6 +335,10 @@ const server=createServer((req,res)=>{
    await page.locator('[data-npr-field=player]').selectOption('p1795098866211');
    const expected=data.matches.map(row=>row.match.source_payload?.sfl_media?.portraits?.['p1795098866211']).filter(Boolean);
    assert.ok(expected.length,'Mamedov source portrait exists');
+   const portrait=page.locator('img.sfl-portrait').filter({visible:true}).first();
+   console.log('Mamedov expected URLs',expected,'rendered',await page.locator('img.sfl-portrait').evaluateAll(nodes=>nodes.map(n=>({src:n.src,hidden:n.hidden,complete:n.complete,width:n.naturalWidth}))));
+   await portrait.waitFor({state:'attached'});
+   await portrait.scrollIntoViewIfNeeded();
    await page.waitForFunction(urls=>Array.from(document.querySelectorAll('img.sfl-portrait')).some(img=>urls.includes(img.src)&&img.complete&&img.naturalWidth>0&&!img.hidden),expected,{timeout:20000});
    await page.locator('[data-tab=matches]').click();
    await tabs('players').click();
