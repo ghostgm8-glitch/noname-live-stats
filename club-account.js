@@ -114,6 +114,7 @@
       bell.classList.toggle('hidden',!own);
     }
     function reset(){
+      if(session)void global.NoNameClubWebPush?.disconnect().catch(()=>{});
       revision++;
       own=null;
       clearShared();
@@ -487,7 +488,7 @@
     window.setInterval(()=>{if(own)void poll();},45000);
     window.addEventListener('storage',e=>{
       if(e.key!==sessionKey)return;
-      if(!e.newValue){session=null;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
+      if(!e.newValue){reset();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
       const next=readSession();
       if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
       session=next;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();void loadCabinet();

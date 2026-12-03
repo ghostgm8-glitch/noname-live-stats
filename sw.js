@@ -1,10 +1,9 @@
-const RELEASE = '3.1.0-candidate.6';
+const RELEASE = '3.1.3';
 const CACHE_PREFIX = 'noname-public-shell-';
 const CACHE_NAME = CACHE_PREFIX + RELEASE;
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"19aba11632e78616175dce5002761e58b769f2429fd995066789bb7a037dbea5","./npr-engine.js?v=3.1.0-candidate.6":"ab746ab9f929f0df881acd94f2afa6ec580a5cae65c7a41b449c099fd1479cc1","./npr-ui.js?v=3.1.0-candidate.6":"2fe0624a16ffb99a85a0a2b4e1614590ed40f13cdbcd308ae7876eb93dfed25e","./npr.css?v=3.1.0-candidate.6":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b","./highlights-ui.js?v=3.1.0-candidate.6":"fa6da1a517b91a9ee0be99e24efc7f1c304361daa3969eb5f28c861e2e38fdaa","./highlights.css?v=3.1.0-candidate.6":"ee27e4d7dd03e783beb5ad6fee64ba1a64129add1be5eb0f5eb690758cf20405","./club-account.js?v=3.1.0-candidate.6":"da49e41272230c7645b68da062d18f70f51b701e0e0e6708a6db9816b1c6e3d5","./club-account.css?v=3.1.0-candidate.6":"ef0f4a6d86ab0bc5fe3a4e674610dcf3e0676d57683f18be0336ff422d04ce42","./club-web-push.js?v=3.1.0-candidate.6":"1aba0e19deeeb0d7c603b01ecc741132cfd8a37a65744cbd2ffe1c70015d767f","./pwa-install.js?v=3.1.0-candidate.6":"e27cbc0e197d8df6ee4e3340e70a413153578d6d3f65cb934e52e64d9844dc88"};
-const STATIC = ['./manifest.webmanifest', './icons/noname-mark.png', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/icon-512-maskable.png','./icons/apple-touch-icon.png','./icons/favicon.png','./icons/notification-badge.png'];
+const INTEGRITY = {"./index.html":"39bbaa70462faa74877811df059c9390efa0ff1f7ab7f62632efe2fd58839f31","./npr-engine.js?v=3.1.3":"ab746ab9f929f0df881acd94f2afa6ec580a5cae65c7a41b449c099fd1479cc1","./npr-ui.js?v=3.1.3":"2fe0624a16ffb99a85a0a2b4e1614590ed40f13cdbcd308ae7876eb93dfed25e","./npr.css?v=3.1.3":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b","./highlights-ui.js?v=3.1.3":"fa6da1a517b91a9ee0be99e24efc7f1c304361daa3969eb5f28c861e2e38fdaa","./highlights.css?v=3.1.3":"ee27e4d7dd03e783beb5ad6fee64ba1a64129add1be5eb0f5eb690758cf20405","./club-account.js?v=3.1.3":"1a87dee95be9366cd7b35a618ce52bb954116dc5ccd61246770dfa5037db1bc5","./club-account.css?v=3.1.3":"ef0f4a6d86ab0bc5fe3a4e674610dcf3e0676d57683f18be0336ff422d04ce42","./club-web-push.js?v=3.1.3":"0e9029daa02739b2be4dc0e3260c2ed84196b0b00e42ac5d1d4f89d6d5fc48b6","./pwa-install.js?v=3.1.3":"e27cbc0e197d8df6ee4e3340e70a413153578d6d3f65cb934e52e64d9844dc88","./manifest.webmanifest?v=3.1.3":"58e3cb793ce4818ab47746e4e3d53cc64db48cf6d1eb8ae443a76dc70df8422c","./icons/icon-192.png?v=3.1.3":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.1.3":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.1.3":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.1.3":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.1.3":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
+const STATIC = ['./icons/noname-mark.png', './icons/notification-badge.png'];
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
 
 async function installShell() {
@@ -29,6 +28,16 @@ self.addEventListener('install', event => event.waitUntil(installShell()));
 
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+  if(event.data?.type==='SET_CLUB_PUSH'&&typeof event.data.enabled==='boolean'&&event.ports[0]){
+    event.waitUntil((async()=>{
+      await pushState(event.data.enabled);
+      if(!event.data.enabled){
+        const notices=await self.registration.getNotifications();
+        notices.filter(notice=>notice.tag.startsWith('noname-')).forEach(notice=>notice.close());
+      }
+      event.ports[0].postMessage(true);
+    })().catch(()=>event.ports[0].postMessage(false)));
+  }
 });
 
 self.addEventListener('activate', event => {
@@ -56,31 +65,61 @@ self.addEventListener('fetch', event => {
 });
 
 const noticeIds=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+self.addEventListener('pushsubscriptionchange',event=>event.waitUntil(pushState(false)));
+async function pushState(next){
+  const db=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('noname-club-notifications',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('device');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('device',next===undefined?'readonly':'readwrite');
+      const state=tx.objectStore('device');
+      const request=next===undefined?state.get('enabled'):state.put(next,'enabled');
+      tx.oncomplete=()=>resolve(request.result===true);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close();}
+}
+async function currentPushBinding(binding){
+  if(typeof binding!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(binding)||!await pushState())return false;
+  const subscription=await self.registration.pushManager.getSubscription();
+  if(!subscription)return false;
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(subscription.endpoint).href)));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')===binding;
+}
 self.addEventListener('push',event=>{
-  let id;
-  try{id=event.data?.json()?.id;}catch{return;}
+  let id,binding;
+  try{({id,binding}=event.data?.json()??{});}catch{return;}
   if(typeof id!=='string'||!noticeIds.test(id))return;
-  event.waitUntil(Promise.all([
+  event.waitUntil((async()=>{
+    if(!await currentPushBinding(binding))return;
+    await Promise.all([
     self.registration.showNotification('NoName LIVE STATS',{
       body:'Открой приложение, чтобы посмотреть новое уведомление.',
-      icon:new URL('./icons/icon-192.png',self.registration.scope).href,
+      icon:new URL('./icons/icon-192.png?v='+RELEASE,self.registration.scope).href,
       badge:new URL('./icons/notification-badge.png',self.registration.scope).href,
-      tag:'noname-'+id,data:{id},
+      tag:'noname-'+id,data:{id,binding},
     }),
     self.clients.matchAll({type:'window',includeUncontrolled:false})
       .then(clients=>clients.forEach(client=>client.postMessage({type:'CLUB_NOTICE',id}))),
-  ]));
+    ]);
+  })().catch(()=>{}));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
-  const id=event.notification.data?.id;
+  const {id,binding}=event.notification.data??{};
   if(typeof id!=='string'||!noticeIds.test(id))return;
   const target=new URL(self.registration.scope);
   target.searchParams.set('notice',id);
-  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:false}).then(async clients=>{
+  event.waitUntil((async()=>{
+    if(!await currentPushBinding(binding))return;
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:false});
     const client=clients.find(window=>window.url.startsWith(self.registration.scope));
     if(!client)return self.clients.openWindow(target.href);
     await client.focus();
     client.postMessage({type:'CLUB_NOTICE',open:true,id});
-  }));
+  })().catch(()=>{}));
 });

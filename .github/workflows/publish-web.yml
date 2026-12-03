@@ -1,7 +1,10 @@
 name: Publish NoName web
-run-name: NoName web · ${{ inputs.request_id }}
+run-name: NoName web · ${{ inputs.request_id || github.sha }}
 
 on:
+  push:
+    branches: [main]
+    paths: [sw.js]
   workflow_dispatch:
     inputs:
       request_id:

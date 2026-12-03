@@ -20,22 +20,49 @@
     if(!value?.active)throw new Error('Для уведомлений дождись загрузки приложения и попробуй снова.');
     return value;
   }
+  async function setWorkerState(worker,enabled){
+    if(!worker)return false;
+    return new Promise(resolve=>{
+      const channel=new MessageChannel();
+      const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value);};
+      const timer=setTimeout(()=>finish(false),2500);
+      channel.port1.onmessage=event=>finish(event.data===true);
+      worker.postMessage({type:'SET_CLUB_PUSH',enabled},[channel.port2]);
+    });
+  }
+  let pendingDevice=Promise.resolve();
+  function deviceWrite(operation){
+    if(navigator.locks)return navigator.locks.request('noname-club-push',operation);
+    const pending=pendingDevice.then(operation);
+    pendingDevice=pending.catch(()=>{});
+    return pending;
+  }
   async function subscribe(request,publicKey) {
-    if(Notification.permission!=='granted')return false;
-    const reg=await registration();
-    const existing=await reg.pushManager.getSubscription();
-    const sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)});
-    const result=await request('push_register',{...identity(),subscription:sub.toJSON()});
-    if(!result.ok)throw new Error('Подписка не подтверждена.');
-    localStorage.setItem(storage,'on');
-    return true;
+    return deviceWrite(async()=>{
+      if(Notification.permission!=='granted')return false;
+      const reg=await registration();
+      let existing=await reg.pushManager.getSubscription();
+      if(existing&&!optedIn()){
+        await existing.unsubscribe();
+        if(await reg.pushManager.getSubscription())throw new Error('Не удалось отключить предыдущую подписку. Повтори попытку.');
+        existing=null;
+      }
+      const sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)});
+      const result=await request('push_register',{...identity(),subscription:sub.toJSON()});
+      if(!result.ok)throw new Error('Подписка не подтверждена.');
+      if(!await setWorkerState(reg.active,true))throw new Error('Открой обновлённую версию сайта и повтори настройку уведомлений.');
+      localStorage.setItem(storage,'on');
+      return true;
+    });
   }
   async function disconnect(request) {
     if(!supported())return;
     localStorage.removeItem(storage);
-    const reg=await navigator.serviceWorker.getRegistration();
-    const sub=await reg?.pushManager.getSubscription();
-    await Promise.allSettled([request('push_unregister',identity()),sub?.unsubscribe()]);
+    return deviceWrite(async()=>{
+      const reg=await navigator.serviceWorker.getRegistration();
+      const sub=await reg?.pushManager.getSubscription();
+      await Promise.allSettled([setWorkerState(reg?.active,false),request?.('push_unregister',identity()),sub?.unsubscribe()]);
+    });
   }
   async function settings(root,request,offered=false) {
     const label=document.createElement('p');
@@ -91,6 +118,7 @@
     if(Notification.permission!=='granted'){await disconnect(request);return;}
     const config=await request('push_config');
     if(config.public_key)await subscribe(request,config.public_key);
+    else await disconnect(request);
   }
   global.NoNameClubWebPush={settings,disconnect,reconcile,offer};
 })(globalThis);
