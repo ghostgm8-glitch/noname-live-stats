@@ -241,6 +241,7 @@ const server=createServer((req,res)=>{
    Storage.prototype.setItem=function(){throw new Error('Storage fenced by the test');};
   });
   await page.locator('[data-npr-favorite]').click();
+  await page.locator('[data-tab=home]').click();
   assert.ok(await page.locator('#favoriteHome').isVisible());
   assert.ok(await page.locator('#preferencesNotice').isVisible());
   await page.evaluate(()=>{Storage.prototype.setItem=window.restoreStorage;});
