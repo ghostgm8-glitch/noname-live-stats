@@ -326,6 +326,10 @@
         try {
           const value=await privateRequest('notifications',{operation:id?'open':'list',id});
           if(!body.isConnected)return;
+          if(id){
+            id=undefined;
+            if(openNotice(value.result[0]?.route))return;
+          }
           if(!value.result.length){list.replaceChildren(make('p','Уведомлений пока нет.'));return;}
           list.replaceChildren(...value.result.map(notice=>{
             const row=make('article','',notice.read_at?'club-notice':'club-notice unread');
@@ -350,15 +354,24 @@
       if(id)void poll(true);
     }
     function openNotice(route){
+      if(!route)return false;
+      if(route.type==='account'){
+        accountSettings();
+        return true;
+      }
       const url=new URL(location.pathname,location.origin);
       if(route.type==='video'&&uuid.test(route.target_id))url.searchParams.set('video',route.target_id);
-      else if(uuid.test(route.match_id)){url.searchParams.set('match',route.match_id);if(route.season_id)url.searchParams.set('season',route.season_id);}
-      else if(typeof route.player_id==='string'&&/^[\w-]{1,100}$/.test(route.player_id)){
-        activeDialog?.close();openProfile(route.player_id);
-        if(route.type==='achievements')document.querySelector('[data-profile-tab="awards"]')?.click();
-        return;
-      }else return;
+      else if(['match','match_player','match_videos'].includes(route.type)&&uuid.test(route.match_id)){
+        url.searchParams.set('match',route.match_id);
+        if(route.type==='match_player')url.searchParams.set('view','players');
+        if(route.type==='match_videos')url.searchParams.set('view','videos');
+      }else if(['rating','achievements','player_videos'].includes(route.type)&&route.player_id===own?.account.player_id){
+        url.searchParams.set('player',route.player_id);
+        url.searchParams.set('view',{rating:'rating',achievements:'awards',player_videos:'video'}[route.type]);
+      }else return false;
+      if(typeof route.season_id==='string'&&/^[\w-]{1,100}$/.test(route.season_id))url.searchParams.set('season',route.season_id);
       location.assign(url.href);
+      return true;
     }
     async function settings(){
       const body=dialog('Настройки уведомлений');

@@ -248,6 +248,7 @@ const server=createServer((req,res)=>{
   await page.locator('#retryPreferences').click();
   assert.equal(await page.locator('#preferencesNotice').isVisible(),false);
   await page.reload();
+  await page.locator('[data-tab=home]').click();
   await page.locator('#favoriteHome').waitFor();
   for(const width of [320,360,390,430,768,1300]){
    await page.setViewportSize({width,height:850});

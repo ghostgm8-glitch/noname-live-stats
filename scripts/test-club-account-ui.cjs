@@ -21,6 +21,8 @@ async function main(){
   try{
     const context=await browser.newContext({viewport:{width:393,height:852}});
     const requests=[];
+    const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
+    const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
@@ -32,7 +34,9 @@ async function main(){
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
             account:{status:'active',player_id:'one',player_name:'Игрок NoName'},email:'fixture@example.invalid',debt:{player_id:'one',rubles:2000},
-          }:body.operation==='count'?{result:1}:{result:[]};
+          }:body.operation==='count'?{result:1}:body.operation==='open'?{result:[{
+            id:noticeId,route:{type:'match_player',match_id:matchId,season_id:'autumn_2026'},
+          }]}:{result:[]};
         return route.fulfill({json:response,headers});
       }
       assert.equal(request.headers().authorization,undefined,'public statistics never have an authenticated header');
@@ -52,6 +56,11 @@ async function main(){
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/2\s000\s₽/);
     await page.getByRole('button',{name:'Уведомления 1'}).waitFor();
+    await page.goto(home+'/?notice='+noticeId);
+    await page.waitForURL(url=>url.searchParams.get('match')===matchId&&url.searchParams.get('view')==='players');
+    assert.ok(requests.some(r=>r.operation==='open'&&r.id===noticeId));
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
+    await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     await page.getByRole('button',{name:'Выйти',exact:true}).click();
     await page.getByRole('dialog').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),null);
