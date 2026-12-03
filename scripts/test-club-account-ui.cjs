@@ -23,6 +23,7 @@ async function main(){
     const requests=[];
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
     const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
+    let homePreference={value:['favorite','season'],revision:2};
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
@@ -31,6 +32,14 @@ async function main(){
       if(uri.pathname.endsWith('/club-web-account')){
         const body=request.postDataJSON();
         requests.push(body);
+        if(body.action==='player_preference'){
+          if(body.key!=='home')return route.fulfill({json:{result:{value:null,revision:0}},headers});
+          if(body.revision!==undefined){
+            assert.equal(body.revision,homePreference.revision);
+            homePreference={value:body.value,revision:homePreference.revision+1};
+          }
+          return route.fulfill({json:{result:homePreference},headers});
+        }
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
             account:{status:'active',player_id:'one',player_name:'Игрок NoName'},email:'fixture@example.invalid',debt:{player_id:'one',rubles:2000},
@@ -58,6 +67,11 @@ async function main(){
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/2\s000\s₽/);
     await page.getByRole('button',{name:'Уведомления 1'}).waitFor();
+    await page.getByRole('button',{name:'Настройки главной',exact:true}).click();
+    await page.getByRole('button',{name:'✓ Итоги сезона',exact:true}).click();
+    await page.getByText('Сохранено.',{exact:true}).waitFor();
+    assert.deepEqual(homePreference,{value:['favorite'],revision:3});
+    assert.ok(!(await page.locator('#seasonKpis').isVisible()));
     await page.goto(home+'/?notice='+noticeId);
     await page.waitForURL(url=>url.searchParams.get('match')===matchId&&url.searchParams.get('view')==='players');
     assert.ok(requests.some(r=>r.operation==='open'&&r.id===noticeId));

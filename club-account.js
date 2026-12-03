@@ -20,6 +20,8 @@
     ['achievements','Достижения'],['announcements','Сообщения команды'],['new_videos','Новые видео'],
     ['missed_video_push','Видео моих нереализованных моментов'],
   ];
+  const defaultHome=['last','form','season','ratings','leaders','awards'];
+  const webHome=[['season','Итоги сезона'],['favorite','Избранный футболист']];
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   const make = (name, value, css) => {
@@ -52,13 +54,16 @@
     localStorage.setItem('noname.club.code.'+type,JSON.stringify({verifier,at:Date.now()}));
     return base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
   }
-  function mount({base,key,openProfile}){
+  function mount({base,key,openProfile,applyPreferences}){
     const profileButton=document.getElementById('clubAccountOpen');
     const bell=document.getElementById('clubBell');
     const badge=document.getElementById('clubUnread');
     const endpoint=base+'/functions/v1/club-web-account';
     let session=readSession(), own=null, revision=0, activeDialog, refreshJob, returnRoute;
     let lastPoll=0, polling=false;
+    let shared={};
+    const saving=new Set();
+    const preferenceStatus=document.getElementById('clubPreferenceStatus');
     try{localStorage.removeItem('noname_public_viewer_auth_v1');}catch{}
 
     async function fetchAction(action, values) {
@@ -111,12 +116,73 @@
     function reset(){
       revision++;
       own=null;
+      clearShared();
       returnRoute=undefined;
       lastPoll=0;
       adopt(null);
       renderBadge(0);
       document.querySelectorAll('[data-club-private]').forEach(node=>node.replaceChildren());
       activeDialog?.close();
+    }
+    function renderShared(){
+      applyPreferences(shared.home?.revision>0?shared.home.value:null,own?(shared.favorite?.value??null):undefined);
+    }
+    function clearShared(){shared={};saving.clear();preferenceStatus.hidden=true;preferenceStatus.textContent='';renderShared();}
+    async function readShared(){
+      const current=shared, player=own?.account.player_id;
+      if(!player)return;
+      const reads=await Promise.allSettled(['home','favorite'].map(async name=>{
+        const previous=current[name];
+        const {result}=await privateRequest('player_preference',{key:name});
+        if(own?.account.player_id===player&&shared===current&&!saving.has(name)&&current[name]===previous)current[name]=result;
+      }));
+      if(reads.some(item=>item.status==='fulfilled')&&shared===current)renderShared();
+    }
+    async function writeShared(name,value){
+      const current=shared, previous=current[name];
+      if(!own||!previous||!Number.isInteger(previous.revision)||saving.has(name))throw new Error('Настройки ещё загружаются. Попробуй снова.');
+      saving.add(name);
+      try{
+        const {result}=await privateRequest('player_preference',{key:name,revision:previous.revision,value});
+        if(shared!==current)return;
+        current[name]=result;
+        renderShared();
+        if(result.conflict)throw new Error('Настройка изменилась на другом устройстве. Проверь актуальное значение.');
+      }finally{if(shared===current)saving.delete(name);}
+    }
+    function showHomeSettings(){
+      const body=dialog('Настройки главной');
+      const items=make('div');body.append(items);
+      const note=make('p','','status');note.setAttribute('role','status');body.append(note);
+      function render(){
+        const blocks=shared.home?.value??defaultHome;
+        const order=[...webHome].sort(([left],[right])=>{
+          const pos=name=>blocks.includes(name)?blocks.indexOf(name):blocks.length;
+          return pos(left)-pos(right);
+        });
+        items.replaceChildren(...order.map(([name,label])=>{
+          const row=make('div','','club-links');
+          const enabled=blocks.includes(name);
+          const visible=order.map(([key])=>key).filter(key=>blocks.includes(key));
+          const neighbor=visible[visible.indexOf(name)-1];
+          const chooser=button((enabled?'✓ ':'')+label,()=>save(enabled?blocks.filter(key=>key!==name):[...blocks,name]));
+          chooser.setAttribute('aria-pressed',String(enabled));
+          row.append(chooser);
+          if(enabled&&neighbor){
+            const move=button('Поднять',()=>save(blocks.map(key=>key===name?neighbor:key===neighbor?name:key)));
+            move.setAttribute('aria-label','Поднять блок «'+label+'»');
+            row.append(move);
+          }
+          return row;
+        }));
+      }
+      async function save(next){
+        items.querySelectorAll('button').forEach(button=>{button.disabled=true;});
+        try{await writeShared('home',next);note.textContent='Сохранено.';}
+        catch(error){note.textContent=error.message;}
+        finally{render();}
+      }
+      void readShared().then(render);
     }
     function dialog(title) {
       activeDialog?.close();
@@ -231,11 +297,13 @@
         if(open)showCabinet(value);
         if(own){
           void poll(true);
+          void readShared();
           void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{});
-        }
+        }else clearShared();
         document.dispatchEvent(new CustomEvent('noname-club-identity'));
       }catch(error){
         own=null;
+        clearShared();
         renderBadge(0);
         document.dispatchEvent(new CustomEvent('noname-club-identity'));
         if(!open)return;
@@ -261,6 +329,7 @@
           }));
         }
         body.append(links,button('Центр уведомлений',()=>{void inbox();}), button('Настройки уведомлений',()=>{void settings();}),
+          button('Настройки главной',showHomeSettings),
           button('Настройки аккаунта',()=>accountSettings()));
         const pushOffer=make('div');body.append(pushOffer);
         void Promise.resolve().then(()=>global.NoNameClubWebPush?.offer(pushOffer,privateRequest)).catch(()=>pushOffer.remove());
@@ -410,6 +479,7 @@
     window.addEventListener('focus',()=>{if(session){void loadCabinet();void poll();}});
     window.addEventListener('offline',()=>{
       own=null;renderBadge(0);
+      clearShared();
       document.dispatchEvent(new CustomEvent('noname-club-identity'));
       if(activeDialog?.querySelector('.club-debt,.club-notices'))activeDialog.close();
     });
@@ -417,10 +487,10 @@
     window.setInterval(()=>{if(own)void poll();},45000);
     window.addEventListener('storage',e=>{
       if(e.key!==sessionKey)return;
-      if(!e.newValue){session=null;own=null;revision++;renderBadge(0);activeDialog?.close();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
+      if(!e.newValue){session=null;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
       const next=readSession();
       if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
-      session=next;own=null;revision++;renderBadge(0);activeDialog?.close();void loadCabinet();
+      session=next;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();void loadCabinet();
     });
     navigator.serviceWorker?.addEventListener('message',e=>{
       if(e.data?.type==='CLUB_NOTICE'){if(e.data.open&&uuid.test(e.data.id))void inbox(e.data.id);else void poll(true);}
@@ -450,6 +520,18 @@
     }else if(noticeId&&uuid.test(noticeId)){
       void (async()=>{if(session)await loadCabinet();await inbox(noticeId);})();
     }else void loadCabinet();
+    return {updateFavorite(value){
+      if(!own)return false;
+      preferenceStatus.hidden=true;
+      preferenceStatus.textContent='';
+      void writeShared('favorite',value).catch(error=>{
+        if(!own)return;
+        renderShared();
+        preferenceStatus.hidden=false;
+        preferenceStatus.textContent=error.message;
+      });
+      return true;
+    }};
   }
   global.NoNameClubAccount={mount};
 })(globalThis);

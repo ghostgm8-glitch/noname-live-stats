@@ -27,3 +27,4 @@
 .club-check,.club-notice { display:grid; gap: 6px; border: 1px solid #303037; border-radius: 12px; padding: 10px 12px; }
 .club-check { display: flex; align-items: center; min-height: 44px; }
 .club-notice.unread { border-inline-start: 4px solid #ff414d; }
+.club-preference-hidden{display:none!important}

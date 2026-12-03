@@ -424,7 +424,13 @@
         root.querySelector('[data-npr-point="' + CSS.escape(state.point) + '"]')?.focus({preventScroll:true});
       }
     });
-    return { load, matchHTML, openProfile, matchScore: (id, player) => season?.byMatch.get(id)?.find(row => row.playerId === player)?.breakdown?.rating ?? null };
+    function setFavorite(value) {
+      if (favorite === value) return;
+      favorite = value;
+      showFavorite();
+      if(state.player)render();
+    }
+    return { load, matchHTML, openProfile, setFavorite, matchScore: (id, player) => season?.byMatch.get(id)?.find(row => row.playerId === player)?.breakdown?.rating ?? null };
   }
 
   global.noNameComparisonHTML = comparisonHTML;
