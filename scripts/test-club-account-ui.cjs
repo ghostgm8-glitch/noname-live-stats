@@ -42,7 +42,8 @@ async function main(){
         }
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
-            account:{status:'active',player_id:'one',player_name:'Игрок NoName'},email:'fixture@example.invalid',debt:{player_id:'one',rubles:2000},
+            account:{status:'active',player_id:'one',player_name:body.session==='sealed-other'?'Другой игрок':'Игрок NoName'},
+            email:'fixture@example.invalid',debt:{player_id:'one',rubles:body.session==='sealed-other'?null:2000},
           }:body.operation==='count'?{result:1}:body.operation==='open'?{result:[{
             id:noticeId,route:{type:'match_player',match_id:matchId,season_id:'autumn_2026'},
           }]}:{result:[]};
@@ -77,6 +78,20 @@ async function main(){
     assert.ok(requests.some(r=>r.operation==='open'&&r.id===noticeId));
     await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
+    const secondTab=await context.newPage();
+    await secondTab.goto(home+'/');
+    await secondTab.evaluate(()=>{
+      localStorage.setItem('noname.club.webPush','on');
+      localStorage.setItem('noname.club.session.v1',JSON.stringify({
+        session:'sealed-other',logicalId:'other-session',expires_at:Math.floor(Date.now()/1000)+3600,
+      }));
+    });
+    await page.getByRole('dialog').waitFor({state:'detached'});
+    await page.waitForFunction(()=>localStorage.getItem('noname.club.webPush')===null);
+    await secondTab.close();
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
+    await page.getByRole('heading',{name:'Другой игрок'}).waitFor();
+    assert.match(await page.locator('.club-debt').textContent(),/Не указано/);
     await page.getByRole('button',{name:'Выйти',exact:true}).click();
     await page.getByRole('dialog').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),null);
@@ -93,7 +108,7 @@ async function main(){
     await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
     assert.equal(await page.locator('.club-debt').count(),0);
     assert.deepEqual(pageErrors,[]);
-    console.log('PASS Web Club: public tabs, private cabinet, notification routing, logout, offline shell and static-only cache');
+    console.log('PASS Web Club: public tabs, private cabinet, notification routing, account switching, logout, offline shell and static-only cache');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

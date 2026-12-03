@@ -86,8 +86,8 @@ async function checkUpdate() {
     assert.ok(await page.evaluate(() => !!window.NoNameNPR));
     const caches = await cacheNames();
     assert.ok(caches.includes('unrelated-app'));
-    assert.ok(caches.includes('noname-public-shell-' + next));
-    assert.ok(!caches.includes('noname-public-shell-' + current));
+    assert.equal(caches.filter(key => key.startsWith('noname-public-shell-')).length, 1);
+    assert.ok(caches.some(key => key.startsWith('noname-public-shell-' + next + '-')));
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });

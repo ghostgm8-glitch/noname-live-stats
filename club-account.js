@@ -75,7 +75,12 @@
       if(!res.ok) throw Object.assign(new Error(errors[data.code]||'Действие недоступно. Проверь соединение и попробуй ещё раз.'),{code:data.code,status:res.status});
       return data;
     }
-    const adopt = value => { session=value; saveSession(value); };
+    function deactivatePrevious(value){
+      if(session && (!value || value.logicalId!==session.logicalId)){
+        void global.NoNameClubWebPush?.disconnect().catch(()=>{});
+      }
+    }
+    const adopt = value => { deactivatePrevious(value); session=value; saveSession(value); };
     const readFresh = async () => {
       if(!session) throw new Error(errors.session);
       if(session.expires_at>Date.now()/1000+60)return session.session;
@@ -114,7 +119,6 @@
       bell.classList.toggle('hidden',!own);
     }
     function reset(){
-      if(session)void global.NoNameClubWebPush?.disconnect().catch(()=>{});
       revision++;
       own=null;
       clearShared();
@@ -491,6 +495,7 @@
       if(!e.newValue){reset();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
       const next=readSession();
       if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
+      deactivatePrevious(next);
       session=next;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();void loadCabinet();
     });
     navigator.serviceWorker?.addEventListener('message',e=>{

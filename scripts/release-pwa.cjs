@@ -8,6 +8,7 @@ const write = (file, data) => writeFileSync(path.join(root, file), data);
 const worker = read('sw.js').toString();
 const current = worker.match(/^const RELEASE = '([^']+)';$/m)?.[1];
 const check = process.argv[2] === '--check';
+const rebuild = process.argv[3] === '--rebuild';
 const version = check ? current : process.argv[2];
 assert.match(version ?? '', /^\d+\.\d+\.\d+(?:[.-][\da-z]+)*$/, 'Supply a release version or --check');
 const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'highlights-ui.js', 'highlights.css', 'club-account.js',
@@ -49,7 +50,7 @@ if (check) {
   assert.equal(nextWorker, worker, 'Service Worker hashes do not match the build');
   console.log('PWA release ' + version + ': matching HTML, CSS and JavaScript fingerprints');
 } else {
-  assert.ok(current !== version || worker.includes('const INTEGRITY = {};'), 'Use a new version when shell files change');
+  assert.ok(current !== version || rebuild || worker.includes('const INTEGRITY = {};'), 'Supply a new version or pass --rebuild to refresh the same release');
   write('index.html', nextHTML);
   write('manifest.webmanifest', nextManifest);
   write('sw.js', nextWorker);

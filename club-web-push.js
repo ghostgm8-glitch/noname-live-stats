@@ -31,15 +31,17 @@
     });
   }
   let pendingDevice=Promise.resolve();
+  let deviceRevision=0;
   function deviceWrite(operation){
     if(navigator.locks)return navigator.locks.request('noname-club-push',operation);
     const pending=pendingDevice.then(operation);
     pendingDevice=pending.catch(()=>{});
     return pending;
   }
-  async function subscribe(request,publicKey) {
+  async function subscribe(request,publicKey,automatic=false) {
+    const revision=deviceRevision;
     return deviceWrite(async()=>{
-      if(Notification.permission!=='granted')return false;
+      if(revision!==deviceRevision||Notification.permission!=='granted'||(automatic&&!optedIn()))return false;
       const reg=await registration();
       let existing=await reg.pushManager.getSubscription();
       if(existing&&!optedIn()){
@@ -50,15 +52,19 @@
       const sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)});
       const result=await request('push_register',{...identity(),subscription:sub.toJSON()});
       if(!result.ok)throw new Error('Подписка не подтверждена.');
+      if(revision!==deviceRevision)return false;
       if(!await setWorkerState(reg.active,true))throw new Error('Открой обновлённую версию сайта и повтори настройку уведомлений.');
+      if(revision!==deviceRevision)return false;
       localStorage.setItem(storage,'on');
       return true;
     });
   }
   async function disconnect(request) {
     if(!supported())return;
+    deviceRevision++;
     localStorage.removeItem(storage);
     return deviceWrite(async()=>{
+      localStorage.removeItem(storage);
       const reg=await navigator.serviceWorker.getRegistration();
       const sub=await reg?.pushManager.getSubscription();
       await Promise.allSettled([setWorkerState(reg?.active,false),request?.('push_unregister',identity()),sub?.unsubscribe()]);
@@ -117,7 +123,7 @@
     lastCheck=Date.now();
     if(Notification.permission!=='granted'){await disconnect(request);return;}
     const config=await request('push_config');
-    if(config.public_key)await subscribe(request,config.public_key);
+    if(config.public_key&&optedIn())await subscribe(request,config.public_key,true);
     else await disconnect(request);
   }
   global.NoNameClubWebPush={settings,disconnect,reconcile,offer};
