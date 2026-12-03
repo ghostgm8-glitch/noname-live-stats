@@ -33,8 +33,14 @@ const server=createServer((req,res)=>{
   let winterGate;
   let failWinter=false;
   await context.route('https://**.supabase.co/**',async route=>{
-   const url=new URL(route.request().url());
-   assert.equal(route.request().method(),'GET');
+   const request=route.request();
+   const url=new URL(request.url());
+   if(['/rest/v1/rpc/highlights_videos','/rest/v1/rpc/highlights_match_chances'].includes(url.pathname)){
+    assert.equal(request.method(),'POST');
+    assert.equal(request.headers().authorization,undefined);
+    return route.fulfill({json:[]});
+   }
+   assert.equal(request.method(),'GET');
    assert.ok(!url.pathname.startsWith('/auth/'));
    const table=url.pathname.split('/').at(-1);
    const map={seasons:[publicSeason,emptySeason],matches:pub.map(row=>row.match),players:data.players,
