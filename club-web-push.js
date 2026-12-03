@@ -8,6 +8,11 @@
   const installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const onIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const optedIn=()=>localStorage.getItem(storage)==='on';
+  function browserTimeout(operation,message,milliseconds=15000){
+    let timer;
+    const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),milliseconds);});
+    return Promise.race([operation,deadline]).finally(()=>clearTimeout(timer));
+  }
   const identity=()=>{
     const saved=localStorage.getItem(deviceKey);
     if(saved)return JSON.parse(saved);
@@ -16,8 +21,9 @@
     return device;
   };
   async function registration() {
-    const value=await navigator.serviceWorker.getRegistration();
-    if(!value?.active)throw new Error('Для уведомлений дождись загрузки приложения и попробуй снова.');
+    const loading='Для уведомлений дождись загрузки приложения и попробуй снова.';
+    const value=await browserTimeout(navigator.serviceWorker.getRegistration(),loading);
+    if(!value?.active)throw new Error(loading);
     return value;
   }
   async function setWorkerState(worker,enabled){
@@ -43,13 +49,17 @@
     return deviceWrite(async()=>{
       if(revision!==deviceRevision||Notification.permission!=='granted'||(automatic&&!optedIn()))return false;
       const reg=await registration();
-      let existing=await reg.pushManager.getSubscription();
+      const failed='Браузер не завершил подключение уведомлений. Проверь интернет и повтори попытку.';
+      const currentSubscription=()=>browserTimeout(reg.pushManager.getSubscription(),failed);
+      let existing=await currentSubscription();
       if(existing&&!optedIn()){
-        await existing.unsubscribe();
-        if(await reg.pushManager.getSubscription())throw new Error('Не удалось отключить предыдущую подписку. Повтори попытку.');
+        const removalFailed='Не удалось отключить предыдущую подписку. Повтори попытку.';
+        await browserTimeout(existing.unsubscribe(),removalFailed);
+        if(await currentSubscription())throw new Error(removalFailed);
         existing=null;
       }
-      const sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)});
+      const sub=existing||await browserTimeout(
+        reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)}),failed);
       const result=await request('push_register',{...identity(),subscription:sub.toJSON()});
       if(!result.ok)throw new Error('Подписка не подтверждена.');
       if(revision!==deviceRevision)return false;
@@ -99,8 +109,16 @@
     enable.addEventListener('click',async()=>{
       enable.disabled=true;
       try{
-        const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-        if(permission==='granted')await subscribe(request,config.public_key);
+        let permission=Notification.permission;
+        if(permission!=='granted'){
+          label.textContent='Жду разрешения на уведомления в браузере…';
+          permission=await browserTimeout(Notification.requestPermission(),
+            'Браузер не подтвердил разрешение. Проверь настройки уведомлений сайта и повтори попытку.',25000);
+        }
+        if(permission==='granted'){
+          label.textContent='Подключаю уведомления на этом устройстве…';
+          await subscribe(request,config.public_key);
+        }
         sync();
       }catch(error){label.textContent=error.message||'Не удалось включить уведомления.';}
       finally{enable.disabled=false;}

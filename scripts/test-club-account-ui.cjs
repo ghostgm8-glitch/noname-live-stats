@@ -20,6 +20,12 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.HIGHLIGHTS_CHROMIUM||undefined,args:['--no-sandbox']});
   try{
     const context=await browser.newContext({viewport:{width:393,height:852}});
+    await context.addInitScript(()=>{
+      const nativeSetTimeout=window.setTimeout.bind(window);
+      window.setTimeout=(callback,delay,...args)=>nativeSetTimeout(callback,delay===15000?250:delay,...args);
+      Object.defineProperty(Notification,'permission',{get:()=> 'granted'});
+      PushManager.prototype.subscribe=()=>new Promise(()=>{});
+    });
     const requests=[];
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
     const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
@@ -41,6 +47,7 @@ async function main(){
           return route.fulfill({json:{result:homePreference},headers});
         }
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
+          :body.action==='push_config'?{public_key:'B'+'A'.repeat(86)}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
             account:{status:'active',player_id:'one',player_name:body.session==='sealed-other'?'Другой игрок':'Игрок NoName'},
             email:'fixture@example.invalid',debt:{player_id:'one',rubles:body.session==='sealed-other'?null:2000},
@@ -68,6 +75,11 @@ async function main(){
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/2\s000\s₽/);
     await page.getByRole('button',{name:'Уведомления 1'}).waitFor();
+    const enablePush=page.getByRole('button',{name:'Включить уведомления',exact:true});
+    await enablePush.click();
+    await page.getByText('Браузер не завершил подключение уведомлений. Проверь интернет и повтори попытку.',{exact:true}).waitFor();
+    assert.ok(await enablePush.isEnabled());
+    assert.ok(!requests.some(r=>r.action==='push_register'));
     await page.getByRole('button',{name:'Настройки главной',exact:true}).click();
     await page.getByRole('button',{name:'✓ Итоги сезона',exact:true}).click();
     await page.getByText('Сохранено.',{exact:true}).waitFor();
