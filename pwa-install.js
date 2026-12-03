@@ -36,7 +36,7 @@
     });
     updateInstallButton();
     window.addEventListener('appinstalled',()=>install.classList.add('hidden'));
-    if(!('serviceWorker' in navigator)||!(location.protocol==='https:'||location.hostname==='localhost'))return;
+    if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(updateRequested){updateRequested=false;location.reload();}
     });

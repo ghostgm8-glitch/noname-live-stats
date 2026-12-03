@@ -262,6 +262,8 @@
         }
         body.append(links,button('Центр уведомлений',()=>{void inbox();}), button('Настройки уведомлений',()=>{void settings();}),
           button('Настройки аккаунта',()=>accountSettings()));
+        const pushOffer=make('div');body.append(pushOffer);
+        void Promise.resolve().then(()=>global.NoNameClubWebPush?.offer(pushOffer,privateRequest)).catch(()=>pushOffer.remove());
       }else if(profile?.status==='email_pending')body.append(button('Отправить подтверждение ещё раз',()=>openLogin('resend')));
       body.append(button('Выйти',async()=>{
         let token;

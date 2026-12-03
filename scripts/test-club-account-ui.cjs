@@ -48,6 +48,8 @@ async function main(){
     await page.goto(home+'/?admin=1');
     assert.deepEqual(await page.getByRole('navigation',{name:'Основная навигация'}).getByRole('button').allTextContents(),
       ['Главная','Матчи','Игроки','Аналитика','Ещё']);
+    await page.getByText('Пока нет опубликованных сезонов.',{exact:true}).waitFor();
+    await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     assert.equal(await page.getByText('Управление публикацией',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByLabel('E-mail',{exact:true}).fill('fixture@example.invalid');
@@ -65,8 +67,19 @@ async function main(){
     await page.getByRole('dialog').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),null);
     assert.ok(requests.some(r=>r.action==='signout'));
+    const cachedPaths=await page.evaluate(async()=>{
+      const keys=await caches.keys();
+      const requests=await Promise.all(keys.map(async key=>(await caches.open(key)).keys()));
+      return requests.flat().map(request=>request.url);
+    });
+    assert.ok(cachedPaths.some(url=>new URL(url).pathname==='/index.html'));
+    assert.ok(cachedPaths.every(url=>url.startsWith(home+'/')&&!url.includes('/functions/')&&!url.includes('notice=')));
+    await context.setOffline(true);
+    await page.goto(home+'/');
+    await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
+    assert.equal(await page.locator('.club-debt').count(),0);
     assert.deepEqual(pageErrors,[]);
-    console.log('PASS Web Club: actual PWA shell, public tabs, no legacy admin, role cabinet, debt, inbox badge and logout');
+    console.log('PASS Web Club: public tabs, private cabinet, notification routing, logout, offline shell and static-only cache');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

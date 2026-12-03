@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
   const storage='noname.club.webPush';
+  const promptKey='noname.club.webPushPrompt';
   const deviceKey='noname.club.deviceProof';
   const supported=()=>('PushManager' in window)&&('Notification' in window)&&('serviceWorker' in navigator);
   const decode=value=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
@@ -36,7 +37,7 @@
     const sub=await reg?.pushManager.getSubscription();
     await Promise.allSettled([request('push_unregister',identity()),sub?.unsubscribe()]);
   }
-  async function settings(root,request) {
+  async function settings(root,request,offered=false) {
     const label=document.createElement('p');
     root.append(label);
     if(!supported()||(onIOS()&&!installed())){
@@ -45,7 +46,11 @@
       return;
     }
     const config=await request('push_config');
-    if(!config.public_key){label.textContent='Системные уведомления Web пока недоступны.';return;}
+    if(!config.public_key){
+      if(offered)label.remove();
+      else label.textContent='Системные уведомления Web пока недоступны.';
+      return;
+    }
     const controls=document.createElement('div');controls.className='club-links';
     const enable=document.createElement('button');enable.type='button';enable.textContent='Включить уведомления';
     const disable=document.createElement('button');disable.type='button';disable.textContent='Отключить на этом устройстве';
@@ -68,8 +73,16 @@
       finally{enable.disabled=false;}
     });
     disable.addEventListener('click',async()=>{await disconnect(request);sync();});
-    later.addEventListener('click',()=>{controls.hidden=true;label.textContent='Уведомления можно включить позже в этом разделе.';});
+    later.addEventListener('click',()=>{
+      localStorage.setItem(promptKey,'later');
+      controls.hidden=true;
+      label.textContent='Уведомления можно включить позже в настройках.';
+    });
     controls.append(enable,disable,later);root.append(controls);sync();
+  }
+  function offer(root,request) {
+    if(localStorage.getItem(promptKey)||optedIn()||!supported()||Notification.permission==='denied')return;
+    return settings(root,request,true);
   }
   let lastCheck=0;
   async function reconcile(request) {
@@ -79,5 +92,5 @@
     const config=await request('push_config');
     if(config.public_key)await subscribe(request,config.public_key);
   }
-  global.NoNameClubWebPush={settings,disconnect,reconcile};
+  global.NoNameClubWebPush={settings,disconnect,reconcile,offer};
 })(globalThis);
