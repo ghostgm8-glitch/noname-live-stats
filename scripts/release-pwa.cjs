@@ -10,9 +10,21 @@ const current = worker.match(/^const RELEASE = '([^']+)';$/m)?.[1];
 const check = process.argv[2] === '--check';
 const version = check ? current : process.argv[2];
 assert.match(version ?? '', /^\d+\.\d+\.\d+(?:[.-][\da-z]+)*$/, 'Supply a release version or --check');
-const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'highlights-ui.js', 'highlights.css'];
+const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'highlights-ui.js', 'highlights.css', 'club-account.js',
+  'club-account.css', 'club-web-push.js', 'pwa-install.js'];
 const html = read('index.html').toString();
-const nextHTML = html.replace(/(href|src)="\.\/(npr-(?:engine|ui)\.js|npr\.css|highlights-ui\.js|highlights\.css)(?:\?v=[^"]+)?"(?:(?: integrity="[^"]+")?)/g,
+const references = new RegExp('(href|src)="\\./(' + names.map(name=>name.replaceAll('.','\\.')).join('|') + ')(?:\\?v=[^"]+)?"(?: integrity="[^"]+")?','g');
+const inlineHashes=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .map(match=>"'sha256-"+createHash('sha256').update(match[1]).digest('base64')+"'");
+const policy=[
+  "default-src 'self'","script-src 'self' "+inlineHashes.join(' '),
+  "style-src 'self' 'unsafe-inline'","connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co",
+  "img-src 'self' https: data: blob:","media-src 'self' blob: https://s3.regru.cloud","worker-src 'self'",
+  "object-src 'none'","frame-src 'none'","base-uri 'none'","form-action 'none'",
+].join('; ');
+const secured=html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/, '<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+assert.ok(secured.includes('Content-Security-Policy'));
+const nextHTML = secured.replace(references,
   (_tag, attribute, name) => attribute + '="./' + name + '?v=' + version + '" integrity="sha256-' + createHash('sha256').update(read(name)).digest('base64') + '"');
 const fingerprint = data => createHash('sha256').update(data).digest('hex');
 const integrity = Object.fromEntries([

@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "NoName LIVE STATS",
-  "short_name": "NoName Stats",
+  "short_name": "NoName STATS",
   "description": "Публичная статистика команды NoName",
   "lang": "ru",
   "start_url": "./",

@@ -1,0 +1,440 @@
+(function (global) {
+  'use strict';
+  const sessionKey = 'noname.club.session.v1';
+  const accountStatus = {
+    active:'Активен',email_pending:'Ожидает подтверждения почты',pending:'Ожидает одобрения',
+    rejected:'Отклонён',blocked:'Заблокирован',unlinked:'Привязка снята',detached:'Привязка снята',
+  };
+  const errors = {
+    invalid_credentials:'Проверь e-mail и пароль.', email_not_confirmed:'Подтверди e-mail по ссылке из письма.',
+    use_android:'Для входа администратора используй Android-приложение.',
+    weak_password:'Выбери более надёжный пароль.',same_password:'Новый пароль должен отличаться от текущего.',
+    invalid_current_password:'Проверь текущий пароль.',session:'Сессия истекла. Войди снова.',
+    over_email_send_rate_limit:'Слишком много попыток. Попробуй позже.',over_request_rate_limit:'Слишком много попыток. Попробуй позже.',
+    otp_expired:'Срок действия ссылки истёк. Запроси новое письмо.',
+    flow_state_not_found:'Запроси новую ссылку и открой её в том же браузере.',
+    forbidden:'Доступ для этого аккаунта ограничен.',
+  };
+  const preferences = [
+    ['team_results','Результаты команды'],['personal_results','Личная статистика'],['rating_changes','Изменения рейтинга'],
+    ['achievements','Достижения'],['announcements','Сообщения команды'],['new_videos','Новые видео'],
+    ['missed_video_push','Видео моих нереализованных моментов'],
+  ];
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const make = (name, value, css) => {
+    const node = document.createElement(name);
+    if (value) node.textContent = value;
+    if (css) node.className = css;
+    return node;
+  };
+  const button = (label, action) => {
+    const node = make('button',label);
+    node.type='button';
+    node.addEventListener('click',action);
+    return node;
+  };
+  function readSession(){
+    try { return JSON.parse(localStorage.getItem(sessionKey)); }
+    catch { return null; }
+  }
+  function saveSession(value){
+    try {
+      if(value) localStorage.setItem(sessionKey,JSON.stringify(value));
+      else localStorage.removeItem(sessionKey);
+    } catch {}
+  }
+  function money(rubles) {
+    return rubles===null?'Не указано':new Intl.NumberFormat('ru-RU').format(rubles)+' ₽';
+  }
+  async function challenge(type) {
+    const verifier=base64(crypto.getRandomValues(new Uint8Array(32)));
+    localStorage.setItem('noname.club.code.'+type,JSON.stringify({verifier,at:Date.now()}));
+    return base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  }
+  function mount({base,key,openProfile}){
+    const profileButton=document.getElementById('clubAccountOpen');
+    const bell=document.getElementById('clubBell');
+    const badge=document.getElementById('clubUnread');
+    const endpoint=base+'/functions/v1/club-web-account';
+    let session=readSession(), own=null, revision=0, activeDialog, refreshJob, returnRoute;
+    let lastPoll=0, polling=false;
+    try{localStorage.removeItem('noname_public_viewer_auth_v1');}catch{}
+
+    async function fetchAction(action, values) {
+      const res=await fetch(endpoint,{
+        method:'POST',headers:{apikey:key,'content-type':'application/json'},cache:'no-store',credentials:'omit',
+        body:JSON.stringify({action,...values}),signal:AbortSignal.timeout(14000),
+      });
+      const data=await res.json();
+      if(!res.ok) throw Object.assign(new Error(errors[data.code]||'Действие недоступно. Проверь соединение и попробуй ещё раз.'),{code:data.code,status:res.status});
+      return data;
+    }
+    const adopt = value => { session=value; saveSession(value); };
+    const readFresh = async () => {
+      if(!session) throw new Error(errors.session);
+      if(session.expires_at>Date.now()/1000+60)return session.session;
+      if(!refreshJob){
+        const generation=revision;
+        const refresh=async()=>{
+          const shared=readSession();
+          if(shared&&shared.expires_at>Date.now()/1000+60){
+            if(generation!==revision)throw new Error(errors.session);
+            session=shared;
+            return shared.session;
+          }
+          const next=await fetchAction('refresh',{session:session.session});
+          if(generation!==revision)throw new Error(errors.session);
+          adopt({...next,logicalId:session.logicalId});
+          return next.session;
+        };
+        refreshJob=(navigator.locks?navigator.locks.request('noname-club-auth',refresh):refresh()).finally(()=>{refreshJob=null;});
+      }
+      return refreshJob;
+    };
+    async function privateRequest(action, values={}){
+      const generation=revision;
+      try{
+        const token=await readFresh();
+        const value=await fetchAction(action,{...values,session:token});
+        if(generation!==revision)throw new Error(errors.session);
+        return value;
+      }catch(error){
+        if(error.status===401&&generation===revision)reset();
+        throw error;
+      }
+    }
+    function renderBadge(count){
+      badge.textContent=count>0?String(count):'';
+      bell.classList.toggle('hidden',!own);
+    }
+    function reset(){
+      revision++;
+      own=null;
+      returnRoute=undefined;
+      lastPoll=0;
+      adopt(null);
+      renderBadge(0);
+      document.querySelectorAll('[data-club-private]').forEach(node=>node.replaceChildren());
+      activeDialog?.close();
+    }
+    function dialog(title) {
+      activeDialog?.close();
+      const node=make('dialog','', 'club-dialog');
+      const body=make('div','','club-dialog-content');
+      const top=make('div','','club-dialog-top');
+      const heading=make('h2',title);
+      heading.id='club-dialog-title';
+      node.setAttribute('aria-labelledby',heading.id);
+      top.append(heading,button('Закрыть',()=>node.close()));
+      body.append(top);
+      node.append(body);
+      document.body.append(node);
+      activeDialog=node;
+      node.addEventListener('close',()=>{if(activeDialog===node)activeDialog=null;node.remove();},{once:true});
+      node.showModal();
+      return body;
+    }
+    function field(name,label,type='text',autocomplete='off') {
+      const wrap=make('label',label);
+      const row=make('div','','club-field-row');
+      const input=make('input');
+      Object.assign(input,{name,type,autocomplete,required:true});
+      input.setAttribute('aria-label',label);
+      row.append(input);
+      if(type==='password') {
+        const toggle=button('Показать',()=>{
+          const show=input.type==='password';
+          input.type=show?'text':'password';
+          toggle.textContent=show?'Скрыть':'Показать';
+          toggle.setAttribute('aria-pressed',String(show));
+        });
+        toggle.setAttribute('aria-label','Показать или скрыть '+label.toLowerCase());
+        row.append(toggle);
+      }
+      wrap.append(row);
+      return {wrap,input};
+    }
+    function form(body,fields,label,send){
+      const el=make('form','','club-form');
+      const submit=make('button',label,'primary');
+      submit.type='submit';
+      const notice=make('p','','status');
+      notice.setAttribute('role','status');
+      el.append(...fields,submit,notice);
+      body.append(el);
+      el.addEventListener('input',()=>{el.dataset.dirty='true';});
+      el.addEventListener('submit',async e=>{
+        e.preventDefault();
+        if(submit.disabled)return;
+        submit.disabled=true;
+        notice.textContent='Подключение…';
+        try {
+          notice.textContent=await send(Object.fromEntries(new FormData(el)))??'';
+          el.dataset.dirty='false';
+        }catch(error){notice.textContent=error.message||'Попробуй ещё раз.';}
+        finally{submit.disabled=false;}
+      });
+    }
+    function openLogin(mode='signin'){
+      const titles={signin:'Вход',signup:'Регистрация футболиста',recover:'Восстановление пароля',resend:'Подтверждение e-mail'};
+      const body=dialog(titles[mode]);
+      const email=field('email','E-mail','email','email');
+      const pass=field('password','Пароль','password',mode==='signin'?'current-password':'new-password');
+      const repeat=field('repeat','Подтверждение пароля','password','new-password');
+      if(mode==='signup') {
+        const wrap=make('label','Выбери себя');
+        const select=make('select');
+        select.name='player';select.required=true;
+        const placeholder=make('option','Загрузка футболистов…');
+        placeholder.value='';select.append(placeholder);wrap.append(select);
+        form(body,[wrap,email.wrap,pass.wrap,repeat.wrap],'Зарегистрироваться',async values=>{
+          if(values.password!==values.repeat)throw new Error('Пароли должны совпадать.');
+          await fetchAction('signup',{...values,challenge:await challenge('confirm')});
+          return 'Если регистрация доступна, на этот e-mail придёт письмо с подтверждением.';
+        });
+        void fetch(base+'/rest/v1/rpc/mobile_signup_players',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:'{}',cache:'no-store'})
+          .then(async r=>{if(!r.ok)throw new Error();return r.json();})
+          .then(players=>{placeholder.textContent='Выбрать футболиста';for(const p of players){const opt=make('option',p.name);opt.value=p.id;select.append(opt);}})
+          .catch(()=>{placeholder.textContent='Список недоступен. Открой форму заново.';});
+      } else if(mode==='signin') {
+        form(body,[email.wrap,pass.wrap],'Войти',async values=>{
+          const signed=await fetchAction('signin',values);
+          if(!body.isConnected)return;
+          revision++;
+          adopt({...signed,logicalId:crypto.randomUUID()});
+          await loadCabinet(true);
+          if(returnRoute&&own){
+            const target=returnRoute;
+            returnRoute=undefined;
+            await inbox(target);
+          }
+        });
+      } else {
+        form(body,[email.wrap],'Отправить письмо',async values=>{
+          await fetchAction(mode,mode==='recover'?{email:values.email,challenge:await challenge('recovery')}:values);
+          return 'Если для этого адреса доступно письмо, оно будет отправлено.';
+        });
+      }
+      const links=make('div','','club-links');
+      for(const [key,label] of [['signin','Вход'],['signup','Зарегистрироваться'],['recover','Восстановить пароль'],['resend','Отправить подтверждение ещё раз']]){
+        if(key!==mode)links.append(button(label,()=>openLogin(key)));
+      }
+      body.append(links);
+    }
+    async function loadCabinet(open=false){
+      if(!session){if(open)openLogin();return;}
+      try{
+        const value=await privateRequest('profile');
+        own=value.account?.status==='active'?value:null;
+        if(!own)renderBadge(0);
+        if(open)showCabinet(value);
+        if(own){
+          void poll(true);
+          void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{});
+        }
+        document.dispatchEvent(new CustomEvent('noname-club-identity'));
+      }catch(error){
+        own=null;
+        renderBadge(0);
+        document.dispatchEvent(new CustomEvent('noname-club-identity'));
+        if(!open)return;
+        if(!session)openLogin();
+        else dialog('Личный кабинет').append(make('p',error.message),button('Повторить',()=>{void loadCabinet(true);}));
+      }
+    }
+    function showCabinet(value) {
+      const body=dialog('Личный кабинет');
+      const profile=value.account;
+      body.append(make('p',accountStatus[profile?.status]||'Доступ ограничен'));
+      if(own){
+        if(/^https:\/\//.test(profile.photo||'')){
+          const photo=make('img','','club-portrait');photo.alt='';photo.src=profile.photo;body.append(photo);
+        }
+        body.append(make('h3',profile.player_name||'Футболист'),
+          make('p',value.email||''), debtElement(own.debt?.rubles??null));
+        const links=make('div','','club-links');
+        for(const [tab,label] of [['stats','Моя статистика'],['matches','Мои матчи'],['awards','Мои достижения'],['video','Моя видеотека']]){
+          links.append(button(label,()=>{
+            activeDialog?.close();openProfile(profile.player_id);
+            document.querySelector('[data-profile-tab="'+tab+'"]')?.click();
+          }));
+        }
+        body.append(links,button('Центр уведомлений',()=>{void inbox();}), button('Настройки уведомлений',()=>{void settings();}),
+          button('Настройки аккаунта',()=>accountSettings()));
+      }else if(profile?.status==='email_pending')body.append(button('Отправить подтверждение ещё раз',()=>openLogin('resend')));
+      body.append(button('Выйти',async()=>{
+        let token;
+        try { token=await readFresh(); }catch{}
+        if(token){
+          try{
+            await global.NoNameClubWebPush?.disconnect(privateRequest);
+            await fetchAction('signout',{session:token});
+          }
+          catch(error){if(error.status!==401){body.append(make('p','Не удалось завершить сеанс на сервере. Повтори попытку.'));return;}}
+        }
+        reset();
+      }));
+    }
+    function debtElement(rubles) {
+      const row=make('p','','club-debt');
+      row.append(make('span','Задолженность'),
+        make('strong',money(rubles),rubles===null?'club-neutral':rubles===0?'club-positive':'club-negative'));
+      return row;
+    }
+    function accountSettings(recover=false) {
+      const body=dialog(recover?'Новый пароль':'Настройки аккаунта');
+      const fields=[field('password','Новый пароль','password','new-password'),field('repeat','Подтверждение пароля','password','new-password')];
+      if(!recover)fields.unshift(field('current','Текущий пароль','password','current-password'));
+      form(body,fields.map(x=>x.wrap),'Сохранить пароль',async values=>{
+        if(values.password!==values.repeat)throw new Error('Пароли должны совпадать.');
+        await privateRequest('password',values);
+        return 'Пароль сохранён.';
+      });
+      if(recover)return;
+      form(body,[field('email','Новый e-mail','email','email').wrap],'Изменить e-mail',async values=>{
+        await privateRequest('email',{...values,challenge:await challenge('email')});
+        return 'Подтверди изменение по письму.';
+      });
+      body.append(button('Удалить аккаунт',()=>{
+        const confirmation=dialog('Удалить аккаунт');
+        confirmation.append(make('p','Доступ к личному кабинету будет закрыт. Футбольная статистика сохраняется.'));
+        form(confirmation,[field('password','Текущий пароль','password','current-password').wrap],'Подтвердить удаление',async values=>{
+          await privateRequest('delete',values);
+          await global.NoNameClubWebPush?.disconnect(privateRequest);
+          reset();
+        });
+      }));
+    }
+    async function poll(force=false){
+      if(!own||polling||document.hidden||(!force&&Date.now()-lastPoll<30000))return;
+      lastPoll=Date.now();polling=true;
+      try{const value=await privateRequest('notifications',{operation:'count'});renderBadge(value.result);}
+      catch{if(session&&own)void loadCabinet();}
+      finally{polling=false;}
+    }
+    async function inbox(id){
+      if(!session||!own){
+        if(id&&uuid.test(id))returnRoute=id;
+        openLogin();
+        return;
+      }
+      const body=dialog('Уведомления');
+      const list=make('div','','club-notices');
+      const load=async()=>{
+        list.replaceChildren(make('p','Загрузка…'));
+        try {
+          const value=await privateRequest('notifications',{operation:id?'open':'list',id});
+          if(!body.isConnected)return;
+          if(!value.result.length){list.replaceChildren(make('p','Уведомлений пока нет.'));return;}
+          list.replaceChildren(...value.result.map(notice=>{
+            const row=make('article','',notice.read_at?'club-notice':'club-notice unread');
+            row.append(make('h3',notice.title),make('p',notice.body),make('small',new Date(notice.created_at).toLocaleString('ru-RU')));
+            row.append(button(notice.read_at?'Открыть':'Отметить прочитанным и открыть',async()=>{
+              try{
+                const read=await privateRequest('notifications',{operation:'open',id:notice.id});
+                row.classList.remove('unread');void poll(true);
+                const route=read.result?.[0]?.route;
+                if(route)openNotice(route);
+              }catch(error){row.append(make('p',error.message));}
+            }));
+            return row;
+          }));
+        }catch(error){list.replaceChildren(make('p',error.message),button('Повторить',()=>{void load();}));}
+      };
+      body.append(button('Прочитать все',async()=>{
+        try{await privateRequest('notifications',{operation:'read_all'});void load();void poll(true);}
+        catch(error){list.prepend(make('p',error.message));}
+      }),list);
+      await load();
+      if(id)void poll(true);
+    }
+    function openNotice(route){
+      const url=new URL(location.pathname,location.origin);
+      if(route.type==='video'&&uuid.test(route.target_id))url.searchParams.set('video',route.target_id);
+      else if(uuid.test(route.match_id)){url.searchParams.set('match',route.match_id);if(route.season_id)url.searchParams.set('season',route.season_id);}
+      else if(typeof route.player_id==='string'&&/^[\w-]{1,100}$/.test(route.player_id)){
+        activeDialog?.close();openProfile(route.player_id);
+        if(route.type==='achievements')document.querySelector('[data-profile-tab="awards"]')?.click();
+        return;
+      }else return;
+      location.assign(url.href);
+    }
+    async function settings(){
+      const body=dialog('Настройки уведомлений');
+      try {
+        const {result}=await privateRequest('notifications',{operation:'preferences'});
+        for(const [key,title] of preferences){
+          const label=make('label',title,'club-check');
+          const control=make('input');control.type='checkbox';control.checked=!!result[key];label.prepend(control);
+          control.addEventListener('change',async()=>{
+            const chosen=control.checked;
+            control.disabled=true;
+            try{await privateRequest('notifications',{operation:'preferences',key,value:chosen});}
+            catch(error){control.checked=!chosen;label.append(make('small',error.message));}
+            finally{control.disabled=false;}
+          });
+          body.append(label);
+        }
+        await global.NoNameClubWebPush?.settings(body,privateRequest);
+      }catch(error){body.append(make('p',error.message));}
+    }
+    function decorate(event){
+      const {player,root}=event.detail||{};
+      if(!root)return;
+      root.replaceChildren();
+      if(own?.account.player_id===player)root.append(debtElement(own.debt?.rubles??null));
+    }
+    document.addEventListener('noname-public-profile',decorate);
+    document.addEventListener('noname-club-identity',()=>{
+      const root=document.querySelector('[data-club-private]');
+      if(root)decorate({detail:{player:root.dataset.clubPrivate,root}});
+    });
+    profileButton.addEventListener('click',()=>{void loadCabinet(true);});
+    bell.addEventListener('click',()=>{void inbox();});
+    window.addEventListener('focus',()=>{if(session){void loadCabinet();void poll();}});
+    window.addEventListener('offline',()=>{
+      own=null;renderBadge(0);
+      document.dispatchEvent(new CustomEvent('noname-club-identity'));
+      if(activeDialog?.querySelector('.club-debt,.club-notices'))activeDialog.close();
+    });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){void loadCabinet();void poll();}});
+    window.setInterval(()=>{if(own)void poll();},45000);
+    window.addEventListener('storage',e=>{
+      if(e.key!==sessionKey)return;
+      if(!e.newValue){session=null;own=null;revision++;renderBadge(0);activeDialog?.close();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
+      const next=readSession();
+      if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
+      session=next;own=null;revision++;renderBadge(0);activeDialog?.close();void loadCabinet();
+    });
+    navigator.serviceWorker?.addEventListener('message',e=>{
+      if(e.data?.type==='CLUB_NOTICE'){if(e.data.open&&uuid.test(e.data.id))void inbox(e.data.id);else void poll(true);}
+    });
+    const url=new URL(location.href);
+    const noticeId=url.searchParams.get('notice');
+    const type=url.searchParams.get('account'), code=url.searchParams.get('code');
+    const authError=url.searchParams.has('error')||url.hash.includes('access_token=');
+    for (const k of ['account','code','error','error_code','error_description']) url.searchParams.delete(k);
+    if(url.hash.includes('access_token=')||url.hash.includes('error='))url.hash='';
+    if(url.href!==location.href)history.replaceState(null,'',url.href);
+    if(code&&['confirm','recovery','email'].includes(type)){
+      void (async()=>{
+        try{
+          const storage='noname.club.code.'+type;
+          const proof=JSON.parse(localStorage.getItem(storage));
+          localStorage.removeItem(storage);
+          if(!proof||Date.now()-proof.at>86400000)throw new Error(errors.flow_state_not_found);
+          adopt({...await fetchAction('exchange',{type,code,verifier:proof.verifier}),logicalId:crypto.randomUUID()});
+          if(type==='recovery')accountSettings(true);
+          else await loadCabinet(true);
+        }catch(error){dialog('Ссылка не принята').append(make('p',error.message),button('Вернуться ко входу',()=>openLogin()));}
+      })();
+    }else if(authError){
+      dialog('Ссылка не принята').append(make('p','Запроси новую ссылку для входа или восстановления пароля.'),
+        button('Вернуться ко входу',()=>openLogin()));
+    }else if(noticeId&&uuid.test(noticeId)){
+      void (async()=>{if(session)await loadCabinet();await inbox(noticeId);})();
+    }else void loadCabinet();
+  }
+  global.NoNameClubAccount={mount};
+})(globalThis);

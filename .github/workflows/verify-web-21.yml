@@ -1,7 +1,7 @@
 name: Verify Web 2.1
 on:
   push:
-    branches: [main, codex/player-account-2.1, codex/player-account-2.1.1, codex/release-2.3]
+    branches: [main, codex/player-account-2.1, codex/player-account-2.1.1, codex/release-2.3, codex/release-3.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,9 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /tmp/noname-browser/node_modules/playwright
           HIGHLIGHTS_SCREENSHOTS: test-screens
+      - run: node scripts/test-club-account-ui.cjs
+        env:
+          PLAYWRIGHT_MODULE: /tmp/noname-browser/node_modules/playwright
       - uses: actions/upload-artifact@v4
         if: always()
         with:

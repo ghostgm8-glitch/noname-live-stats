@@ -13,10 +13,11 @@ execFileSync(process.execPath, [join(source, 'scripts/release-pwa.cjs'), '--chec
 const version = readFileSync(join(source, 'sw.js'), 'utf8').match(/^const RELEASE = '([^']+)';$/m)?.[1];
 assert.ok(version);
 mkdirSync(destination, { recursive: false });
-const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js', 'highlights.css'];
+const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
+  'highlights.css','club-account.js','club-account.css','club-web-push.js','pwa-install.js'];
 for (const asset of assets) cpSync(join(source, asset), join(destination, asset));
 mkdirSync(join(destination, 'icons'));
-for (const icon of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'noname-mark.png']) {
+for (const icon of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'noname-mark.png','notification-badge.png','apple-touch-icon.png','favicon.png']) {
   cpSync(join(source, 'icons', icon), join(destination, 'icons', icon));
 }
 writeFileSync(join(destination, 'build-info.json'), JSON.stringify({ version, commit, run }) + '\n');

@@ -1,0 +1,29 @@
+.club-dialog {
+  color: #fff;
+  background: #19191d;
+  border: 1px solid #303037;
+  border-radius: 16px;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.club-dialog::backdrop { background: #000b; }
+.club-dialog-content,.club-form,.club-notices { display: grid; gap: 12px; }
+.club-dialog-content { padding: 16px; }
+.club-dialog-top,.club-field-row,.club-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.club-dialog-top { justify-content: space-between; }
+.club-dialog h2,.club-dialog h3,.club-dialog p { margin: 0; overflow-wrap: anywhere; }
+.club-form label { display: grid; gap: 5px; }
+.club-field-row input { flex: 1 1 150px; min-width: 0; }
+.club-form input,.club-form select { min-height: 44px; font-size: 16px; }
+.club-dialog button { min-height: 44px; }
+.club-debt { padding: 8px 0; display: flex; justify-content: space-between; gap: 8px; }
+.club-neutral { color: #a5a5b0; }
+.club-positive { color: #59d99b; }
+.club-negative { color: #ff858d; }
+.club-portrait { width: 60px; height: 60px; object-fit: cover; border-radius: 50%; }
+.club-check,.club-notice { display:grid; gap: 6px; border: 1px solid #303037; border-radius: 12px; padding: 10px 12px; }
+.club-check { display: flex; align-items: center; min-height: 44px; }
+.club-notice.unread { border-inline-start: 4px solid #ff414d; }

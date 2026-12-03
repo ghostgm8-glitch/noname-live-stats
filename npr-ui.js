@@ -315,6 +315,7 @@
       const tabs = '<nav class="polish-tabs" aria-label="Разделы профиля">' + profileTabs.map(([key,label]) =>
         '<button type="button" data-profile-tab="' + key + '" aria-pressed="' + (state.profileTab === key) + '">' + label + '</button>').join('') + '</nav>';
       const header = panel(season.players.get(state.player), assets.portrait(state.player) +
+        '<div data-club-private="' + escape(state.player) + '"></div>' +
         button('npr-favorite', state.player, favorite === state.player ? '★ В избранном' : '☆ В избранное') +
         ratingMetric('Средний рейтинг', summary.mean, summary.rated + ' оценок / ' + summary.played + ' матч.') +
         metric('Участие в матчах команды', percent(summary.participation)) + button('compare-open','yes','Сравнить игроков'));
@@ -366,6 +367,8 @@
         (state.player ? profile(periodOf(state)) : leaderboard(periodOf(state)));
       const videos = root.querySelector('[data-profile-highlights]');
       if (videos) document.dispatchEvent(new CustomEvent('noname-player-videos', { detail: { root: videos, player: state.player } }));
+      const privateProfile = root.querySelector('[data-club-private]');
+      if (privateProfile) document.dispatchEvent(new CustomEvent('noname-public-profile', { detail: { root: privateProfile, player: state.player } }));
       const chart = root.querySelector('.npr-chart-scroll');
       if (chart) {
         mountHistoryChart?.(chart);

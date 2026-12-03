@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="noname-match-links" content="1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0C0C0E"><meta name="description" content="Публичная статистика команды NoName: матчи, игроки и командные показатели."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/icon-192.png"><title>NoName LIVE STATS — Публичная статистика</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UvIYKE1OVysR7esFfGtGs3XDWfEyyt97wHMTY7SzvnM='; style-src 'self' 'unsafe-inline'; connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co; img-src 'self' https: data: blob:; media-src 'self' blob: https://s3.regru.cloud; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta name="noname-match-links" content="1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0C0C0E"><meta name="description" content="Публичная статистика команды NoName: матчи, игроки и командные показатели."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><title>NoName LIVE STATS — Публичная статистика</title>
 <style>
 :root{--bg:#0C0C0E;--panel:#19191D;--panel2:#111114;--line:#303037;--text:#FFFFFF;--muted:#A5A5B0;--blue:#168cf0;--green:#12c99a;--red:#f12d68;--yellow:#f5cf27}*{box-sizing:border-box}html{width:100%;min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;min-width:0;width:100%;overflow-x:hidden;background:linear-gradient(180deg,#0C0C0E,#0C0C0E 55%,#0C0C0E);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.app{width:100%;max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:12px}header,.panel{background:rgba(25,25,29,.97);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 8px 24px #0002}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:21px;margin:0}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}.muted,small{color:var(--muted)}.sub{font-size:12px;color:var(--muted)}.pill{border-radius:99px;padding:4px 9px;background:#30171D;color:#FFFFFF;font-size:11px;font-weight:800}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.grid{display:grid;gap:9px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{background:#111114;border:1px solid #303037;border-radius:11px;padding:10px;min-width:0}.kpi b{display:block;font-size:21px}.kpi span{font-size:11px;color:var(--muted)}select,input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px;background:#111114;color:var(--text)}button{cursor:pointer;font-weight:750;background:#19191D}button.primary{background:#C91E33;border-color:#FF414D}button:disabled{opacity:.55;cursor:default}select{min-width:190px}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button.active{background:#C91E33;border-color:#4db4ff}.hidden{display:none!important}.tablewrap{overflow:auto;max-height:65vh;border-radius:9px;max-width:100%;min-width:0}.stats-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.stats-table{width:max-content;min-width:100%;font-size:12px}.stats-table th,.stats-table td{min-width:76px}.stats-table th:first-child,.stats-table td:first-child{min-width:155px;position:sticky;left:0;background:#19191D;z-index:2}.stats-table th:first-child{z-index:4;background:#0e3654}.stats-table th:nth-child(2),.stats-table td:nth-child(2){min-width:110px}th,td{border:1px solid #303037;padding:8px;text-align:center}th{background:#0e3654;color:#d9edfa;position:sticky;top:0}td:first-child,th:first-child{text-align:left}.match-list{display:grid;gap:7px}.match{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:9px;align-items:center;text-align:left;background:#111114;border:1px solid #303037;padding:10px;border-radius:10px;width:100%}.match.selected{outline:2px solid #FF414D;background:#30171D}.match>.pill{width:40px;height:40px;min-width:40px;padding:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-size:13px;line-height:1;justify-self:center;flex:none}.score{font-weight:900;font-size:18px}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--yellow)}.def{color:var(--blue)}.mid{color:var(--green)}.att{color:var(--red)}.gk{color:#c2d0db}.notice{border:1px solid #806c25;background:#302b14;color:#f7df79;padding:11px;border-radius:10px}.status{padding:10px;border-radius:10px;background:#111114;border:1px solid var(--line);color:#cce5f7}.two{grid-template-columns:1fr 1fr}.playername{font-weight:800}.authbox{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.authbox label{font-size:12px;color:var(--muted)}.authbox input{width:100%;margin-top:4px}.footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}@media(max-width:1100px){.grid.two{grid-template-columns:minmax(0,1fr)}.grid.two>div{min-width:0}.tablewrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.row{min-width:0}.match-list{min-width:0}}\n@media(max-width:600px){.app{padding:8px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.authbox{grid-template-columns:1fr 1fr}.authbox button{grid-column:1/-1}.match{grid-template-columns:32px minmax(0,1fr) auto}.match .result{display:none}}\n/* Force the phone layout on narrow physical devices, even if the browser requests Desktop site. */\n@media(max-width:900px), (max-device-width:1400px){.stats-view-toggle{display:flex}.stats-table-wrap{display:none}.stats-table-wrap:not(.view-hidden){display:block}.player-cards{display:block}html,body{width:100%;min-width:0}.app{width:100%;max-width:100%;padding:10px;gap:10px}header,.panel{padding:14px;border-radius:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.authbox{grid-template-columns:minmax(0,1fr)}.authbox button{grid-column:auto}.match{grid-template-columns:32px minmax(0,1fr) auto}.match .result{display:none}select,input,button{max-width:100%;font-size:16px}h1{font-size:22px}h2{font-size:18px}.tablewrap{max-width:100%;overflow-x:auto}}
  .player-cards{display:none}.player-card{background:#111114;border:1px solid #303037;border-radius:12px;padding:12px;margin:0 0 9px}.player-card summary{list-style:none;cursor:pointer}.player-card summary::-webkit-details-marker{display:none}.player-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.player-card-head>div:first-child{min-width:0}.player-card-head>div:first-child b{display:block;font-size:15px}.player-card-head>div:first-child small{display:block;margin-top:4px;font-weight:800}.player-card-quick{display:flex;gap:12px;flex-shrink:0}.player-card-quick span{text-align:center;min-width:34px}.player-card-quick b{display:block;font-size:16px}.player-card-quick small{display:block;color:var(--muted);font-size:10px}.player-card-open{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #303037;color:#FF414D;font-size:12px;font-weight:800}.player-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.player-stat{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#111114;border-radius:8px;padding:8px;min-width:0}.player-stat span{font-size:11px;color:#A5A5B0;overflow-wrap:anywhere}.player-stat b{font-size:14px;flex-shrink:0}
@@ -68,14 +68,14 @@
 .sfl-crest,.sfl-portrait{width:30px;height:30px;object-fit:contain;flex:0 0 auto;border-radius:6px;background:var(--panel2)}
 .sfl-portrait{object-fit:cover}
 .player-card .player-card-head{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.player-card-identity{display:flex;align-items:center;gap:10px;min-width:0}.player-card-identity>div{min-width:0;overflow-wrap:anywhere}.player-card-identity .sfl-portrait{width:44px;height:44px}.player-card .player-card-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}.player-card .player-card-quick span{min-width:0}.player-card .player-card-quick small{overflow-wrap:normal;white-space:normal}.player-card .player-card-open{border-color:var(--line);color:#FF414D}.player-card .player-stat{background:var(--panel2)}
-</style><link rel="stylesheet" href="./npr.css?v=3.0.0-highlights.3" integrity="sha256-NEE4jHBvW6DyLcaVpNYr2RR/WtZ3YxNWHWv6W+0mMYs="><style>.compact-lines{table-layout:fixed;width:100%;white-space:normal}.compact-lines th,.compact-lines td{padding:6px 3px;position:static;overflow-wrap:anywhere;vertical-align:middle}.compact-lines th:first-child{width:40%;text-align:left}.compact-lines td{font-variant-numeric:tabular-nums;font-weight:700}.keeper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keeper-metrics .kpi{padding:6px;min-width:0;overflow-wrap:normal;background:#111114;border-color:#303037}.keeper-metrics .kpi b{white-space:nowrap;font-size:clamp(12px,4vw,21px);font-variant-numeric:tabular-nums}.keeper-metrics .kpi span{overflow-wrap:normal;hyphens:none}.compact-lines th,.compact-lines td{background:#19191D;border-color:#303037}.compact-lines thead th{background:#111114}.compact-lines tbody th{color:#A5A5B0;overflow-wrap:normal}.compact-lines td{white-space:nowrap;font-size:clamp(10px,3vw,14px)}@media(max-width:350px){.keeper-metrics{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}}</style><link rel="stylesheet" href="./highlights.css?v=3.0.0-highlights.3" integrity="sha256-7ifk190D54O+ta1v7mS6GmQSmt0b5esPXraQdYzyBAU="></head><body><main class="app">
-<header><div class="web-identity"><img src="./icons/noname-mark.png" alt="" width="44" height="44"><div><h1>NoName LIVE STATS</h1><div class="sub">Red &amp; Black Edition</div></div></div><div class="row" style="align-items:center"><button id="highlightsOpen" type="button">NoName Highlights</button><button id="pwaInstallBtn" class="primary hidden" type="button" style="min-height:44px">Установить</button><button id="pwaUpdateBtn" class="primary hidden" type="button">Доступно обновление</button><span class="pill" id="accessPill">Публичный режим</span></div></header>
+</style><link rel="stylesheet" href="./npr.css?v=3.1.0-candidate.3" integrity="sha256-NEE4jHBvW6DyLcaVpNYr2RR/WtZ3YxNWHWv6W+0mMYs="><style>.compact-lines{table-layout:fixed;width:100%;white-space:normal}.compact-lines th,.compact-lines td{padding:6px 3px;position:static;overflow-wrap:anywhere;vertical-align:middle}.compact-lines th:first-child{width:40%;text-align:left}.compact-lines td{font-variant-numeric:tabular-nums;font-weight:700}.keeper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keeper-metrics .kpi{padding:6px;min-width:0;overflow-wrap:normal;background:#111114;border-color:#303037}.keeper-metrics .kpi b{white-space:nowrap;font-size:clamp(12px,4vw,21px);font-variant-numeric:tabular-nums}.keeper-metrics .kpi span{overflow-wrap:normal;hyphens:none}.compact-lines th,.compact-lines td{background:#19191D;border-color:#303037}.compact-lines thead th{background:#111114}.compact-lines tbody th{color:#A5A5B0;overflow-wrap:normal}.compact-lines td{white-space:nowrap;font-size:clamp(10px,3vw,14px)}@media(max-width:350px){.keeper-metrics{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}}</style><link rel="stylesheet" href="./highlights.css?v=3.1.0-candidate.3" integrity="sha256-7ifk190D54O+ta1v7mS6GmQSmt0b5esPXraQdYzyBAU="><link rel="canonical" href="https://noname-stats.ru/"><meta property="og:url" content="https://noname-stats.ru/"><link rel="stylesheet" href="./club-account.css?v=3.1.0-candidate.3" integrity="sha256-8GNxSNeNfNkdtfxdxnpAlBRzO40twdcSNB1bIEt9RMs="></head><body><main class="app">
+<header><div class="web-identity"><img src="./icons/noname-mark.png" alt="" width="44" height="44"><div><h1>NoName LIVE STATS</h1><div class="sub">Red &amp; Black Edition</div></div></div><div class="row" style="align-items:center"><button id="clubAccountOpen" type="button">Профиль</button><button id="clubBell" type="button" class="hidden">Уведомления <span id="clubUnread"></span></button><button id="highlightsOpen" type="button">NoName Highlights</button><button id="pwaUpdateBtn" class="primary hidden" type="button">Доступно обновление</button><span id="pwaUpdateNotice" role="status"></span></div></header>
 <section class="panel"><div class="row between"><label for="seasonSelect">Сезон</label><select id="seasonSelect" aria-label="Выбрать сезон"><option>Загрузка…</option></select></div><div id="seasonStatus" class="status" style="margin-top:10px">Подключение к базе данных…</div></section>
 <aside class="panel hidden" id="preferencesNotice" aria-live="polite"><span>Не удалось сохранить настройки. Выбор действует до закрытия страницы.</span> <button type="button" id="retryPreferences">Повторить сохранение</button></aside>
-<aside class="panel hidden" id="favoriteHome" aria-label="Избранный футболист"></aside>
+<div id="homeTab"><aside class="panel hidden" id="favoriteHome" aria-label="Избранный футболист"></aside>
 <section class="grid kpis" id="seasonKpis"><div class="kpi"><b>—</b><span>Матчи</span></div><div class="kpi"><b>—</b><span>Победы</span></div><div class="kpi"><b>—</b><span>Голы</span></div><div class="kpi"><b>—</b><span>Передачи</span></div></section>
-<section class="panel"><div class="tabs"><button class="active" data-tab="matches">Матчи</button><button data-tab="players">Рейтинг игроков</button><button data-tab="team">Аналитика</button></div></section>
-<section class="panel" id="matchesTab"><div class="grid two"><div><h2>Матчи сезона</h2><div class="clean-filters"><select id="matchResultFilter" aria-label="Результат"><option value="all">Все</option><option value="Победа">Победы</option><option value="Ничья">Ничьи</option><option value="Поражение">Поражения</option></select><select id="matchSort" aria-label="Порядок матчей"><option value="new">Сначала последние</option><option value="old">Сначала первые</option></select></div><div class="match-list" id="matchList"></div></div><div><h2 id="matchTitle">Выбери матч</h2><div id="matchDetails" class="status">Подробная статистика появится здесь после выбора матча.</div></div></div></section>
+</div><nav class="tabs club-main-nav" aria-label="Основная навигация"><button class="active" type="button" data-tab="home">Главная</button><button type="button" data-tab="matches">Матчи</button><button type="button" data-tab="players">Игроки</button><button type="button" data-tab="team">Аналитика</button><button type="button" data-tab="more">Ещё</button></nav>
+<section class="panel hidden" id="matchesTab"><div class="grid two"><div><h2>Матчи сезона</h2><div class="clean-filters"><select id="matchResultFilter" aria-label="Результат"><option value="all">Все</option><option value="Победа">Победы</option><option value="Ничья">Ничьи</option><option value="Поражение">Поражения</option></select><select id="matchSort" aria-label="Порядок матчей"><option value="new">Сначала последние</option><option value="old">Сначала первые</option></select></div><div class="match-list" id="matchList"></div></div><div><h2 id="matchTitle">Выбери матч</h2><div id="matchDetails" class="status">Подробная статистика появится здесь после выбора матча.</div></div></div></section>
 <section class="hidden" id="playersTab" aria-label="Рейтинг игроков">
  <div id="nprTab" class="npr-theme" aria-label="NoName Performance Rating"></div>
  <details class="panel"><summary>Статистика игроков за сезон</summary><div class="tablewrap" id="playerTotals"></div></details>
@@ -87,24 +87,18 @@
  <option value="scenarios">Сценарии</option><option value="ratings">Рейтинги</option><option value="awards">Зал славы</option><option value="matchCompare">Сравнение матчей</option><option value="seasonCompare">Сравнение сезонов</option>
  </select></span></label>
  <div id="teamSummary"></div></section>
-<section class="panel hidden" id="adminArea"><details><summary style="cursor:pointer;font-weight:800">Управление публикацией</summary><p class="sub">Только для проверки интерфейса на неопубликованных данных. Вход не предоставляет посетителям права на изменение данных.</p><div class="authbox"><label>Email администратора<input id="adminEmail" type="email" autocomplete="username"></label><label>Пароль<input id="adminPassword" type="password" autocomplete="current-password"></label><button class="primary" id="adminLogin">Войти для предпросмотра</button></div><div class="row" style="margin-top:8px"><button id="adminLogout">Выйти из предпросмотра</button><span class="sub" id="adminStatus">Не авторизован</span></div>
-<div id="publishManager" class="publish-manager hidden">
- <h3>Управление публикацией</h3>
- <div class="notice">Изменения видимости не удаляют данные. Чтобы посетитель увидел матч, должны быть опубликованы и сам матч, и его сезон. Сначала проверь выбранный сезон и нужные матчи.</div>
- <div id="publishSeasonControls" class="publish-season-controls"></div>
- <h3 style="margin-top:12px">Публикация матчей выбранного сезона</h3>
- <div id="publishMatchList" class="publish-match-list"></div>
- <div id="publishStatus" class="status" style="margin-top:8px">Публикация не изменялась.</div>
-</div>
-</details></section>
-
+<section class="panel hidden" id="moreTab"><h2>Ещё</h2><button id="pwaInstallBtn" class="primary hidden" type="button" style="min-height:44px">Установить приложение</button></section>
 </main>
-<script src="./highlights-ui.js?v=3.0.0-highlights.3" integrity="sha256-+m2hpRe5Gp7gvpniTvx/HDBDYdqjlp618oyGHi44/ao="></script>
-<script src="./npr-engine.js?v=3.0.0-highlights.3" integrity="sha256-q3Rqufkp8N+IGs2U8q+m7FgKXK5lx6QbRJwJn9FHnME="></script>
-<script src="./npr-ui.js?v=3.0.0-highlights.3" integrity="sha256-NkTRUxOANDg5aoroNTvuJsimFba6j0crXEX+aS1uulw="></script>
+<script src="./club-account.js?v=3.1.0-candidate.3" integrity="sha256-qk5dwXVUYtCYF6RB+nBIs0LHeLbeHCWESR+giHehwpY="></script>
+<script src="./pwa-install.js?v=3.1.0-candidate.3" integrity="sha256-cOx6tzhz5w1VZkH9/HqnIp7JNp16JLn6kdDr75nvorU="></script>
+<script src="./club-web-push.js?v=3.1.0-candidate.3" integrity="sha256-UTeeomUUp+2uPxofpujwEQGC89SC0TVdfV9eSyBXDzw="></script>
+<script src="./highlights-ui.js?v=3.1.0-candidate.3" integrity="sha256-+m2hpRe5Gp7gvpniTvx/HDBDYdqjlp618oyGHi44/ao="></script>
+<script src="./npr-engine.js?v=3.1.0-candidate.3" integrity="sha256-q3Rqufkp8N+IGs2U8q+m7FgKXK5lx6QbRJwJn9FHnME="></script>
+<script src="./npr-ui.js?v=3.1.0-candidate.3" integrity="sha256-S71TKKZLiEWg+tLogQTkcysEY5toV4j0FStkX9hKzZQ="></script>
 <script>
 (function(){const m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute("content","width=device-width,initial-scale=1,viewport-fit=cover")})();
 const SUPABASE_URL='https://odswnpydcbkqveqyulbi.supabase.co';
+document.addEventListener('error', event=>{if(event.target instanceof HTMLImageElement && event.target.matches('.sfl-crest,.sfl-portrait'))event.target.hidden=true},true);
 const SUPABASE_KEY='sb_publishable_-eNnjcWWTKXthDAdEm52WQ_XiT3Ipme';
 const highlights=NoNameHighlights.connect(SUPABASE_URL,SUPABASE_KEY,()=>({
   season: document.querySelector('#seasonSelect').value,
@@ -113,18 +107,13 @@ const highlights=NoNameHighlights.connect(SUPABASE_URL,SUPABASE_KEY,()=>({
 document.getElementById('highlightsOpen').addEventListener('click',()=>highlights.openLibrary({}));
 // Lightweight REST client: avoids loading a third-party SDK from a local content:// page.
 const urlParams = new URLSearchParams(location.search);
-const adminMode = urlParams.get('admin') === '1';
 const linkedSeason = urlParams.get('season');
+const linkedPlayer = urlParams.get('player');
 const linkedVideo = urlParams.get('video');
 if(linkedVideo)void highlights.openById(linkedVideo);
 let linkedMatch = urlParams.get('match');
-let authSession=null, authRevision=0;
-const authStoreKey='noname_public_viewer_auth_v1';
-try{if(adminMode)authSession=JSON.parse(localStorage.getItem(authStoreKey)||'null')}catch(_){}
 async function api(path,options={}){
   const headers={'apikey':SUPABASE_KEY,'Accept':'application/json',...(options.headers||{})};
-  if(adminMode&&authSession?.access_token)headers.Authorization='Bearer '+authSession.access_token;
-  else headers.Authorization='Bearer '+SUPABASE_KEY;
   if(options.body){headers['Content-Type']='application/json'}
   const read = !options.method || options.method === 'GET';
   const deadline = read ? new AbortController() : null;
@@ -135,23 +124,6 @@ async function api(path,options={}){
     if(!response.ok)throw new Error(data?.message||data?.msg||data?.error_description||('HTTP '+response.status));
     return data;
   } finally { clearTimeout(timer); }
-}
-async function adminPatch(table,id,values){
-  if(!adminMode || !adminPreview || !authSession?.access_token)throw new Error('Нет активной сессии администратора.');
-  const revision=authRevision;
-  const changed=await api('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{
-    method:'PATCH',
-    headers:{'Prefer':'return=representation'},
-    body:JSON.stringify(values)
-  });
-  if(revision!==authRevision)throw new Error('Сессия администратора изменилась.');
-  if(!Array.isArray(changed)||changed.length!==1)throw new Error('Supabase не подтвердила изменение. Проверь права администратора и повтори попытку.');
-  const check=await api('/rest/v1/'+table+'?select=id,is_published&id=eq.'+encodeURIComponent(id));
-  if(revision!==authRevision)throw new Error('Сессия администратора изменилась.');
-  if(!Array.isArray(check)||check.length!==1||check[0].is_published!==values.is_published){
-    throw new Error('База не подтвердила новый статус публикации. Интерфейс оставлен без изменений.');
-  }
-  return check[0];
 }
 function queryBuilder(table){
   let columns='*',filters=[],orders=[],single=false,offset=null,limit=null;
@@ -174,22 +146,8 @@ function queryBuilder(table){
   }
   return q;
 }
-const db={
-  from:queryBuilder,
-  auth:{
-    async getSession(){return {data:{session:authSession}}},
-    async getUser(){if(!authSession?.access_token)return {data:{user:null}};return {data:{user:await api('/auth/v1/user')}}},
-    async signInWithPassword({email,password},revision){
-      if(!adminMode)throw new Error('Открыт публичный просмотр.');
-      const data=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
-      if(revision!==authRevision)throw new Error('Сессия администратора изменилась.');
-      authSession=data;try{localStorage.setItem(authStoreKey,JSON.stringify(data))}catch(_){}
-      return {data,error:null};
-    },
-    async signOut(){authSession=null;try{localStorage.removeItem(authStoreKey)}catch(_){};return {error:null}}
-  }
-};
-const $=id=>document.getElementById(id);let seasons=[],matches=[],players=[],stats=[],teamStats=[],goals=[],cards=[],selectedMatch=null,adminPreview=false,seasonRequest=0,matchSection='overview',fives=[];
+const db={from:queryBuilder};
+const $=id=>document.getElementById(id);let seasons=[],matches=[],players=[],stats=[],teamStats=[],goals=[],cards=[],selectedMatch=null,seasonRequest=0,matchSection='overview',fives=[];
 const preferenceMemory=new Map(), preferencePending=new Map();
 function readPreference(key){
  if(preferenceMemory.has(key))return preferenceMemory.get(key);
@@ -204,7 +162,7 @@ function writePreference(key,value){
  $('preferencesNotice').classList.toggle('hidden',!preferencePending.size);
 }
 $('retryPreferences').addEventListener('click',()=>{for(const [key,value] of [...preferencePending])writePreference(key,value)});
-const preferenceKey=key=>'noname.viewer.'+key+(adminMode?'.preview':'');
+const preferenceKey=key=>'noname.viewer.'+key;
 let seasonsRequest=0, analysisData=null, analysisSource=null;
 const analysisIcons={team:'◉',lines:'≡',timing:'◷',scenarios:'↗',ratings:'▥',awards:'★',matchCompare:'↔',seasonCompare:'↔'};
 let analysisSection=readPreference(preferenceKey('analysis'))||'team', timingMode='compare';
@@ -221,7 +179,6 @@ for(const [field,id] of [['result','matchResultFilter'],['sort','matchSort']]){
  const value=readPreference(preferenceKey(field));
  if([...$(id).options].some(option=>option.value===value))$(id).value=matchFilters[field]=value;
 }
-if(adminMode)$('adminArea').classList.remove('hidden');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0);const fmtPct=(a,b)=>b?(100*a/b).toFixed(2).replace('.',',')+'%':'0,00%';
 function status(msg){$('seasonStatus').textContent=msg}
@@ -256,7 +213,7 @@ async function loadSeason(id){
  try {
   const season=seasons.find(row=>row.id===id);
   const base=db.from('matches').select('*').eq('season_id',id).eq('status','completed').order('source_match_no');
-  if(!adminPreview)base.eq('is_published',true);
+  base.eq('is_published',true);
   const {data:loaded}=await base;
   if(request!==seasonRequest)return;
   const matchIds=(loaded??[]).map(row=>row.id);
@@ -264,7 +221,7 @@ async function loadSeason(id){
    const requested=linkedMatch;linkedMatch=null;
    clearView();
    if(requested){$('matchTitle').textContent='Матч недоступен';$('matchDetails').textContent='Этот матч не опубликован или ссылка устарела.';}
-   status(adminPreview?'В выбранном сезоне пока нет завершённых матчей.':'В этом сезоне пока нет опубликованных матчей.');
+   status('В этом сезоне пока нет опубликованных матчей.');
    return;
   }
   const [p,st,ts,g,c,f,pl,portraits]=await Promise.all([
@@ -285,8 +242,8 @@ async function loadSeason(id){
   if(selectedMatch)renderMatch(selectedMatch);
   else {$('matchTitle').textContent='Матч недоступен';$('matchDetails').textContent='Этот матч не опубликован или ссылка устарела.';}
   if(requested&&selectedMatch)$('matchTitle').scrollIntoView({block:'start'});
-  renderPlayerTotals();renderTeam();renderPublishManager();
-  status(season.title+': '+matches.length+' матчей загружено'+(adminPreview?' · предпросмотр администратора':'')+'.');
+  renderPlayerTotals();renderTeam();
+  status(season.title+': '+matches.length+' матчей загружено'+'.');
  } catch(error) {
   if(request!==seasonRequest)return;
   $('matchDetails').textContent='Статистика недоступна.';
@@ -300,7 +257,7 @@ function renderSeason(season){const wins=matches.filter(m=>m.home_score>m.away_s
 function sflImage(url,kind){
  const asset=typeof url==='string'&&/^https:\/\/hb\.bizmrg\.com\/st\.sflspb\.ru\/(team\/\d+\/logo|player\/\d+\/photo)\/[a-f\d]{8,}(?:_\d+x\d+)?\.(?:jpg|jpeg|png|webp)$/i.exec(url);
  if(!asset||!asset[1].startsWith(kind==='crest'?'team/':'player/'))return '';
- return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="this.hidden=true">';
+ return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async">';
 }
 function sflCrest(match){return sflImage(match.source_payload?.sfl_media?.crest,'crest')||sflImage(match.source_payload?.sfl?.crest,'crest');}
 function matchNumber(match){return match.source_match_no==null||match.source_match_no===''?'':'№'+esc(match.source_match_no)+' · ';}
@@ -696,86 +653,11 @@ function renderTeam(){
   $('openRatings').addEventListener('click',()=>document.querySelector('[data-tab="players"]').click());
  }
 }
-function renderPublishManager(){
- const box=$('publishManager');
- if(!adminPreview){box.classList.add('hidden');return}
- box.classList.remove('hidden');
- const sid=$('seasonSelect').value;
- const season=seasons.find(x=>x.id===sid);
- if(!season){$('publishSeasonControls').innerHTML='';$('publishMatchList').innerHTML='';return}
- $('publishSeasonControls').innerHTML=`<div><b>${esc(season.title)}</b><small style="display:block">${season.is_published?'Сезон опубликован':'Сезон скрыт от посетителей'}</small></div><button class="${season.is_published?'':'primary'}" id="toggleSeasonPublish">${season.is_published?'Скрыть сезон':'Опубликовать сезон'}</button>`;
- const publishedCount=matches.filter(m=>m.is_published).length;
- $('publishMatchList').innerHTML=`<div class="notice">Опубликовано матчей: <b>${publishedCount} из ${matches.length}</b>. ${season.is_published?'Опубликованные матчи доступны посетителям.':'Сезон закрыт: посетители пока не увидят ни одного матча.'}</div>`+(matches.map(m=>`<div class="publish-match-row"><div><b>${matchNumber(m)}${esc(m.opponent)} · ${m.home_score}:${m.away_score}</b><small class="publish-state ${m.is_published&&season.is_published?'on':m.is_published?'off':'off'}">${m.is_published?(season.is_published?'Доступен посетителям':'Матч опубликован, но скрыт — сезон закрыт'):'Матч не опубликован'}</small></div><button data-toggle-match="${m.id}" class="${m.is_published?'':'primary'}">${m.is_published?'Скрыть':'Опубликовать'}</button></div>`).join('')||'<div class="sub">В этом сезоне пока нет завершённых матчей.</div>');
- const seasonBtn=$('toggleSeasonPublish');
- if(seasonBtn)seasonBtn.addEventListener('click',async()=>{
-   const next=!season.is_published;
-   const pubCount=matches.filter(m=>m.is_published).length;const msg=next?`Открыть сезон для посетителей? Сейчас опубликовано ${pubCount} из ${matches.length} матчей. Посетители увидят только эти ${pubCount} матч(ей). Остальные останутся скрыты.`:'Скрыть сезон? Все его матчи перестанут быть видны посетителям.';
-   if(!confirm(msg))return;
-   try{$('publishStatus').textContent='Сохраняю…';const changed=await adminPatch('seasons',season.id,{is_published:next});if(!changed?.id)throw new Error('База не подтвердила изменение сезона.');season.is_published=changed.is_published;$('publishStatus').textContent=next?'Сезон опубликован и подтверждён базой. Отдельно проверь публикацию матчей.':'Сезон скрыт от публичного просмотра и подтверждён базой.';renderPublishManager();await loadSeasons();$('seasonSelect').value=sid;await loadSeason(sid);renderPublishManager()}catch(e){$('publishStatus').textContent='Ошибка публикации сезона: '+e.message}
- });
- box.querySelectorAll('[data-toggle-match]').forEach(btn=>btn.addEventListener('click',async()=>{
-   const m=matches.find(x=>x.id===btn.dataset.toggleMatch);if(!m)return;
-   const next=!m.is_published;
-   if(!confirm((next?'Опубликовать':'Скрыть')+' матч '+matchNumber(m)+m.opponent+'?'))return;
-   try{$('publishStatus').textContent='Сохраняю…';const changed=await adminPatch('matches',m.id,{is_published:next});if(!changed?.id)throw new Error('База не подтвердила изменение матча.');m.is_published=changed.is_published;refreshNPR();if(selectedMatch)renderMatch(selectedMatch);$('publishStatus').textContent=next?'Матч опубликован и подтверждён базой. Он будет виден посетителям только при опубликованном сезоне.':'Матч скрыт от публичного просмотра и подтверждён базой.';renderPublishManager()}catch(e){$('publishStatus').textContent='Ошибка публикации матча: '+e.message}
- }));
-}
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['matches','players','team'].forEach(t=>$(t+'Tab').classList.toggle('hidden',t!==b.dataset.tab))}));document.addEventListener('click',event=>{const profile=event.target.closest('[data-npr-player]');if(profile)nprViewer?.openProfile(profile.dataset.nprPlayer)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['home','matches','players','team','more'].forEach(t=>$(t+'Tab').classList.toggle('hidden',t!==b.dataset.tab))}));document.addEventListener('click',event=>{const profile=event.target.closest('[data-npr-player]');if(profile)nprViewer?.openProfile(profile.dataset.nprPlayer)});
 $('seasonSelect').addEventListener('change',event=>{void selectSeason(event.target.value);});
-$('adminLogin').addEventListener('click',async()=>{
- const revision=++authRevision;
- try{
-  $('adminStatus').textContent='Вход…';
-  const {data}=await db.auth.signInWithPassword({email:$('adminEmail').value,password:$('adminPassword').value},revision);
-  const {data:admin}=await db.from('app_admins').select('user_id').eq('user_id',data.user.id).maybeSingle();
-  if(revision!==authRevision)return;
-  if(!admin)throw new Error('Аккаунт не подтверждён как администратор NoName.');
-  ++seasonRequest;
-  adminPreview=true;
-  $('accessPill').textContent='Предпросмотр администратора';
-  $('adminStatus').textContent='Администратор подтверждён';
-  await loadSeasons();
- }catch(error){
-  if(revision!==authRevision)return;
-  await leavePreview();
-  if(revision===authRevision)$('adminStatus').textContent='Ошибка: '+error.message;
- }
-});
-async function leavePreview(){
- ++seasonRequest;++seasonsRequest;
- adminPreview=false;
- clearView();
- seasons=[];players=[];stats=[];teamStats=[];goals=[];cards=[];fives=[];window._mp=[];
- $('accessPill').textContent='Публичный режим';
- $('adminStatus').textContent='Не авторизован';
- $('publishManager').classList.add('hidden');
- await db.auth.signOut();
-}
-$('adminLogout').addEventListener('click',async()=>{
- ++authRevision;
- await leavePreview();
- await loadSeasons().catch(()=>showLoadFailure());
-});
 async function boot(){
- const revision=authRevision;
- try{
-  const {data:{session}}=await db.auth.getSession();
-  if(session){
-   const {data:{user}}=await db.auth.getUser();
-   const admin=user ? (await db.from('app_admins').select('user_id').eq('user_id',user.id).maybeSingle()).data : null;
-   if(revision!==authRevision)return;
-   if(admin){
-    adminPreview=true;
-    $('accessPill').textContent='Предпросмотр администратора';
-    $('adminStatus').textContent='Сессия администратора активна';
-   } else await leavePreview();
-  }
-  if(revision===authRevision)await loadSeasons();
- }catch{
-  if(revision!==authRevision)return;
-  if(authSession&&!adminPreview)await leavePreview();
-  if(revision===authRevision)showLoadFailure();
- }
+ try{await loadSeasons();if(typeof linkedPlayer==='string' && /^[\w-]{1,100}$/.test(linkedPlayer))nprViewer?.openProfile(linkedPlayer);}
+ catch{showLoadFailure();}
 }
 function showLoadFailure(reload=boot){
  status('Не удалось загрузить статистику. Проверь интернет-соединение.');
@@ -783,48 +665,12 @@ function showLoadFailure(reload=boot){
  retry.type='button';retry.textContent='Повторить загрузку';retry.onclick=()=>reload();
  $('seasonStatus').append(' ',retry);
 }
+if(linkedMatch)document.querySelector('[data-tab=matches]').click();
 void boot();
+NoNameClubAccount.mount({base:SUPABASE_URL, key:SUPABASE_KEY, openProfile:id=>{
+ document.querySelector('[data-tab="players"]').click();
+ nprViewer?.openProfile(id);
+}});
 </script>
-<script>
-/* PWA shell only: Supabase API responses and authenticated data are never cached. */
-(function(){
-  let installPrompt=null;
-  const installButton=document.getElementById('pwaInstallBtn');
-  window.addEventListener('beforeinstallprompt',event=>{
-    event.preventDefault();
-    installPrompt=event;
-    if(installButton)installButton.classList.remove('hidden');
-  });
-  if(installButton)installButton.addEventListener('click',async()=>{
-    if(!installPrompt)return;
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt=null;
-    installButton.classList.add('hidden');
-  });
-  window.addEventListener('appinstalled',()=>{
-    if(installButton)installButton.classList.add('hidden');
-  });
-  if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
-    let controlled=!!navigator.serviceWorker.controller;
-    let refreshing=false;
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(controlled&&!refreshing){refreshing=true;location.reload();}
-      controlled=true;
-    });
-    window.addEventListener('load',async()=>{
-      try{
-        const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
-        const updateButton=document.getElementById('pwaUpdateBtn');
-        const showUpdate=()=>{if(registration.waiting&&navigator.serviceWorker.controller)updateButton.classList.remove('hidden');};
-        updateButton.addEventListener('click',()=>registration.waiting?.postMessage({type:'SKIP_WAITING'}));
-        const trackInstall=()=>registration.installing?.addEventListener('statechange',showUpdate);
-        registration.addEventListener('updatefound',trackInstall);
-        trackInstall();
-        showUpdate();
-      }catch(error){console.warn('PWA service worker registration failed:',error);}
-    });
-  }
-})();
-</script>
+
 </body></html>
