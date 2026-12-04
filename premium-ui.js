@@ -1,0 +1,49 @@
+(function (global) {
+  'use strict';
+  const paths = {
+    person:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+    chart:'<path d="M4 19V5m0 14h16m-12-4v-3m4 3V8m4 7v-5"/>',
+    ball:'<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-2 5h-4l-2-5 4-3m0 0V3m4 8 4-2m-6 7 3 4m-7-4-3 4m1-9L4 9"/>',
+    trophy:'<path d="M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/>',
+    video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+    bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+    home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
+    settings:'<path d="M5 6h14M5 12h14M5 18h14"/><path stroke-width="3" d="M8 6h.01M16 12h.01M10 18h.01"/>',
+    wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5M5 6V4h13"/>',
+    leave:'<path d="M11 5H5v14h6m-2-7h11m-4-4 4 4-4 4"/>',
+    next:'<path d="m9 6 6 6-6 6"/>',
+    close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
+  };
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const icon = key => '<svg class="premium-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[key]+'</svg>';
+  const empty = (key,title,detail='') => '<div class="premium-empty">'+icon(key)+'<div><strong>'+escape(title)+'</strong>'+
+    (detail?'<p>'+escape(detail)+'</p>':'')+'</div></div>';
+  const skeleton = (label,kind='rows') => '<div class="premium-loading" role="status" aria-label="'+escape(label)+'"><div class="skeleton-'+kind+'" aria-hidden="true"><i></i><i></i><i></i></div></div>';
+  const signed = value => value == null ? '—' : (value>0?'+':'')+value;
+  function timing(analysis, mode) {
+    const n=global.NoNameNPR, coverage=n.goalCoverage(analysis), data=analysis.timing;
+    if(!coverage.complete&&!coverage.known)return empty('clock','Аналитика по минутам пока недоступна','Для графика нужны подтверждённые минуты голов.');
+    const counts=row=>n.timedGoalCounts(row,coverage.complete);
+    const values=[['Забито',data.total.home,'home'],['Пропущено',data.total.away,'away'],
+      ['Баланс',signed(data.total.home-data.total.away),data.total.home>data.total.away?'win':data.total.home<data.total.away?'loss':'draw']];
+    const max=Math.max(1,...data.intervals.flatMap(row=>mode==='balance'?[Math.abs(row.home-row.away)]:[row.home,row.away]));
+    const labels={compare:'Забито / пропущено',home:'Забитые',away:'Пропущенные',balance:'Баланс'};
+    const names={home:'NoName',away:'Соперники',balance:'Баланс'};
+    const bar=(side,value)=>'<div class="timing-lane timing-'+side+'"><span class="sr-only">'+names[side]+'</span><span class="timing-rail" aria-hidden="true"><i style="width:'+ (value==null?0:Math.abs(value)/max*100)+'%"></i></span><b>'+signedValue(side,value)+'</b></div>';
+    const signedValue=(side,value)=>side==='balance'?signed(value):value??'—';
+    const modeSides=mode==='compare'?['home','away']:[mode];
+    const hero='<div class="timing-kpis">'+values.map(([label,value,tone])=>'<div class="timing-kpi timing-'+tone+'"><b>'+value+'</b><span>'+label+'</span></div>').join('')+'</div>';
+    const warning=coverage.complete?'':'<p class="timing-warning">Аналитика построена на неполных данных</p><p class="muted timing-source">Итоги выше — по счетам матчей. График учитывает подтверждённые минуты.</p>';
+    const options=Object.entries(labels).map(([id,label])=>'<option value="'+id+'"'+(mode===id?' selected':'')+'>'+label+'</option>').join('');
+    const chart='<section class="panel timing-chart"><div class="timing-head"><h3>Голы по отрезкам</h3><label>Показатель <select id="timingMode">'+options+'</select></label></div>'+
+      '<div class="timing-legend" aria-hidden="true">'+modeSides.map(side=>'<span class="timing-'+side+'">'+names[side]+'</span>').join('')+'</div>'+
+      '<ol class="timing-intervals">'+data.intervals.map(row=>{const values=counts(row);return '<li><span>'+escape(row.label)+'</span><div>'+modeSides.map(side=>bar(side,values[side])).join('')+'</div></li>';}).join('')+'</ol></section>';
+    const halves='<div class="timing-halves">'+data.halves.map((row,index)=>{
+      const {home,away,balance}=counts(row);
+      return '<section class="panel timing-half"><h3>'+escape(row.label)+'</h3><span class="muted">'+(index?'26–50':'1–25')+' мин</span><dl><div><dt>Забито</dt><dd class="timing-home">'+(home??'—')+'</dd></div><div><dt>Пропущено</dt><dd class="timing-away">'+(away??'—')+'</dd></div><div><dt>Баланс</dt><dd class="'+(balance>0?'win':balance<0?'loss':'draw')+'">'+signed(balance)+'</dd></div></dl></section>';
+    }).join('')+'</div>';
+    return hero+warning+chart+halves;
+  }
+  global.NoNamePresentation={icon,empty,skeleton,timing};
+})(globalThis);

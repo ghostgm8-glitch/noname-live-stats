@@ -192,7 +192,7 @@ async function run() {
       assert.ok(stats.length>=3&&stats.every(group=>group==='all'||group===key)&&stats.includes(key));
     }
     await page.locator('#seasonStatGroup').selectOption('all');
-    const mobileSizes = [[320,740],[360,800],[390,844],[412,860],[430,900],[768,980],[844,390],[1280,800]];
+    const mobileSizes = [[320,740],[360,800],[390,844],[412,860],[430,900],[768,980],[844,390],[1024,768],[1280,800]];
     const pageSize = () => page.evaluate(()=>({
       viewport:document.documentElement.clientWidth, document:document.documentElement.scrollWidth,
       scale:window.visualViewport?.scale,
@@ -269,6 +269,9 @@ async function run() {
     await shot('06-key-differences');
     await compare('view').selectOption('table');
     await fits(390);
+    await compare('group').selectOption('Передачи');
+    assert.deepEqual(await page.locator('#teamSummary .metric-group').evaluateAll(nodes=>nodes.map(node=>node.dataset.group)),['Передачи']);
+    await compare('group').selectOption('all');
     await compare('view').selectOption('chart');
     await tab('players').click();
     const field = sources[1].matches.flatMap(row=>row.lineup).filter(row=>row.position!=='gk');
@@ -292,6 +295,13 @@ async function run() {
       await page.locator('.dual-chart').first().waitFor();
       await fits(390);
     }
+    await filter('comparisonGroup').selectOption('Атака');
+    assert.deepEqual(await page.locator('.comparison-player-panel .metric-group').evaluateAll(nodes=>nodes.map(node=>node.dataset.group)),['Атака']);
+    await filter('comparisonView').selectOption('table');
+    await page.locator('.comparison-player-panel .metrics-table').waitFor();
+    await fits(390);
+    await filter('comparisonGroup').selectOption('all');
+    await filter('comparisonView').selectOption('chart');
     await scrollTo(page.locator('.comparison-player-panel .compare-cards'));
     await shot('07-player-comparison');
     await filter('comparisonSection').selectOption('rating');
@@ -310,10 +320,11 @@ async function run() {
     await section('scenarios');
     assert.equal(await page.locator('#teamSummary .analytical-row').count(),6);
     await section('timing');
-    await page.getByText('Полный журнал голов · 20 из 20',{exact:true}).waitFor();
-    assert.deepEqual(await page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Десятиминутные отрезки'})}).locator('.analytical-row b').allTextContents(),['2 / 2','0 / 1','4 / 3','4 / 1','3 / 0']);
-    await page.locator('.goal-coverage summary').click();
-    assert.match(await page.locator('.goal-coverage').innerText(),/13 \/ 13[\s\S]*7 \/ 7[\s\S]*100,00%/);
+    assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
+    assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['13','7','+6']);
+    assert.deepEqual(await page.locator('.timing-intervals li b').allTextContents(),['2','2','0','1','4','3','4','1','3','0']);
+    const charts = await page.locator('.timing-intervals li').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('i')].map(bar=>bar.style.width)));
+    assert.deepEqual(charts,[['50%','50%'],['0%','25%'],['100%','75%'],['100%','25%'],['75%','0%']]);
     await scrollTo(page.locator('#teamTab'));
     await shot('10-goal-coverage');
     await tab('home').click();

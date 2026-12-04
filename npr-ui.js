@@ -116,14 +116,19 @@
       '</tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
-  function comparisonHTML(rows, first, second, view, closed = []) {
+  const comparisonGroupOptions = [['all','Все'], ...n.comparisonGroups.slice(1).map(group=>
+    [group,group==='Вратарская статистика'?'Вратари':group])];
+
+  function comparisonHTML(rows, first, second, view, closed = [], selectedGroup = 'all') {
     const longest=Math.max(9,...(first+' '+second).split(/\s+/).map(word=>word.length));
     const minimum=Math.max(24,Math.ceil(2.6*longest));
     const color = (row, side) => row[side] == null ? 'npr-missing' : row.winner === side ? 'npr-positive' : '';
     const deltaColor = row => row.winner === 'a' ? 'npr-positive' : row.winner === 'b' ? 'npr-negative' : '';
     const value = (row,side) => n.formatComparison(row[side], row.mode);
     const delta = row => n.formatComparison(row.delta, row.mode, true);
-    return n.comparisonGroups.map(group => {
+    const groups = selectedGroup === 'all' ? n.comparisonGroups : [selectedGroup];
+    if(!rows.some(row=>groups.includes(row.group)))return global.NoNamePresentation.empty('chart','В группе нет показателей');
+    return groups.map(group => {
       const list = rows.filter(row=>row.group===group);
       if(!list.length)return '';
       const heading = '<tr><th>Показатель</th><th class="compare-a">'+escape(first)+'</th><th class="compare-b">'+escape(second)+'</th><th>Разница</th></tr>';
@@ -132,7 +137,7 @@
           ['a','b'].map(side=>'<td class="'+color(row,side)+'">'+escape(value(row,side))+'</td>').join('')+
           '<td class="'+deltaColor(row)+'">'+escape(delta(row))+(row.relative==null?'':'<small>'+escape(n.formatComparison(row.relative,'percent',true).replace(' п.п.','%'))+'</small>')+'</td></tr>').join('')+'</tbody></table></div>'
         : list.map(row=>'<div class="dual-chart" data-metric="'+escape(row.label)+'"><b>'+escape(row.label)+'</b>'+
-          '<div class="dual-values"><span class="'+color(row,'a')+'">'+escape(value(row,'a'))+'</span><span class="'+color(row,'b')+'">'+escape(value(row,'b'))+'</span></div>'+
+          '<div class="dual-values"><span class="'+color(row,'a')+'" aria-label="'+escape(first+' '+value(row,'a'))+'">'+escape(value(row,'a'))+'</span><span class="'+color(row,'b')+'" aria-label="'+escape(second+' '+value(row,'b'))+'">'+escape(value(row,'b'))+'</span></div>'+
           '<div class="dual-bars" aria-hidden="true"><i class="left"><em style="width:'+row.widthA+'%"></em></i><i><em style="width:'+row.widthB+'%"></em></i></div>'+
           '<small class="'+deltaColor(row)+'">Разница '+escape(delta(row))+
           (row.relative==null?'':' · '+escape(n.formatComparison(row.relative,'percent',true).replace(' п.п.','%')) )+'</small></div>').join('');
@@ -170,7 +175,8 @@
       const storedRank = assets.readPreference('ratingType');
       return { scope: positions.some(([id]) => id === storedScope) ? storedScope : 'all',
         rank: ['form','stability'].includes(storedRank) ? storedRank : 'season', period: String(n.NPR_FORM_DEFAULT), from: '', to: '', player: '', other: '', first:'',
-        comparisonMode:'average', comparisonPeriod:'season', compareFrom:'', compareTo:'', comparing:false, comparisonSection:'stats',
+        comparisonMode:'average', comparisonPeriod:'season', comparisonGroup:'all', comparisonView:'chart',
+        compareFrom:'', compareTo:'', comparing:false, comparisonSection:'stats',
         chart: 'match', length: 'season', chartView: 'fit', point: '', profileTab: 'overview', profileStats:'totals', traitCategory:'field' };
     }
 
@@ -398,7 +404,8 @@
         const ratingDetails = ratingMetric('Форма',form?.mean)+metric('Стабильность',number(n.calculateStability(rows)?.deviation))+
           ratingMetric('Лучшая оценка',record.best?.breakdown.rating)+ratingMetric('Худшая оценка',record.worst?.breakdown.rating)+
           metric('Игрок матча',record.awards)+metric('Доля от 7,00 / 9,00',percent(record.goodShare)+' / '+percent(record.exceptionalShare));
-        return '<section class="npr-panel compare-card compare-'+side+'"><h3>'+escape(player.name)+'</h3>'+assets.portrait(player.id)+note(titles||'Нет участий')+
+        return '<section class="npr-panel compare-card compare-'+side+'"><div class="player-compare-head">'+assets.portrait(player.id)+
+          '<div><h3>'+escape(player.name)+'</h3>'+note(titles||'Нет участий')+'</div></div>'+
           ratingMetric('Рейтинг за период',record.mean,summary.count+' матч.')+
           (place?.mean!=null?note(place.rank==null?'Предварительный рейтинг':'Допущен в сезонный рейтинг'):'')+
           (state.comparisonSection==='rating'
@@ -412,7 +419,9 @@
       const rows=showStats&&data.length===2&&matchIds?.size?n.comparePlayerStats(data[0],data[1],state.comparisonMode,matchIds.size):[];
       const modes = '<div class="npr-controls">'+
         select('comparisonSection','Раздел сравнения',[['stats','Статистика'],['rating','Рейтинги'],['traits','Характеристики']],state.comparisonSection)+
-        (showStats&&data.length===2?select('comparisonMode','Способ расчёта',n.comparisonModes,state.comparisonMode):'')+'</div>';
+        (showStats&&data.length===2?select('comparisonMode','Способ расчёта',n.comparisonModes,state.comparisonMode)+
+          select('comparisonGroup','Группа показателей',comparisonGroupOptions,state.comparisonGroup)+
+          select('comparisonView','Представление',n.comparisonViews,state.comparisonView):'')+'</div>';
       return '<section class="npr-panel comparison-player-panel"><h3>Сравнение игроков</h3>'+button('compare-close','yes','Назад в профиль')+
         '<div class="npr-controls">'+select('first','Первый игрок',candidates.filter(([id])=>id!==state.other),first)+
         select('other','Второй игрок',[['','Выбрать игрока'], ...candidates.filter(([id])=>id!==first)],state.other)+
@@ -420,7 +429,8 @@
         select('scope','Категория',positions,state.scope)+dates+'</div>'+note(matchIds?'Общий период · '+n.gamesLabel(matchIds.size)+' команды':'Нужны корректные даты и подтверждённый порядок матчей.')+
         modes+'<div class="compare-cards player-compare-cards">'+comparisonCards+'</div>'+
         (showStats&&data.length===2?note(n.comparisonDescriptions[state.comparisonMode])+note(n.comparisonLegend):'')+
-        (rows.length?comparisonHTML(rows,n.surname(selected[0].name),n.surname(selected[1].name),'chart',comparisonGroupsClosed):'')+
+        (rows.length?comparisonHTML(rows,n.surname(selected[0].name),n.surname(selected[1].name),state.comparisonView,comparisonGroupsClosed,state.comparisonGroup):
+          showStats&&data.length===2?global.NoNamePresentation.empty('chart','Нет статистики за выбранный период'):'')+
         (state.comparisonSection==='traits'&&data.length===2&&matchIds.size?characteristicsHTML(selected,matchIds):'')+'</section>';
     }
 
@@ -501,12 +511,16 @@
       chartObserver?.disconnect();
       mountHistoryChart = undefined;
       if (!season?.matches.length) {
-        root.innerHTML = panel('Рейтинг игроков', note('Нет опубликованных завершённых матчей.'));
+        root.innerHTML = panel('Рейтинг игроков', global.NoNamePresentation.empty('chart','Рейтинг пока недоступен','В сезоне ещё нет завершённых матчей.'));
         return;
       }
       if(state.comparing&&state.player){
         const groups=root.querySelectorAll('.metric-group');
-        if(groups.length) comparisonGroupsClosed=[...groups].filter(group=>!group.open).map(group=>group.dataset.group);
+        for(const group of groups){
+          const previous=comparisonGroupsClosed.indexOf(group.dataset.group);
+          if(!group.open&&previous<0)comparisonGroupsClosed.push(group.dataset.group);
+          else if(group.open&&previous>=0)comparisonGroupsClosed.splice(previous,1);
+        }
         root.innerHTML=playerComparison();
         return;
       }
@@ -595,6 +609,7 @@
   }
 
   global.noNameComparisonHTML = comparisonHTML;
+  global.noNameComparisonGroups = comparisonGroupOptions;
   global.createNoNameNPRViewer = makeViewer;
   global.NoNamePlayerStats = { seasonStatGroups, seasonStatColumns, seasonStatsHTML, statText, statValue };
 })(globalThis);

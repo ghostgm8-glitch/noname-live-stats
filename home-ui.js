@@ -30,14 +30,17 @@
   }
   function connect(root, {openMatch, openPlayer, openAnalytics, crest, portrait, loadVideos}) {
     const n = global.NoNameNPR;
+    const ui = global.NoNamePresentation;
     const favorite = root.querySelector('#favoriteHome');
     const labels = new Map(blocks);
     const note = value => make('p', value, 'muted');
     const score = match => match.home_score + ':' + match.away_score;
-    const profile = (name, value, id) => {
+    const profile = (name, value, id, rank) => {
       const link = button(null, () => openPlayer(id), 'home-row');
-      link.innerHTML = portrait(id);
-      link.append(metric(name, n.formatNPR(value), n.getNPRColor(value)));
+      if (rank != null) link.append(make('span', rank, 'home-rank'));
+      const photo = make('span', null, 'home-portrait');
+      photo.innerHTML = portrait(id) || ui.icon('person');
+      link.append(photo, metric(name, n.formatNPR(value), n.getNPRColor(value)));
       return link;
     };
     const result = match => match.home_score > match.away_score ? ['В','Победа','win']
@@ -58,6 +61,36 @@
         link.append(detail, make('strong', score(match), tone));
       }
       return link;
+    }
+    function lastMatch(match) {
+      const [,label,tone]=result(match);
+      const day=Date.parse(match.match_date??'');
+      const info=make('div',null,'home-hero-meta');
+      if(Number.isFinite(day)){
+        const time=make('time',date.format(day));
+        time.dateTime=match.match_date.slice(0,10);
+        info.append(time);
+      }
+      info.append(make('span',label,'home-result '+tone));
+      const link=button(null,()=>openMatch(match.id),'home-scoreboard');
+      link.dataset.homeMatch=match.id;
+      link.setAttribute('aria-label','Обзор матча · NoName — '+match.opponent+' · '+score(match));
+      const matchup=make('span',null,'home-score-grid');
+      const team=(name,image)=>{
+        const side=make('span',null,'home-side');
+        const mark=make('span',null,'home-crest');
+        mark.innerHTML=image;
+        side.append(mark,make('span',name));
+        return side;
+      };
+      matchup.append(team('NoName','<img src="./icons/noname-mark.png" alt="" width="44" height="44">'),
+        make('strong',score(match),'home-score '+tone),team(match.opponent,crest(match)));
+      const action=make('span','Обзор матча','home-score-link');
+      action.insertAdjacentHTML('beforeend',ui.icon('next'));
+      link.append(matchup,action);
+      const fragment=document.createDocumentFragment();
+      fragment.append(info,link);
+      return fragment;
     }
 
     function render({analysis, source, season, enabled, playerId}) {
@@ -87,7 +120,7 @@
           if (!latest) {
             block.append(note('Для выбора последних матчей нужен подтверждённый порядок игр.'));
           } else if (id === 'last') {
-            block.append(matchButton(latest, false));
+            block.append(lastMatch(latest));
           } else {
             const form = make('div', null, 'home-form');
             form.append(...analysis.recent.map(match => matchButton(match, true)));
@@ -97,11 +130,14 @@
           const tiles = make('div', null, 'grid kpis home-kpis');
           tiles.id = 'seasonKpis';
           for (const [label, value] of [
-            ['Матчи',analysis.count], ['Победы',analysis.wins], ['Ничьи',analysis.draws], ['Поражения',analysis.losses],
-            ['Забито / пропущено',analysis.scored+':'+analysis.conceded], ['Разница голов',analysis.difference],
+            ['Матчи',analysis.count], ['Процент побед',n.formatPercent(analysis.winRate)],
+            ['Забито / пропущено',analysis.scored+':'+analysis.conceded],
+            ['Разница голов',(analysis.difference>0?'+':'')+analysis.difference],
+            ['В / Н / П',analysis.wins+' / '+analysis.draws+' / '+analysis.losses],
             ['Передачи',analysis.teamMatches===analysis.count?analysis.totals.passes:'—'],
           ]) {
             const tile = make('div', null, 'kpi');
+            if(label==='В / Н / П')tile.setAttribute('aria-label','Победы / ничьи / поражения · '+value);
             tile.append(make('b', value), make('span', label));
             tiles.append(tile);
           }
@@ -110,24 +146,34 @@
           const block = panel(id);
           const leaders = ratings.filter(row => row.rank <= (id === 'ratings' ? 3 : 1));
           if (!leaders.length) block.append(note('Пока нет игроков с местом в рейтинге.'));
-          block.append(...leaders.map(row => profile(row.rank+'. '+row.name,row.mean,row.id)),
-            button('Открыть общую таблицу', () => openAnalytics('ratings')));
+          block.append(...leaders.map(row => profile(row.name,row.mean,row.id,row.rank)),
+            button('Открыть общую таблицу', () => openAnalytics('ratings'),'home-action'));
         } else if (id === 'leaders') {
           const block = panel(id);
           const leaders = awards.filter(row => ['Лучший бомбардир','Лучший ассистент','Мастер отбора'].includes(row.label));
           if (!leaders.length) block.append(note('Подтверждённых достижений пока нет.'));
           for (const row of leaders) {
-            block.append(metric(row.label,row.value),
-              ...row.winners.map(player => button(player.name, () => openPlayer(player.id))));
+            const group=make('div',null,'home-leader');
+            group.append(metric(row.label,row.value));
+            for(const player of row.winners){
+              const entry=button(null,()=>openPlayer(player.id),'home-leader-player');
+              entry.innerHTML=portrait(player.id)||ui.icon('person');
+              entry.append(make('span',player.name));
+              group.append(entry);
+            }
+            block.append(group);
           }
         } else if (id === 'awards') {
-          panel(id).append(metric('Достижения сезона',awards.length),
-            button('Открыть зал славы', () => openAnalytics('awards')));
+          const link=button(null,()=>openAnalytics('awards'),'home-awards-link');
+          link.innerHTML=ui.icon('trophy');
+          link.append(make('span',awards.length+' · Достижения сезона'));
+          link.insertAdjacentHTML('beforeend',ui.icon('next'));
+          link.setAttribute('aria-label','Открыть зал славы · '+awards.length+' достижений');
+          panel(id).append(link);
         } else if (id === 'minutes') {
-          const {home,away} = analysis.timing.coverage;
-          panel(id).append(metric('Известны минуты голов NoName',n.formatPercent(home)),
-            metric('Известны минуты голов соперников',n.formatPercent(away)),
-            button('Открыть анализ по минутам', () => openAnalytics('timing')));
+          const {home,away} = analysis.timing.total;
+          panel(id).append(metric('Забито / пропущено',home+' / '+away),
+            button('Открыть анализ по минутам', () => openAnalytics('timing'),'home-action'));
         } else if (id === 'records') {
           const best = histories.flatMap(player => n.personalRecords(n.summarizePlayer(player))
             .filter(row => row.label === 'Результативные действия').map(row => ({...row,player})))

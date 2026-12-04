@@ -2,7 +2,7 @@
   'use strict';
   const sessionKey = 'noname.club.session.v1';
   const accountStatus = {
-    active:'Активен',email_pending:'Ожидает подтверждения почты',pending:'Ожидает одобрения',
+    active:'Аккаунт активен',email_pending:'Ожидает подтверждения почты',pending:'Ожидает одобрения',
     rejected:'Отклонён',blocked:'Заблокирован',unlinked:'Привязка снята',detached:'Привязка снята',
   };
   const errors = {
@@ -190,15 +190,19 @@
       }
       void readShared().then(render);
     }
-    function dialog(title) {
+    function dialog(title, variant='') {
       activeDialog?.close();
-      const node=make('dialog','', 'club-dialog');
+      const node=make('dialog','', 'club-dialog '+variant);
       const body=make('div','','club-dialog-content');
       const top=make('div','','club-dialog-top');
       const heading=make('h2',title);
       heading.id='club-dialog-title';
       node.setAttribute('aria-labelledby',heading.id);
-      top.append(heading,button('Закрыть',()=>node.close()));
+      const close=button('',()=>node.close());
+      close.className='club-dialog-close';
+      close.setAttribute('aria-label','Закрыть');
+      close.innerHTML=NoNamePresentation.icon('close');
+      top.append(heading,close);
       body.append(top);
       node.append(body);
       document.body.append(node);
@@ -296,11 +300,13 @@
     }
     async function loadCabinet(open=false){
       if(!session){if(open)openLogin();return;}
+      const pending=open?dialog('Личный кабинет','club-cabinet'):null;
+      if(pending)pending.insertAdjacentHTML('beforeend',NoNamePresentation.skeleton('Загрузка личного кабинета','cabinet'));
       try{
         const value=await privateRequest('profile');
         own=value.account?.status==='active'?value:null;
         if(!own)renderBadge(0);
-        if(open)showCabinet(value);
+        if(pending?.closest('dialog')?.open)showCabinet(value,pending);
         if(own){
           void poll(true);
           void readShared();
@@ -313,35 +319,56 @@
         clearShared();
         renderBadge(0);
         document.dispatchEvent(new CustomEvent('noname-club-identity'));
-        if(!open)return;
+        if(!pending?.closest('dialog')?.open)return;
         if(!session)openLogin();
-        else dialog('Личный кабинет').append(make('p',error.message),button('Повторить',()=>{void loadCabinet(true);}));
+        else{
+          pending.querySelector('.premium-loading')?.remove();
+          pending.append(make('p',error.message),button('Повторить',()=>{void loadCabinet(true);}));
+        }
       }
     }
-    function showCabinet(value) {
-      const body=dialog('Личный кабинет');
+    function showCabinet(value,body) {
+      body.querySelector('.premium-loading')?.remove();
       const profile=value.account;
-      body.append(make('p',accountStatus[profile?.status]||'Доступ ограничен'));
+      const hero=make('section','','club-player-hero');
+      const portrait=make('div','','club-avatar');
+      if(/^https:\/\//.test(profile?.photo||'')){
+        const photo=make('img','','club-portrait');photo.alt='';photo.src=profile.photo;portrait.append(photo);
+      }else portrait.innerHTML=NoNamePresentation.icon('person');
+      const identity=make('div','','club-player-identity');
+      identity.append(make('h3',profile?.player_name||'Футболист NoName'));
+      if(profile?.player_name)identity.append(make('p','Футболист NoName','muted'));
+      identity.append(make('p',accountStatus[profile?.status]||'Доступ ограничен','club-player-status'+(own?' is-active':'')));
+      hero.append(portrait,identity);
+      body.append(hero);
+      const sectionLink=(label,key,action,style,chevron=false)=>{
+        const control=button('',action);
+        control.className=style;
+        control.innerHTML=NoNamePresentation.icon(key);
+        control.append(make('span',label));
+        if(chevron)control.insertAdjacentHTML('beforeend',NoNamePresentation.icon('next'));
+        return control;
+      };
       if(own){
-        if(/^https:\/\//.test(profile.photo||'')){
-          const photo=make('img','','club-portrait');photo.alt='';photo.src=profile.photo;body.append(photo);
-        }
-        body.append(make('h3',profile.player_name||'Футболист'),
-          make('p',value.email||''), debtElement(own.debt?.rubles??null));
-        const links=make('div','','club-links');
-        for(const [tab,label] of [['stats','Моя статистика'],['matches','Мои матчи'],['awards','Мои достижения'],['video','Моя видеотека']]){
-          links.append(button(label,()=>{
+        hero.append(debtElement(own.debt?.rubles??null));
+        const links=make('div','','club-cabinet-grid');
+        for(const [tab,label,key] of [['stats','Моя статистика','chart'],['matches','Мои матчи','ball'],
+          ['awards','Мои достижения','trophy'],['video','Моя видеотека','video']]){
+          links.append(sectionLink(label,key,()=>{
             activeDialog?.close();openProfile(profile.player_id);
             document.querySelector('[data-profile-tab="'+tab+'"]')?.click();
-          }));
+          },'club-cabinet-tile'));
         }
-        body.append(links,button('Центр уведомлений',()=>{void inbox();}), button('Настройки уведомлений',()=>{void settings();}),
-          button('Настройки главной',showHomeSettings),
-          button('Настройки аккаунта',()=>accountSettings()));
+        const settingsList=make('div','','club-cabinet-settings');
+        for(const [label,key,action] of [
+          ['Центр уведомлений','bell',()=>void inbox()],['Настройки уведомлений','settings',()=>void settings()],
+          ['Настройки главной','home',showHomeSettings],['Настройки аккаунта','person',()=>accountSettings()],
+        ])settingsList.append(sectionLink(label,key,action,'club-cabinet-setting',true));
+        body.append(links,settingsList);
         const pushOffer=make('div');body.append(pushOffer);
         void Promise.resolve().then(()=>global.NoNameClubWebPush?.offer(pushOffer,privateRequest)).catch(()=>pushOffer.remove());
       }else if(profile?.status==='email_pending')body.append(button('Отправить подтверждение ещё раз',()=>openLogin('resend')));
-      body.append(button('Выйти',async()=>{
+      body.append(sectionLink('Выйти из аккаунта','leave',async()=>{
         let token;
         try { token=await readFresh(); }catch{}
         if(token){
@@ -352,16 +379,19 @@
           catch(error){if(error.status!==401){body.append(make('p','Не удалось завершить сеанс на сервере. Повтори попытку.'));return;}}
         }
         reset();
-      }));
+      },'club-cabinet-logout'));
     }
     function debtElement(rubles) {
       const row=make('p','','club-debt');
-      row.append(make('span','Задолженность'),
+      const label=make('span','Задолженность','club-debt-label');
+      label.insertAdjacentHTML('afterbegin',NoNamePresentation.icon('wallet'));
+      row.append(label,
         make('strong',money(rubles),rubles===null?'club-neutral':rubles===0?'club-positive':'club-negative'));
       return row;
     }
     function accountSettings(recover=false) {
       const body=dialog(recover?'Новый пароль':'Настройки аккаунта');
+      if(!recover&&own?.email)body.append(make('p','E-mail · '+own.email,'club-settings-email'));
       const fields=[field('password','Новый пароль','password','new-password'),field('repeat','Подтверждение пароля','password','new-password')];
       if(!recover)fields.unshift(field('current','Текущий пароль','password','current-password'));
       form(body,fields.map(x=>x.wrap),'Сохранить пароль',async values=>{
@@ -469,11 +499,11 @@
         const request=++generation;
         cards.clear();
         observe();
-        list.replaceChildren(make('p','Загрузка…'));
+        list.innerHTML=NoNamePresentation.skeleton('Загрузка уведомлений');
         try {
           const value=await privateRequest('notifications',{operation:id?'peek':'list',id});
           if(!panel.open||request!==generation)return;
-          if(!value.result.length){list.replaceChildren(make('p',id?'Уведомление недоступно.':'Уведомлений пока нет.'));return;}
+          if(!value.result.length){list.innerHTML=NoNamePresentation.empty('bell',id?'Уведомление недоступно':'Уведомлений пока нет');return;}
           list.replaceChildren(...value.result.map(notice=>{
             const row=make('article','',notice.read_at?'club-notice':'club-notice unread');
             const heading=make('h3',notice.title);

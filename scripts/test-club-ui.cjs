@@ -138,7 +138,8 @@ const server=createServer((req,res)=>{
   const keeper=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Вратари',exact:true})});
   assert.match(await keeper.innerText(),/Сейвы за участие/);
   await page.locator('#analysisSection').selectOption('timing');
-  assert.ok(await page.getByText('Полный журнал голов · 86 из 86',{exact:true}).isVisible());
+  assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
+  assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['47','39','+8']);
   await page.locator('#analysisSection').selectOption('matchCompare');
   await page.locator('[data-club-compare=a]').selectOption(ladoga.match.id);
   await page.locator('[data-club-compare=b]').selectOption(pub.find(row=>row.match.opponent==='Чисто пятая').match.id);
@@ -150,7 +151,7 @@ const server=createServer((req,res)=>{
   assert.ok(await page.locator('.dual-chart[data-metric="Точность передач"]').count()>1);
   await page.locator('.metric-group[data-group="Передачи"]').nth(1).screenshot({path:join(screenshotDir,'Match-Comparison-Lines.png')});
   await page.locator('[data-club-compare=mode]').selectOption('fives');
-  assert.ok(await page.getByText('Пятёрки в выбранных матчах не назначены.').isVisible());
+  assert.ok(await page.getByText('Пятёрки в выбранных матчах не назначены').isVisible());
   await page.locator('[data-club-compare=mode]').selectOption('team');
   assert.equal(await page.locator('#teamSummary .compare-cards .compare-card').count(),2);
   assert.ok(await page.getByRole('heading',{name:'Ключевые различия',exact:true}).isVisible());
@@ -194,7 +195,8 @@ const server=createServer((req,res)=>{
   assert.equal(await winner(assists).innerText(),'0,40');
   assert.equal(await winner(losses).innerText(),'2,91');
   assert.match(await passes.innerText(),/15,09.*16,60.*-1,51/s);
-  assert.equal(await page.locator('.metrics-table, [data-npr-field=comparisonView]').count(),0);
+  assert.equal(await page.locator('.metrics-table').count(),0);
+  assert.equal(await page.locator('[data-npr-field=comparisonView]').inputValue(),'chart');
   assert.equal(await page.getByText('Вратарская статистика',{exact:true}).count(),0);
   const passage=page.locator('.metric-group[data-group="Передачи"]');
   await passage.screenshot({path:join(screenshotDir,'Player-Comparison-Average.png')});

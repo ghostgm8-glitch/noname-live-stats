@@ -56,6 +56,7 @@ async function main() {
     await page.addStyleTag({ content: styles });
     await page.addStyleTag({ path: path.resolve(__dirname, '../npr.css') });
     await page.addStyleTag({ path: path.resolve(__dirname, '../highlights.css') });
+    await page.addScriptTag({ path: path.resolve(__dirname, '../premium-ui.js') });
     await page.addScriptTag({ path: path.resolve(__dirname, '../highlights-ui.js') });
     await page.evaluate(async ({ api, match }) => {
       window.hl = NoNameHighlights.connect(api, 'test-publishable', () => ({ seasons: [], matches: [], players: [] }));

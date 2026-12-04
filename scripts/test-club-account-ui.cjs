@@ -39,6 +39,8 @@ async function main(){
       route:{type:'match_player',match_id:matchId,season_id:'autumn_2026'}}];
     let homePreference={value:['last','myProfile','season','form'],revision:2};
     let showSeason=false;
+    let accountStatus='active';
+    let accountDebt=2000;
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
@@ -67,8 +69,8 @@ async function main(){
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :body.action==='push_config'?{public_key:'B'+'A'.repeat(86)}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
-            account:{status:'active',player_id:'one',player_name:body.session==='sealed-other'?'Другой игрок':'Игрок NoName'},
-            email:'fixture@example.invalid',debt:{player_id:'one',rubles:body.session==='sealed-other'?null:2000},
+            account:{status:accountStatus,player_id:'one',player_name:body.session==='sealed-other'?'Другой игрок':'Игрок NoName'},
+            email:'fixture@example.invalid',debt:{player_id:'one',rubles:body.session==='sealed-other'?null:accountDebt},
           }:{result:[]};
         return route.fulfill({json:response,headers});
       }
@@ -105,7 +107,15 @@ async function main(){
     await page.getByLabel('Пароль',{exact:true}).fill('fixture-password');
     await page.getByRole('button',{name:'Войти',exact:true}).click();
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
+    await page.getByText('Аккаунт активен',{exact:true}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/2\s000\s₽/);
+    assert.equal(await page.locator('.club-cabinet-tile').count(),4);
+    assert.equal(await page.locator('.club-cabinet').getByText('fixture@example.invalid',{exact:false}).count(),0);
+    await page.getByRole('button',{name:'Настройки аккаунта',exact:true}).click();
+    await page.locator('.club-settings-email').waitFor();
+    assert.match(await page.locator('.club-settings-email').innerText(),/fixture@example\.invalid/);
+    await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByRole('button',{name:'Уведомления 1'}).waitFor();
     const enablePush=page.getByRole('button',{name:'Включить уведомления',exact:true});
     await enablePush.click();
@@ -193,7 +203,25 @@ async function main(){
     await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByRole('heading',{name:'Другой игрок'}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/Не указано/);
-    await page.getByRole('button',{name:'Выйти',exact:true}).click();
+    await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+    await page.evaluate(()=>{
+      localStorage.setItem('noname.club.session.v1',JSON.stringify({
+        session:'sealed-fixture',logicalId:'primary-session',expires_at:Math.floor(Date.now()/1000)+3600,
+      }));
+    });
+    accountDebt=0;
+    await page.reload();
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
+    await page.locator('.club-debt .club-positive').waitFor();
+    assert.match(await page.locator('.club-debt .club-positive').innerText(),/0\s*₽/);
+    for (const [status,label] of [['email_pending','Ожидает подтверждения почты'],['blocked','Заблокирован']]) {
+      await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+      accountStatus=status;
+      await page.getByRole('button',{name:'Профиль',exact:true}).click();
+      await page.getByText(label,{exact:true}).waitFor();
+      assert.equal(await page.locator('.club-cabinet .club-debt, .club-cabinet-tile, .club-player-status.is-active').count(),0);
+    }
+    await page.getByRole('button',{name:'Выйти из аккаунта',exact:true}).click();
     await page.getByRole('dialog').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),null);
     assert.equal(await page.locator('[data-home-block=myProfile]').count(),0);

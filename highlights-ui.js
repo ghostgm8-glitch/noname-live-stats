@@ -151,7 +151,7 @@
       const { seasons, matches, players } = getContext();
       const filters = make('div', '', 'hl-filters');
       const cards = make('div', '', 'hl-grid');
-      const feedback = make('p', '', 'muted');
+      const feedback = make('div', '', 'muted');
       feedback.setAttribute('role','status');
       const season = select('Сезон', [['', 'Все сезоны'], ...seasons.map(row => [row.id, row.title])]);
       const match = select('Матч', [['', 'Все матчи'], ...matches.map(row => [row.id, row.opponent])]);
@@ -182,7 +182,7 @@
       async function read(after) {
         const requestId = ++generation.current;
         if (!after) { cards.replaceChildren(); cursor = undefined; listed = []; }
-        feedback.textContent = 'Загрузка видео…';
+        feedback.innerHTML = NoNamePresentation.skeleton('Загрузка видео');
         more.hidden = true;
         try {
           const result = await catalogue({
@@ -200,8 +200,13 @@
           cards.append(...result.map(item => card(item, () => listed)));
           cursor = result.at(-1);
           more.hidden = result.length !== 25;
-          feedback.textContent = cards.children.length ? '' : 'Видео по этим фильтрам пока нет.';
-        } catch (error) { if (root.isConnected && requestId === generation.current) feedback.textContent = error.message; }
+          feedback.innerHTML = cards.children.length ? '' : NoNamePresentation.empty('video','Видео пока нет','Попробуй изменить фильтры.');
+        } catch (error) {
+          if (root.isConnected && requestId === generation.current) {
+            feedback.textContent = error.message;
+            feedback.append(button('Повторить', () => { void read(after); }));
+          }
+        }
       }
       [season, match, player, kind, sort].forEach(control => control.field.addEventListener('change', () => { void read(); }));
       root.replaceChildren(filters, feedback, cards, more);

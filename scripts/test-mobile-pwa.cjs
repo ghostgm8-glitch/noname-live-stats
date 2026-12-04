@@ -34,7 +34,7 @@ async function run() {
         matches:rows.map(row=>row.match), players:data.players,
         match_players:rows.flatMap(row=>row.lineup), player_match_stats:rows.flatMap(row=>row.stats),
         match_team_stats:rows.flatMap(row=>row.teamStats?[row.teamStats]:[]),
-        match_goals:revision===0?rows.flatMap(row=>row.goals):[],
+        match_goals:revision===0?rows.flatMap(row=>row.goals):revision===1?rows.flatMap(row=>row.goals).slice(1):[],
         match_cards:rows.flatMap(row=>row.cards), match_fives:rows.flatMap(row=>row.fives),
       };
       return route.fulfill({json:tables[table]??[]});
@@ -72,18 +72,19 @@ async function run() {
     await selectAnalysis('timing');
     await capture('07-timing');
     if (!baseline) {
-      await page.getByText('Полный журнал голов · 20 из 20',{exact:true}).waitFor();
-      const periods = page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Десятиминутные отрезки'})});
-      assert.deepEqual(await periods.locator('.analytical-row b').allTextContents(),['2 / 2','0 / 1','4 / 3','4 / 1','3 / 0']);
-      for(const [name,value] of [['Первый тайм','3 / 5'],['Второй тайм','10 / 2']]){
-        assert.equal(await page.locator('.analytics-group').filter({has:page.getByRole('heading',{name,exact:true})}).locator('.analytical-row b').first().innerText(),value);
+      assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
+      assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['13','7','+6']);
+      assert.deepEqual(await page.locator('.timing-intervals li b').allTextContents(),['2','2','0','1','4','3','4','1','3','0']);
+      for(const [name,values] of [['Первый тайм',['3','5','−2']],['Второй тайм',['10','2','+8']]]){
+        const actual=await page.locator('.timing-half').filter({has:page.getByRole('heading',{name,exact:true})}).locator('dd').allTextContents();
+        assert.deepEqual(actual,values.map(v=>v.replace('−','-')));
       }
     }
     await selectAnalysis('awards');
     await capture('08-awards');
     if (baseline) return;
 
-    for(const [width,height] of [[320,740],[360,800],[390,844],[412,860],[430,900],[768,980],[844,390],[1280,800]]){
+    for(const [width,height] of [[320,740],[360,800],[390,844],[412,860],[430,900],[768,980],[844,390],[1024,768],[1280,800]]){
       await page.setViewportSize({width,height});
       await tab('players').click();
       if(await details.getAttribute('open')!==null)await summary.click();
@@ -135,9 +136,17 @@ async function run() {
     await page.goto(host+'/?season='+season+'&tab=team');
     await page.locator('#seasonStatus[data-state=ready]').waitFor();
     await selectAnalysis('timing');
-    assert.match(await page.locator('#teamSummary').innerText(),/Неполный журнал голов · 0 из 20/);
-    const intervals=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Десятиминутные отрезки'})});
-    assert.deepEqual(await intervals.locator('.analytical-row b').allTextContents(),Array(5).fill('— / —'));
+    await page.getByText('Аналитика построена на неполных данных',{exact:true}).waitFor();
+    assert.match(await page.locator('.timing-source').innerText(),/по счетам матчей/);
+    assert.equal(await page.locator('.goal-coverage').count(),0);
+    await page.locator('#timingMode').selectOption('balance');
+    assert.deepEqual(await page.locator('.timing-intervals b').allTextContents(),Array(5).fill('—'));
+    revision++;
+    await page.reload();
+    await page.locator('#seasonStatus[data-state=ready]').waitFor();
+    await selectAnalysis('timing');
+    await page.getByText('Аналитика по минутам пока недоступна',{exact:true}).waitFor();
+    assert.equal(await page.locator('.timing-kpi,.timing-lane').count(),0);
     assert.deepEqual(errors,[]);
     console.log('PASS mobile PWA: 8 viewports, local and sticky season table, saved tab, keyboard, full and missing journals, screenshots.');
   } finally { await browser.close(); }
