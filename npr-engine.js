@@ -77,6 +77,7 @@ exports.compareNPRPeriod = compareNPRPeriod;
 exports.calculateRollingForm = calculateRollingForm;
 exports.calculateStability = calculateStability;
 exports.compareNPRFormWindows = compareNPRFormWindows;
+exports.nprSeasonMinimum = nprSeasonMinimum;
 exports.calculateRanking = calculateRanking;
 exports.nprStandings = nprStandings;
 exports.nprRatingAwards = nprRatingAwards;
@@ -276,7 +277,7 @@ function buildNPRSeason(source, seasonId, access) {
     }
     for (const [matchId, rows] of byMatch)
         winners.set(matchId, incompleteMatches.has(matchId) ? [] : calculatePlayerOfMatch(rows));
-    return { matches: ordered ?? matches, chronological: ordered !== null, players, appearances, byPlayer, byMatch, winners, issues };
+    return { seasonId, matches: ordered ?? matches, chronological: ordered !== null, players, appearances, byPlayer, byMatch, winners, issues };
 }
 const inNPRScope = (position, scope) => scope === 'all' || (scope === 'field' ? position !== 'gk' : position === scope);
 exports.inNPRScope = inNPRScope;
@@ -350,8 +351,11 @@ function compareNPRFormWindows(rows, period, chronological) {
 const compareRatingAverage = (a, b) => (a.value === null || b.value === null ? Number(a.value === null) - Number(b.value === null)
     : b.sum * a.rated - a.sum * b.rated) || b.played - a.played;
 const comparePlayerNames = (a, b) => a.name.localeCompare(b.name, 'ru') || a.id.localeCompare(b.id);
+function nprSeasonMinimum(seasonId, scope) {
+    return seasonId === 'winter_cup_2026' ? 0 : npr_config_1.NPR_MINIMUM[scope];
+}
 function calculateRanking(season, scope, kind = 'season', period = { last: npr_config_1.NPR_FORM_DEFAULT }) {
-    const minimum = kind === 'stability' ? npr_config_1.NPR_STABILITY_MINIMUM : kind === 'form' ? (typeof period === 'object' && 'last' in period ? period.last : 1) : npr_config_1.NPR_MINIMUM[scope];
+    const minimum = kind === 'stability' ? npr_config_1.NPR_STABILITY_MINIMUM : kind === 'form' ? (typeof period === 'object' && 'last' in period ? period.last : 1) : nprSeasonMinimum(season.seasonId, scope);
     const rows = [...season.byPlayer].flatMap(([id, appearances]) => {
         const scoped = appearances.filter(row => (0, exports.inNPRScope)(row.position, scope));
         const selected = kind === 'form' ? selectNPRPeriod(scoped, period, season.chronological) : scoped;
@@ -514,7 +518,9 @@ function calculateMatchAnalytics(lineup, stats, storedTeamStats = null) {
         for (const field of exports.MATCH_STAT_FIELDS) {
             const value = Number(row[field] ?? 0);
             team[field] += value;
-            lines[player.position][field] += value;
+            if (Object.prototype.hasOwnProperty.call(lines, player.position)) {
+                lines[player.position][field] += value;
+            }
         }
     }
     const shotsOffTarget = Math.max(0, team.shots - team.shots_on_target - team.shots_blocked);
@@ -585,6 +591,8 @@ exports.percent = percent;
 exports.average = average;
 exports.formatNumber = formatNumber;
 exports.formatPercent = formatPercent;
+exports.teamAccuracy = teamAccuracy;
+exports.matchTeamMetrics = matchTeamMetrics;
 exports.deriveStats = deriveStats;
 exports.addTotals = addTotals;
 exports.orderedCompletedMatches = orderedCompletedMatches;
@@ -612,6 +620,34 @@ function formatNumber(value, decimals = 0) {
 }
 function formatPercent(value) {
     return `${formatNumber(value, 2)}%`;
+}
+function teamAccuracy(totals, metric) {
+    const { attempts, made, target } = metric === 'passes'
+        ? { attempts: totals.passes, made: totals.accurate_passes, target: 80 }
+        : { attempts: totals.shots, made: totals.shots_on_target, target: 50 };
+    const value = percent(made, attempts);
+    const tone = value === null ? 'neutral' : value >= target ? 'positive' : 'negative';
+    return { value, tone, target, label: value === null ? '—' : formatPercent(value) };
+}
+function matchTeamMetrics(team) {
+    const passes = teamAccuracy(team, 'passes');
+    const shots = teamAccuracy(team, 'shots');
+    const totals = deriveStats(team);
+    return [
+        { label: 'Передачи', value: team.passes },
+        { label: 'Точность передач', value: passes.label, tone: passes.tone },
+        { label: 'Удары', value: team.shots },
+        { label: 'Удары в створ', value: team.shots_on_target },
+        { label: 'Точность ударов', value: shots.label, tone: shots.tone },
+        { label: 'Удары мимо', value: Math.max(0, totals.shotsWide) },
+        { label: 'Голы', value: team.goals },
+        { label: 'Голевые передачи', value: team.assists },
+        { label: 'Нереализованные моменты', value: team.missed_chances },
+        { label: 'Оборонительные действия', value: totals.defensiveActions, description: 'Отборы, перехваты и блоки ударов' },
+        { label: 'Сейвы', value: team.saves },
+        { label: 'Перехваты', value: team.interceptions },
+        { label: 'Отборы', value: team.tackles },
+    ];
 }
 function deriveStats(stats) {
     return {
@@ -1035,6 +1071,7 @@ exports.comparePlayerStats = comparePlayerStats;
 exports.unitTotals = unitTotals;
 exports.unitComparisonRows = unitComparisonRows;
 exports.personalRecords = personalRecords;
+exports.personalStreaks = personalStreaks;
 exports.clubAchievements = clubAchievements;
 exports.clubPassingAward = clubPassingAward;
 exports.seasonComparisonRows = seasonComparisonRows;
@@ -1206,18 +1243,26 @@ function longestStreak(records, byMatch, chronological) {
     }
     return max;
 }
+function playerStreaks(summary, completed, chronological) {
+    if (summary.count !== summary.reported)
+        return { goalStreak: null, contributionStreak: null };
+    return {
+        goalStreak: longestStreak(completed, new Map(summary.appearances.map(row => [row.match.id, row.stat?.goals ?? 0])), chronological),
+        contributionStreak: longestStreak(completed, new Map(summary.appearances.map(row => [row.match.id, (row.stat?.goals ?? 0) + (row.stat?.assists ?? 0)])), chronological),
+    };
+}
+function personalStreaks(source, summary) {
+    const { completed, chronological } = (0, club_analytics_1.orderedCompletedMatches)(source.matches, record => record.match);
+    return playerStreaks(summary, completed, chronological);
+}
 function clubAchievements(source) {
     const { players, chronological } = buildPlayerHistories(source);
     const { completed } = (0, club_analytics_1.orderedCompletedMatches)(source.matches, record => record.match);
     const rows = players.map(player => {
         const summary = summarizePlayer(player);
         const gk = summarizePlayer(player, 'gk');
-        const allKnown = summary.count === summary.reported;
-        return {
-            player, summary, gk, allKnown,
-            goalStreak: allKnown ? longestStreak(completed, new Map(summary.appearances.map(row => [row.match.id, row.stat?.goals ?? 0])), chronological) : null,
-            contributionStreak: allKnown ? longestStreak(completed, new Map(summary.appearances.map(row => [row.match.id, (row.stat?.goals ?? 0) + (row.stat?.assists ?? 0)])), chronological) : null,
-        };
+        return { player, summary, gk, allKnown: summary.count === summary.reported,
+            ...playerStreaks(summary, completed, chronological) };
     });
     const award = (label, value) => {
         const scores = rows.map(row => ({ player: row.player, value: value(row) }));

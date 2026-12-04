@@ -369,6 +369,15 @@ const server=createServer((req,res)=>{
     assert.ok(await page.locator('.player-card-head').evaluateAll(nodes=>nodes.every(node=>{const a=node.querySelector('.player-card-identity').getBoundingClientRect(),b=node.querySelector('.player-card-quick').getBoundingClientRect();return !a.height||!b.height||a.bottom<=b.top;})), 'player card identity above metrics '+width);
    }
    console.log('PASS: Ivanov winter profile portrait loaded; cross-season portrait and card layout');
+   await page.locator('[data-tab=players]').click();
+   await page.locator('[data-npr-field=player]').selectOption('');
+   await page.locator('[data-npr-field=scope]').selectOption('all');
+   await page.locator('[data-npr-field=rank]').selectOption('season');
+   const winterRanking=page.locator('.npr-panel').filter({has:page.getByRole('heading',{name:'Основной рейтинг',exact:true})});
+   assert.ok(await winterRanking.locator('tbody tr').count()>0,'Winter rating includes players after one rated match');
+   await page.locator('[data-npr-field=scope]').selectOption('gk');
+   assert.equal(await winterRanking.locator('tbody tr').count(),1,'Winter goalkeeper ranks after one rated match');
+   assert.equal(await page.getByText('До допуска:',{exact:false}).count(),0);
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');

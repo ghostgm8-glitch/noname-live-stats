@@ -163,7 +163,7 @@
       const stability = state.rank === 'stability';
       const main = list.main.map(row => ({...row, place: row.rank}));
       const provisional = list.provisional.map(row => ({ ...row,
-        threshold:n.NPR_MINIMUM[state.scope], detail:row.missing?'До допуска: '+n.gamesLabel(row.missing):'Без оценки',
+        threshold:n.nprSeasonMinimum(season.seasonId,state.scope), detail:row.missing?'До допуска: '+n.gamesLabel(row.missing):'Без оценки',
       }));
       return panel(stability ? 'Рейтинг стабильности' : 'Основной рейтинг',
         (stability ? note('Меньше значение — меньше разброс оценок.') : '') +
@@ -179,6 +179,7 @@
 
     function history() {
       const points = n.ratingChartHistory(season, state.player, state.scope, state.length);
+      const minimum = n.nprSeasonMinimum(season.seasonId, state.scope);
       const point = points.find(row => row.match.id === state.point);
       const chartSelector = '<div class="npr-controls">' +
         select('chart', 'Показатель', [['match', 'За матч'], ['mean', 'Среднее'], ['rank', 'Место в рейтинге']], state.chart) +
@@ -236,12 +237,12 @@
           escape(row.match.opponent + ' · ' + (state.chart === 'rank' ? row.rank ?? 'без официального места' : number(values[i]))) + '"></button>').join('') + '</div></div></div>';
       const details = point ? panel('NoName — ' + point.match.opponent,
         note(dateText(point.match) + (point.match.source_match_no == null ? '' : ' · Матч №' + point.match.source_match_no)) + (point.breakdown?'':metric('Позиция',n.NPR_LABELS[point.position])) + ratingCard(point) + ratingMetric('Среднее после матча', point.mean) +
-        metric('Место после матча', point.rank ?? (point.breakdown ? 'До допуска' : 'Без места')) + metric('К предыдущему выступлению', signed(point.delta), '', emphasis(point.delta)) +
+        metric('Место после матча', point.rank ?? (minimum > 0 && point.breakdown ? 'До допуска' : 'Без места')) + metric('К предыдущему выступлению', signed(point.delta), '', emphasis(point.delta)) +
         button('npr-match', point.match.id, 'Открыть матч')) : '';
       const help = state.chart === 'mean' ? note('Среднее за сыгранные матчи с начала сезона.')
-        : state.chart === 'rank' ? note('Место появляется после допуска в основной рейтинг.') : '';
+        : state.chart === 'rank' && minimum > 0 ? note('Место появляется после допуска в основной рейтинг.') : '';
       const standing = state.chart === 'mean' && n.nprStandings(season, state.scope).get(state.player);
-      const admission = standing?.missing > 0 ? note('Сезонный рейтинг предварительный · сыграно ' + standing.played + ' из ' + n.NPR_MINIMUM[state.scope] + ' матчей для допуска.') : '';
+      const admission = standing?.missing > 0 ? note('Сезонный рейтинг предварительный · сыграно ' + standing.played + ' из ' + minimum + ' матчей для допуска.') : '';
       return panel('Динамика рейтинга', chartSelector + help + admission +
         (state.chart === 'rank' && values.every(value => value == null) ? note('За выбранный период мест в рейтинге нет.') : '') + chart + n.historySummary(state.chart,values,state.chart==='rank'&&state.length==='season'?n.nprStandings(season,state.scope).get(state.player)?.rank??null:undefined).map(([label,value])=>state.chart==='rank'?metric(label,value??'—'):ratingMetric(label,value)).join('') + details);
     }
