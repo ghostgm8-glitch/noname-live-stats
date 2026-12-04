@@ -28,6 +28,16 @@ const server = createServer((request, response) => {
   }
 });
 
+function offerInstallation() {
+  const event = new Event('beforeinstallprompt', { cancelable: true });
+  event.prompt = async () => {
+    window.installPromptCalls = (window.installPromptCalls ?? 0) + 1;
+    window.installPromptHadUserActivation = navigator.userActivation.isActive;
+  };
+  event.userChoice = Promise.resolve({ outcome: 'accepted' });
+  return !window.dispatchEvent(event);
+}
+
 async function checkUpdate() {
   cpSync(project, nextRoot, { recursive: true, filter: source => path.basename(source) !== '.git' && path.basename(source) !== 'node_modules' });
   const engine = path.join(nextRoot, 'npr-engine.js');
@@ -47,6 +57,30 @@ async function checkUpdate() {
       },true);
     });
     await context.route('https://*.supabase.co/**', route => route.fulfill({ json: [] }));
+
+    const earlyPage = await context.newPage();
+    let resumeScript;
+    const parserBlocked = new Promise(resolve => { resumeScript = resolve; });
+    await earlyPage.route('**/npr-ui.js?*', async route => {
+      await parserBlocked;
+      await route.continue();
+    });
+    try {
+      await earlyPage.goto(host, { waitUntil: 'commit' });
+      await earlyPage.waitForFunction(() => document.querySelector('script[src*="npr-ui.js"]'));
+      assert.equal(await earlyPage.evaluate(() => document.readyState), 'loading');
+      assert.equal(await earlyPage.evaluate(offerInstallation), true, 'Keep a browser prompt delivered before DOMContentLoaded');
+    } finally {
+      resumeScript();
+    }
+    const earlyInstall = earlyPage.locator('header [data-pwa-install]');
+    await earlyInstall.click();
+    await earlyInstall.waitFor({ state: 'hidden' });
+    assert.equal(await earlyPage.evaluate(() => window.installPromptCalls), 1);
+    assert.equal(await earlyPage.evaluate(() => window.installPromptHadUserActivation), true);
+    assert.equal(await earlyPage.getByRole('dialog').count(), 0);
+    await earlyPage.close();
+
     const page = await context.newPage();
     const errors = [];
     if (process.env.NONAME_TEST_DEBUG) {
@@ -64,21 +98,23 @@ async function checkUpdate() {
     const topInstall = page.locator('header [data-pwa-install]');
     await topInstall.waitFor({state:'visible'});
     await topInstall.click();
-    const help = page.getByRole('dialog',{name:'Установить приложение'});
+    const help = page.getByRole('dialog',{name:'Добавить NoName на главный экран'});
     assert.match(await help.innerText(),/Samsung Internet.*Главный экран/);
     await help.getByRole('button',{name:'Закрыть'}).click();
 
     await page.locator('[data-tab=more]').click();
     await page.locator('#pwaInstallBtn').waitFor({state:'visible'});
-    await page.evaluate(()=>{
-      const event = new Event('beforeinstallprompt',{cancelable:true});
-      event.prompt = async()=>{window.installPromptCalls=(window.installPromptCalls??0)+1;};
-      event.userChoice = Promise.resolve({outcome:'accepted'});
-      window.dispatchEvent(event);
-    });
     await page.locator('#pwaInstallBtn').click();
+    await help.waitFor({state:'visible'});
+    const nativeInstall = help.getByRole('button',{name:'Установить приложение'});
+    assert.equal(await nativeInstall.isVisible(),false);
+    assert.equal(await page.evaluate(offerInstallation),true);
+    assert.equal(await page.evaluate(()=>window.installPromptCalls),undefined,'Wait for a new click inside the dialog');
+    await nativeInstall.click();
     await topInstall.waitFor({state:'hidden'});
     assert.equal(await page.evaluate(()=>window.installPromptCalls),1);
+    assert.equal(await page.evaluate(()=>window.installPromptHadUserActivation),true);
+    await help.waitFor({state:'hidden'});
     assert.equal(await page.locator('#pwaInstallBtn').isVisible(),false);
     await page.evaluate(async () => {
       await caches.open('unrelated-app');
@@ -121,7 +157,7 @@ async function checkUpdate() {
     assert.ok(await page.evaluate(() => !!window.NoNameNPR), 'Offline shell keeps a working local engine');
     assert.equal(await page.evaluate(async () => !!await caches.match('/api/test')), false);
     assert.deepEqual(errors, []);
-    console.log('PASS: installation on the home page and in the menu, Samsung help, install prompt, update activation, and offline shell.');
+    console.log('PASS: early install prompt, Samsung help with late install prompt, update activation, and offline shell.');
   } finally {
     await browser.close();
   }
