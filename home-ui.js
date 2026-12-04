@@ -148,7 +148,12 @@
           const block = panel(id);
           const row = season?.chronological ? appearances.at(-1) : null;
           if (!row) block.append(note(appearances.length ? 'Порядок матчей не подтверждён.' : 'В этом сезоне участий пока нет.'));
-          else block.append(matchButton(row.match,false), metric('Рейтинг за матч',n.formatNPR(row.breakdown?.rating),n.getNPRColor(row.breakdown?.rating)));
+          else {
+            const stat = player?.appearances.find(entry => entry.match.id===row.match.id)?.stat;
+            block.append(matchButton(row.match,false), note(n.NPR_LABELS[row.position]),
+              metric('Рейтинг за матч',n.formatNPR(row.breakdown?.rating),n.getNPRColor(row.breakdown?.rating)),
+              metric('Голы · передачи',stat ? stat.goals+' · '+stat.assists : '—'));
+          }
         } else if (playerId && id === 'myRating') {
           const block = panel(id);
           if (!season?.chronological && appearances.length) block.append(note('Для динамики нужен подтверждённый порядок игр.'));
@@ -156,7 +161,10 @@
             block.append(metric(row.match.opponent,n.formatNPR(row.breakdown?.rating),n.getNPRColor(row.breakdown?.rating)));
           }
           const form = n.calculateRollingForm(appearances,{last:5},season?.chronological ?? false);
+          const history = season ? n.calculateRatingHistory(season,playerId,'all') : [];
+          const delta = history.length>1 ? history.at(-1).mean-history.at(-2).mean : null;
           block.append(metric('Текущая форма',n.formatNPR(form?.mean)),
+            metric('Изменение среднего',delta==null ? '—' : (delta>0 ? '+' : '')+n.formatNumber(delta,2)),
             button('Открыть профиль', () => openPlayer(playerId)));
         }
       }
