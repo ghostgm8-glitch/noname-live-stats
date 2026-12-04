@@ -61,9 +61,13 @@ const server=createServer((req,res)=>{
   await context.route('https://**.bizmrg.com/**',route=>{
    const path=photos[route.request().url()];
    if(path)return route.fulfill({path,contentType:/\.png(?:$|\?)/i.test(route.request().url())?'image/png':'image/jpeg'});
-   if(route.request().url()==='https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg')return route.continue();
-   if(winterData && data.matches.some(row=>Object.values(row.match.source_payload?.sfl_media?.portraits??{}).includes(route.request().url())))return route.continue();
-   if(winterData && [...data.matches,...winterData.matches].some(row=>[row.match.source_payload?.sfl_media?.crest,row.match.source_payload?.sfl?.crest].includes(route.request().url())))return route.continue();
+   const url=route.request().url();
+   // Keep source URL and image layout assertions independent of the league CDN.
+   if(url==='https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg' ||
+      winterData && [...data.matches,...winterData.matches].some(row=>[
+       ...Object.values(row.match.source_payload?.sfl_media?.portraits??{}),
+       row.match.source_payload?.sfl_media?.crest,row.match.source_payload?.sfl?.crest,
+      ].includes(url))) return route.fulfill({path:join(repo,'icons/noname-mark.png'),contentType:'image/png'});
    return route.abort();
   });
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
