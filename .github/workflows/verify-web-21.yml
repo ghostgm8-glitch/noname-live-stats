@@ -30,6 +30,9 @@ jobs:
       - run: node scripts/test-club-ui.cjs /tmp/public-season.json /tmp/winter.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
+      - run: node scripts/test-mobile-pwa.cjs /tmp/winter.json
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
       - run: node scripts/test-highlights-ui.cjs
         env:
           PLAYWRIGHT_MODULE: /tmp/noname-browser/node_modules/playwright

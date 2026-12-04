@@ -325,17 +325,17 @@ const server=createServer((req,res)=>{
   winterGate=new Promise(resolve=>{resumeWinter=resolve});
   const started=new Promise(resolve=>{winterRequest=resolve});
   await page.locator('#seasonSelect').selectOption(publicSeason.id);
-  await page.getByText(/11 матчей загружено/).waitFor();
+  await page.locator('#seasonStatus').getByText('11 матчей',{exact:true}).waitFor();
   await page.locator('#seasonSelect').selectOption(emptySeason.id);
   await started;
   assert.equal(await page.locator('#matchList .match').count(),0);
   await page.locator('#seasonSelect').selectOption(publicSeason.id);
-  await page.getByText(/11 матчей загружено/).waitFor();
+  await page.locator('#seasonStatus').getByText('11 матчей',{exact:true}).waitFor();
   failWinter=true;
   const lateFailure=page.waitForResponse(response=>response.status()===503);
   resumeWinter();
   await lateFailure;
-  await page.getByText(/11 матчей загружено/).waitFor();
+  await page.locator('#seasonStatus').getByText('11 матчей',{exact:true}).waitFor();
   assert.equal(await retry.count(),0);
   if(winterData){
    let winterSampleCount=1;

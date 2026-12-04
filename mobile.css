@@ -1,0 +1,99 @@
+html { color-scheme: dark; background: #0c0c0e; }
+body { background: #0c0c0e; }
+.app { grid-template-columns: minmax(0, 1fr); padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); padding-top: max(12px, env(safe-area-inset-top)); }
+.app > *, .app .grid > *, #playersTab > *, #teamSummary > * { min-width: 0; max-width: 100%; }
+#seasonPlayerStats { contain: inline-size; }
+#playerTotals { overflow: auto; overscroll-behavior-inline: contain; }
+#playerTotals tbody th:first-child { z-index: 2; background: #19191d; }
+#playerTotals thead th:first-child { z-index: 4; background: #30171d; }
+.table-swipe-hint { color: #a5a5b0; font-size: .82rem; margin: 4px 0 8px; }
+.analytical-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.analytical-row > b { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.analytical-row > span { min-width: 0; overflow-wrap: anywhere; }
+.site-icon { width: 21px; height: 21px; flex: none; vertical-align: middle; }
+.site-actions .site-icon, .club-main-nav .site-icon { display: none; }
+.site-tools { display: flex; flex: 1 1 100%; align-items: center; gap: 8px; }
+.site-tools:has(#pwaUpdateBtn.hidden):has(#pwaUpdateNotice:empty) { display: none; }
+.season-picker .row { flex-wrap: nowrap; }
+.season-picker select { min-width: 0; max-width: 80%; }
+.season-status { margin-top: 6px; }
+.season-status[data-state="ready"] { padding: 0; border: 0; background: transparent; color: #a5a5b0; font-size: .82rem; }
+.match > .pill { width: auto; min-width: 0; height: auto; min-height: 23px; padding: 3px 6px; border-radius: 6px; text-align: center; white-space: normal; }
+.match .sfl-identity { min-width: 0; }
+.match .match-team { font-size: .94rem; min-width: 0; overflow-wrap: anywhere; }
+.match .match-score { white-space: nowrap; font-size: 1.14rem; font-variant-numeric: tabular-nums; text-align: right; }
+.match .match-score small { display: block; font-size: .66rem; color: #a5a5b0; }
+.award-winners { display: grid; gap: 3px; margin: 6px 0 0; padding-inline-start: 20px; }
+.award-winners li { overflow-wrap: anywhere; }
+.club-main-nav button[aria-current="page"] { color: #ff414d; background: #30171d; border-color: #ff414d; }
+
+@media (max-width: 767px), (max-width: 1000px) and (pointer: coarse) {
+  .app {
+    --nav-height: 60px;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px) max(8px, env(safe-area-inset-left));
+    gap: 8px;
+  }
+  .app > .panel, #homeTab > .home-block, #playersTab > .panel, .app .npr-panel {
+    padding: 10px;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .site-header { padding: 7px 8px; gap: 5px; flex-wrap: nowrap; border-radius: 10px; }
+  .site-header:has(.site-tools:not([hidden]) #pwaUpdateBtn:not(.hidden)) { flex-wrap: wrap; }
+  .site-header .web-identity { flex: 1 1 125px; min-width: 0; gap: 6px; }
+  .site-header .web-identity img { width: 26px; height: 26px; flex: none; }
+  .site-header h1 { font-size: clamp(.85rem, 3.8vw, 1.12rem); line-height: 1.16; text-wrap: balance; }
+  .site-header .sub { font-size: .68rem; }
+  .site-actions { gap: 3px; flex-wrap: nowrap; }
+  .site-actions button { min-width: 36px; min-height: 44px; padding: 4px; position: relative; }
+  .site-actions .site-icon { display: inline-block; }
+  .site-actions .site-label { display: none; }
+  #clubUnread:not(:empty) { position: absolute; top: 2px; right: 2px; padding: 0 3px; border-radius: 8px; background: #c91e33; color: #fff; font-size: .63rem; font-variant-numeric: tabular-nums; }
+  #clubUnread:empty { display: none; }
+  .club-main-nav {
+    position: fixed; inset: auto 0 0; z-index: 8;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+    height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid #303037; background: #19191d;
+  }
+  .club-main-nav button {
+    display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0;
+    color: #a5a5b0; background: transparent; padding: 3px 1px;
+    border: 0; border-top: 2px solid transparent; border-radius: 0;
+    font-size: clamp(.65rem, 2.8vw, .77rem); line-height: 1.1;
+  }
+  .club-main-nav .site-icon { display: block; }
+  .app:has(:is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],input[type=tel],textarea,[contenteditable=true]):focus) .club-main-nav,
+  body:has(dialog[open]) .club-main-nav { visibility: hidden; }
+  .season-picker select { min-height: 40px; }
+  .season-status:not([data-state="ready"]) { padding: 6px 8px; }
+  #homeTab:not(.hidden) { gap: 8px; }
+  .home-block h2, #matchesTab h2 { font-size: 1rem; margin-bottom: 7px; }
+  .app .home-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 6px; }
+  .home-kpis .kpi { padding: 7px; min-height: 60px; overflow-wrap: anywhere; }
+  .home-kpis .kpi b { font-size: 1.14rem; }
+  .home-kpis .kpi span { font-size: .73rem; }
+  .match { grid-template-columns: 61px minmax(0, 1fr) auto; gap: 6px; padding: 7px; }
+  .match .sfl-crest { width: 26px; height: 26px; }
+  .match .result { display: none; }
+  #matchDetails > .polish-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; }
+  #matchDetails > .polish-tabs button { flex: 1 0 auto; min-height: 44px; padding-inline: 8px; }
+  #nprTab .npr-rank-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #nprTab .npr-rank-filters > label:first-child { grid-column: 1 / -1; }
+  #nprTab .npr-controls > label { min-width: 0; overflow-wrap: anywhere; }
+  #nprTab .npr-controls select { max-width: 100%; min-height: 44px; }
+  #nprTab .npr-rating-table .rank-place { width: 27px; }
+  #nprTab .npr-rating-table .rank-matches { width: 51px; }
+  #nprTab .npr-rating-table .rank-value { width: 63px; }
+  #nprTab .npr-rating-table td { white-space: nowrap; overflow-wrap: normal; }
+  #nprTab .npr-rank-identity { gap: 4px; }
+  #nprTab .npr-rank-identity .sfl-portrait { width: 24px; height: 24px; }
+  #nprTab .npr-rank-identity button { padding: 3px 1px; line-height: 1.18; }
+  #teamTab.panel { background: transparent; border: 0; padding: 0; }
+  #teamTab .analytics-switch { margin: 5px 0 8px; padding: 7px 9px; gap: 8px; }
+  #teamTab .analytics-switch select { min-height: 40px; }
+  #teamSummary .panel { padding: 9px; border-radius: 10px; box-shadow: none; }
+  #teamSummary details .analytics-group { margin: 6px 0; border: 0; background: transparent; padding: 4px 0; }
+}

@@ -114,6 +114,7 @@
     }
     function renderBadge(count){
       badge.textContent=count>0?String(count):'';
+      bell.setAttribute('aria-label',count>0?'Уведомления '+count:'Уведомления');
       bell.classList.toggle('hidden',!own);
     }
     function reset(){

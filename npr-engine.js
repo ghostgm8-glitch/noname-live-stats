@@ -606,6 +606,7 @@ exports.compareMatchToPrior = compareMatchToPrior;
 exports.deviationIndicator = deviationIndicator;
 exports.keeperLineMetrics = keeperLineMetrics;
 exports.goalCoverage = goalCoverage;
+exports.timedGoalCounts = timedGoalCounts;
 const comparison_rules_1 = require("./comparison-rules");
 const analytics_1 = require("./analytics");
 exports.POSITIONS = ['gk', 'def', 'mid', 'att'];
@@ -679,8 +680,10 @@ function orderedCompletedMatches(records, getMatch) {
         (Number.isInteger(number(record)) && Number.isInteger(number(ordered[index - 1])) && number(record) !== number(ordered[index - 1]))));
     return { completed: ordered, chronological: (allDated || (allNumbered && distinctNumbers)) && unique };
 }
-// These 11 archive matches have a confirmed format. The schema has no duration field.
+// The winter cup and these 11 archive matches have a confirmed 2 × 25 format.
 function knownDuration(match) {
+    if (match.season_id === 'winter_cup_2026')
+        return 50;
     const number = match.source_match_no;
     return match.season_id === 'autumn_2026' && number != null && number >= 1 && number <= 11 ? 50 : null;
 }
@@ -719,9 +722,14 @@ function teamResults(matches) {
 const INTERVALS = ['1–10', '11–20', '21–30', '31–40', '41–50'];
 const emptyGoalCount = () => ({ home: 0, away: 0 });
 function validatedGoals(record, duration) {
-    const home = record.goals.filter(goal => goal.team === 'noname');
-    const away = record.goals.filter(goal => goal.team === 'opponent');
-    const minuteValid = (goal) => Number.isInteger(goal.minute) && goal.minute >= 0 && (duration == null || goal.minute <= duration);
+    const counts = new Map();
+    for (const goal of record.goals)
+        counts.set(goal.id, (counts.get(goal.id) ?? 0) + 1);
+    const linked = record.goals.filter(goal => goal.match_id === record.match.id && counts.get(goal.id) === 1);
+    const home = linked.filter(goal => goal.team === 'noname');
+    const away = linked.filter(goal => goal.team === 'opponent');
+    const firstMinute = record.match.season_id === 'winter_cup_2026' ? 1 : 0;
+    const minuteValid = (goal) => Number.isInteger(goal.minute) && goal.minute >= firstMinute && (duration == null || goal.minute <= duration);
     // A surplus makes the corresponding side's log inconsistent with the score.
     const knownHome = home.length <= record.match.home_score ? home.filter(minuteValid) : [];
     const knownAway = away.length <= record.match.away_score ? away.filter(minuteValid) : [];
@@ -911,6 +919,11 @@ function goalCoverage(analysis) {
         known: timing.recorded.home + timing.recorded.away, total: timing.total.home + timing.total.away,
         complete: analysis.count > 0 && timing.completeMatches === analysis.count,
     };
+}
+function timedGoalCounts(row, complete) {
+    const home = complete || row.home > 0 ? row.home : null;
+    const away = complete || row.away > 0 ? row.away : null;
+    return { home, away, balance: complete ? row.home - row.away : null };
 }
 
 return exports; })());

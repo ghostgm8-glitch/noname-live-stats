@@ -153,7 +153,8 @@
           (seasonRatings ? '<td>' + row.played + (row.threshold ? '/'+row.threshold : '') + '</td>' : '') +
           '<td><strong' + color + '>' + number(row.value) + '</strong></td></tr>';
       }).join('');
-      return '<table class="npr-rating-table"><thead><tr><th scope="col">№</th><th scope="col">Игрок</th>' +
+      return '<table class="npr-rating-table"><colgroup><col class="rank-place"><col>' +
+        (seasonRatings ? '<col class="rank-matches">' : '') + '<col class="rank-value"></colgroup><thead><tr><th scope="col">№</th><th scope="col">Игрок</th>' +
         (seasonRatings ? '<th scope="col">Матчи</th>' : '') + '<th scope="col">' +
         (stability ? 'Отклонение' : 'Рейтинг') + '</th></tr></thead><tbody>' + body + '</tbody></table>';
     }
@@ -358,7 +359,7 @@
         '<label>С<input type="date" value="' + escape(state.from) + '" data-npr-field="from"></label>' +
         '<label>По<input type="date" value="' + escape(state.to) + '" data-npr-field="to"></label>' : note('У матчей сезона отсутствуют даты.');
       const scopedPositions=state.player ? positions.filter(([id]) => id==='all'||season.byPlayer.get(state.player)?.some(row=>row.position===id)) : positions;
-      const controls = '<div class="npr-controls">' + select('player', 'Профиль', [['', 'Таблица'], ...names], state.player) +
+      const controls = '<div class="npr-controls npr-rank-filters">' + select('player', 'Профиль', [['', 'Таблица'], ...names], state.player) +
         select('scope', 'Позиция', scopedPositions, state.scope) +
         (!state.player ? select('rank', 'Рейтинг', [['season', 'Сезон'], ['form', 'Форма'], ['stability', 'Стабильность']], state.rank) : '') +
         (state.player || state.rank === 'form' ? select('period', 'Период', choices, state.period) + dateInputs : '') + '</div>';
