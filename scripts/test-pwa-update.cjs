@@ -37,7 +37,15 @@ async function checkUpdate() {
   const host = 'http://localhost:' + server.address().port;
   const browser = await chromium.launch(process.env.NONAME_CHROMIUM ? { executablePath: process.env.NONAME_CHROMIUM, args: ['--no-sandbox'] } : {});
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({
+      viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+      userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/136.0 Mobile Safari/537.36',
+    });
+    await context.addInitScript(()=>{
+      window.addEventListener('beforeinstallprompt',event=>{
+        if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}
+      },true);
+    });
     await context.route('https://*.supabase.co/**', route => route.fulfill({ json: [] }));
     const page = await context.newPage();
     const errors = [];
@@ -53,6 +61,25 @@ async function checkUpdate() {
     const cacheNames = () => page.evaluate(() => caches.keys());
     await page.goto(host + '/?match=link');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const topInstall = page.locator('header [data-pwa-install]');
+    await topInstall.waitFor({state:'visible'});
+    await topInstall.click();
+    const help = page.getByRole('dialog',{name:'Установить приложение'});
+    assert.match(await help.innerText(),/Samsung Internet.*Главный экран/);
+    await help.getByRole('button',{name:'Закрыть'}).click();
+
+    await page.locator('[data-tab=more]').click();
+    await page.locator('#pwaInstallBtn').waitFor({state:'visible'});
+    await page.evaluate(()=>{
+      const event = new Event('beforeinstallprompt',{cancelable:true});
+      event.prompt = async()=>{window.installPromptCalls=(window.installPromptCalls??0)+1;};
+      event.userChoice = Promise.resolve({outcome:'accepted'});
+      window.dispatchEvent(event);
+    });
+    await page.locator('#pwaInstallBtn').click();
+    await topInstall.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>window.installPromptCalls),1);
+    assert.equal(await page.locator('#pwaInstallBtn').isVisible(),false);
     await page.evaluate(async () => {
       await caches.open('unrelated-app');
       await fetch('/api/test');
@@ -94,7 +121,7 @@ async function checkUpdate() {
     assert.ok(await page.evaluate(() => !!window.NoNameNPR), 'Offline shell keeps a working local engine');
     assert.equal(await page.evaluate(async () => !!await caches.match('/api/test')), false);
     assert.deepEqual(errors, []);
-    console.log('PASS: inconsistent deployment rejection, update prompt and activation, cache isolation, and offline shell.');
+    console.log('PASS: installation on the home page and in the menu, Samsung help, install prompt, update activation, and offline shell.');
   } finally {
     await browser.close();
   }
