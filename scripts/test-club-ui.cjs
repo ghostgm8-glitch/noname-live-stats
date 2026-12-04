@@ -152,9 +152,9 @@ const server=createServer((req,res)=>{
   await page.locator('[data-club-compare=mode]').selectOption('fives');
   assert.ok(await page.getByText('Пятёрки в выбранных матчах не назначены.').isVisible());
   await page.locator('[data-club-compare=mode]').selectOption('team');
-  assert.equal(await page.locator('.compare-pinned .compare-card').count(),2);
+  assert.equal(await page.locator('#teamSummary .compare-cards .compare-card').count(),2);
   assert.ok(await page.getByRole('heading',{name:'Ключевые различия',exact:true}).isVisible());
-  await screenshot('.compare-pinned','Match-Comparison');
+  await screenshot('#teamSummary .compare-cards','Match-Comparison');
   await page.locator('#analysisSection').selectOption('team');
   await page.locator('[data-tab=players]').click();
   await page.locator('[data-npr-field=player]').selectOption(profile.id);
@@ -166,6 +166,7 @@ const server=createServer((req,res)=>{
   await page.locator('[data-tab=players]').click();
   assert.equal(await profileTabs().getByRole('button',{name:'Матчи',exact:true}).getAttribute('aria-pressed'),'true');
   await profileTabs().getByRole('button',{name:'Статистика',exact:true}).click();
+  await page.locator('[data-npr-field=profileStats]').selectOption('ratings');
   await page.getByRole('heading',{name:'Позиционные оценки'}).waitFor();
   await profileTabs().getByRole('button',{name:'Достижения',exact:true}).click();
   await page.getByRole('heading',{name:'Достижения'}).waitFor();

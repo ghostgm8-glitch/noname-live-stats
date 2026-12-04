@@ -1328,6 +1328,87 @@ function matchComparisonRows(a, b) {
 }
 
 return exports; })());
+modules.set("./club-characteristics", (function () { const exports = {};
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.percentile = percentile;
+exports.proposedCharacteristics = proposedCharacteristics;
+const club_analytics_1 = require("./club-analytics");
+const club_players_1 = require("./club-players");
+function per(label, weight, field, lower = false) {
+    return { label, weight, lower, read: stats => (0, club_analytics_1.average)(stats.totals[field], stats.count) };
+}
+const passing = (weight) => ({ label: 'Точность передач', weight, read: s => s.calculated.passAccuracy });
+const goals = (weight) => per('Голы за матч', weight, 'goals');
+const assists = (weight) => per('ГП за матч', weight, 'assists');
+const tackles = (weight) => per('Отборы за матч', weight, 'tackles');
+const interceptions = (weight) => per('Перехваты за матч', weight, 'interceptions');
+const beaten = (weight) => per('Сколько раз игрока обыграли за матч', weight, 'beaten', true);
+const errors = (weight) => per('Голевые ошибки за матч', weight, 'errors', true);
+const accurate = (weight) => per('Точные передачи за матч', weight, 'accurate_passes');
+const outfield = [
+    { label: 'Передачи', parts: [passing(50), accurate(25), assists(25)] },
+    { label: 'Атака', parts: [goals(35), assists(20),
+            { label: 'Точность ударов', weight: 20, read: s => s.calculated.shotAccuracy },
+            { label: 'Реализация ударов', weight: 15, read: s => s.calculated.conversion },
+            per('Нереализованные моменты за матч', 10, 'missed_chances', true)] },
+    { label: 'Дриблинг', parts: [per('Успешные обводки за матч', 75, 'successful_dribbles'), per('Фолы на игроке за матч', 25, 'fouls_won')] },
+    { label: 'Дисциплина', parts: [per('Фолы за матч', 50, 'fouls_committed', true),
+            { label: 'ЖК за матч', weight: 30, lower: true, read: s => s.yellows == null ? null : (0, club_analytics_1.average)(s.yellows, s.count) },
+            { label: 'КК за матч', weight: 20, lower: true, read: s => s.reds == null ? null : (0, club_analytics_1.average)(s.reds, s.count) }] },
+    { label: 'Отборы', parts: [tackles(80), beaten(20)] },
+    { label: 'Перехваты', parts: [interceptions(100)] },
+    { label: 'Оборона', parts: [tackles(30), interceptions(30), per('Блок удара за матч', 15, 'blocked_actions'), beaten(15), errors(10)] },
+    { label: 'Надёжность', parts: [per('Потери за матч', 50, 'losses', true), errors(30), passing(20)] },
+];
+const keepers = [
+    { label: 'Сейвы', parts: [per('Сейвы за матч', 100, 'saves')] },
+    { label: 'Передачи', parts: [passing(100)] },
+    { label: 'Надёжность', parts: [errors(100)] },
+    { label: 'Распределение мяча', parts: [accurate(100)] },
+];
+function percentile(value, others, lower = false) {
+    if (!others.length)
+        return null;
+    const below = others.filter(other => other < value).length;
+    const equal = others.filter(other => other === value).length;
+    const score = 100 * (below + 0.5 * equal) / others.length;
+    return lower ? 100 - score : score;
+}
+/** Review only. These proposed weights are independent from the approved ratings. */
+function proposedCharacteristics(players, targetIds, category, matchIds, fieldMinimum = 5) {
+    const summaries = players.map(player => ({ id: player.id, summary: (0, club_players_1.summarizePlayer)(player, category, matchIds) }))
+        .filter(row => row.summary.count > 0 && row.summary.count === row.summary.reported);
+    const targets = summaries.filter(row => targetIds.includes(row.id));
+    const threshold = category === 'field' ? fieldMinimum : 2;
+    const preliminary = targets.some(row => row.summary.count < threshold);
+    const cohort = preliminary ? summaries : summaries.filter(row => row.summary.count >= threshold);
+    return targetIds.map(id => ({
+        id, preliminary, cohort: cohort.length,
+        metrics: (category === 'gk' ? keepers : outfield).map(({ label, parts }) => {
+            const target = targets.find(row => row.id === id);
+            let weighted = 0, availableWeight = 0;
+            const details = parts.map(part => {
+                const value = target ? part.read(target.summary) : null;
+                const others = cohort.flatMap(row => {
+                    if (row.id === id)
+                        return [];
+                    const other = part.read(row.summary);
+                    return other == null ? [] : [other];
+                });
+                const score = value == null ? null : percentile(value, others, part.lower);
+                if (score != null) {
+                    weighted += score * part.weight;
+                    availableWeight += part.weight;
+                }
+                return { label: part.label, weight: part.weight, lower: part.lower ?? false, score };
+            });
+            return { label, score: availableWeight >= 50 ? Math.min(100, Math.max(0, weighted / availableWeight)) : null, details };
+        }),
+    }));
+}
+
+return exports; })());
 modules.set("./match-presentation", (function () { const exports = {};
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });

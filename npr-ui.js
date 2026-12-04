@@ -5,6 +5,8 @@
   const choices = [['3', 'Последние 3'], ['5', 'Последние 5'], ['10', 'Последние 10'], ['season', 'Весь сезон'], ['dates', 'По датам']];
   const positions = Object.entries(n.NPR_LABELS);
   const profileTabs = [['overview','Обзор'], ['stats','Статистика'], ['matches','Матчи'], ['awards','Достижения'], ['video','Видео']];
+  const statisticViews = [['totals','Полная статистика'],['ratings','Рейтинги'],['traits','Характеристики']];
+  const characteristicCategories = positions.filter(([key]) => key !== 'all');
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const number = value => n.formatNPR(value ?? null);
@@ -27,6 +29,92 @@
   const matchDay = match => match.match_date ? match.match_date.slice(0, 10).split('-').reverse().join('.')
     : match.source_match_no != null ? 'Матч № ' + match.source_match_no : 'Дата не указана';
   const dateText = match => matchDay(match) + ' · ' + match.home_score + ':' + match.away_score;
+
+  const seasonStatGroups = [
+    { key: 'all', label: 'Все' },
+    { key: 'passing', label: 'Передачи' },
+    { key: 'attack', label: 'Атака' },
+    { key: 'defence', label: 'Оборона' },
+    { key: 'discipline', label: 'Дисциплина' },
+    { key: 'keeper', label: 'Вратари' },
+  ];
+  const seasonStatColumns = [
+    ['all', 'count', 'Матчи', 'summary'],
+    ['all', 'rating', 'Рейтинг', 'rating'],
+    ['passing', 'passes', 'Передачи'],
+    ['passing', 'accurate_passes', 'Точные передачи'],
+    ['passing', 'inaccuratePasses', 'Неточные передачи', 'calculated'],
+    ['passing', 'passAccuracy', 'Точность передач', 'percent'],
+    ['passing', 'assists', 'Голевые передачи'],
+    ['attack', 'goals', 'Голы'],
+    ['attack', 'shots', 'Удары'],
+    ['attack', 'shots_on_target', 'Удары в створ'],
+    ['attack', 'shotsWide', 'Удары мимо', 'calculated'],
+    ['attack', 'shots_blocked', 'Удары, заблокированные соперником'],
+    ['attack', 'shotAccuracy', 'Точность ударов', 'percent'],
+    ['attack', 'conversion', 'Реализация ударов', 'percent'],
+    ['attack', 'onTargetConversion', 'Реализация ударов в створ', 'percent'],
+    ['attack', 'missed_chances', 'Нереализованные моменты'],
+    ['attack', 'successful_dribbles', 'Успешные обводки'],
+    ['attack', 'goalContributions', 'Голы + голевые передачи', 'calculated'],
+    ['defence', 'interceptions', 'Перехваты'],
+    ['defence', 'tackles', 'Отборы'],
+    ['defence', 'blocked_actions', 'Блоки ударов'],
+    ['defence', 'losses', 'Потери мяча'],
+    ['defence', 'beaten', 'Обыгран соперником'],
+    ['defence', 'errors', 'Голевые ошибки'],
+    ['defence', 'defensiveActions', 'Оборонительные действия', 'calculated'],
+    ['discipline', 'fouls_committed', 'Фолы'],
+    ['discipline', 'fouls_won', 'Заработанные фолы'],
+    ['discipline', 'yellows', 'Жёлтые карточки', 'summary'],
+    ['discipline', 'reds', 'Красные карточки', 'summary'],
+    ['keeper', 'saves', 'Сейвы'],
+  ].map(([group, key, label, source = 'totals']) => ({ group, key, label, source }));
+  const wideStatLabels = new Set(['shots_blocked','missed_chances','onTargetConversion','defensiveActions']);
+
+  function statValue(column, summary, rating) {
+    const { key, source } = column;
+    if (source === 'rating') return rating;
+    if (source === 'summary') return summary.count ? summary[key] : null;
+    if (!summary.count || summary.reported !== summary.count) return null;
+    return source === 'totals' ? summary.totals[key] : summary.calculated[key];
+  }
+
+  function statText(column, value) {
+    if (!Number.isFinite(value)) return '—';
+    if (column.source === 'rating') return number(value);
+    if (column.source === 'percent') return n.formatPercent(value);
+    return n.formatNumber(value);
+  }
+
+  function seasonStatsHTML(source, season, group, portrait) {
+    const players = n.buildPlayerHistories(source).players.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
+    if (!players.length) return '<p>Нет данных об участиях в сезоне.</p>';
+    const standings = n.nprStandings(season, 'all');
+    const columns = seasonStatColumns.filter(column => group === 'all' || column.group === 'all' || column.group === group);
+    const wideCount = columns.filter(column=>wideStatLabels.has(column.key)).length;
+    const columnWidths = columns.map(column=>'<col'+(wideStatLabels.has(column.key)?' class="season-stat-wide"':'')+'>').join('');
+    const rows = players.map(player => {
+      const summary = n.summarizePlayer(player);
+      const rating = standings.get(player.id);
+      const preliminary = rating?.mean != null && rating.rank == null ? ' · предварительный' : '';
+      return '<tr data-season-player="' + escape(player.id) + '"><th scope="row"><span class="season-player-identity">' +
+        portrait(player.id) + '<span>' + escape(player.name) + '</span></span></th>' +
+        columns.map(column => {
+          const value = statValue(column, summary, rating?.mean);
+          const label = statText(column, value);
+          return '<td data-stat="' + column.key + '"' +
+            (Number.isFinite(value) ? ' data-value="' + value + '"' : '') +
+            (column.source === 'rating' ? ' style="color:' + n.getNPRColor(value) + '" aria-label="' + escape(label + preliminary) + '"' : '') +
+            '>' + label + '</td>';
+        }).join('') + '</tr>';
+    }).join('');
+    return '<table class="season-stats-table" style="--stat-columns:' + (columns.length-wideCount) +
+      ';--wide-columns:' + wideCount + '"><colgroup><col class="season-stat-player">' +
+      columnWidths + '</colgroup><thead><tr><th scope="col">Футболист</th>' +
+      columns.map(column => '<th scope="col" data-stat="' + column.key + '" data-stat-group="' + column.group + '">' + escape(column.label) + '</th>').join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+  }
 
   function comparisonHTML(rows, first, second, view, closed = []) {
     const longest=Math.max(9,...(first+' '+second).split(/\s+/).map(word=>word.length));
@@ -81,7 +169,9 @@
       const storedScope = assets.readPreference('ratingScope');
       const storedRank = assets.readPreference('ratingType');
       return { scope: positions.some(([id]) => id === storedScope) ? storedScope : 'all',
-        rank: ['form','stability'].includes(storedRank) ? storedRank : 'season', period: String(n.NPR_FORM_DEFAULT), from: '', to: '', player: '', other: '', first:'', comparisonMode:'average', comparisonPeriod:'season', compareFrom:'', compareTo:'', comparing:false, chart: 'match', length: 'season', chartView: 'fit', point: '', profileTab: 'overview' };
+        rank: ['form','stability'].includes(storedRank) ? storedRank : 'season', period: String(n.NPR_FORM_DEFAULT), from: '', to: '', player: '', other: '', first:'',
+        comparisonMode:'average', comparisonPeriod:'season', compareFrom:'', compareTo:'', comparing:false, comparisonSection:'stats',
+        chart: 'match', length: 'season', chartView: 'fit', point: '', profileTab: 'overview', profileStats:'totals', traitCategory:'field' };
     }
 
     function load(source, seasonId, seasonPublished) {
@@ -248,6 +338,47 @@
         (state.chart === 'rank' && values.every(value => value == null) ? note('За выбранный период мест в рейтинге нет.') : '') + chart + n.historySummary(state.chart,values,state.chart==='rank'&&state.length==='season'?n.nprStandings(season,state.scope).get(state.player)?.rank??null:undefined).map(([label,value])=>state.chart==='rank'?metric(label,value??'—'):ratingMetric(label,value)).join('') + details);
     }
 
+    function characteristicsHTML(selected, matchIds) {
+      const category = state.traitCategory;
+      const categories = select('traitCategory','Категория характеристик',characteristicCategories,category);
+      if (selected.some(player => !n.summarizePlayer(player,category,matchIds).count)) {
+        return categories + note('Для расчёта нужны матчи каждого выбранного игрока в этой категории.');
+      }
+      const series = n.proposedCharacteristics(histories, selected.map(player=>player.id), category, matchIds);
+      const dimensions = category === 'gk' ? 4 : 6;
+      const axes = series[0].metrics.slice(0, dimensions);
+      const point = (index,value) => {
+        const angle = -Math.PI / 2 + index * 2 * Math.PI / dimensions;
+        return [135 + Math.cos(angle) * value * .8, 109 + Math.sin(angle) * value * .8].map(x=>x.toFixed(2)).join(',');
+      };
+      const grid = [25,50,75,100].map(level=>'<polygon points="'+axes.map((_,i)=>point(i,level)).join(' ')+'" fill="none" stroke="#52525d"/>').join('');
+      const axesHTML = axes.map((_,i)=>{
+        const [x,y]=point(i,105).split(',');
+        return '<polyline points="135,109 '+point(i,100)+'" fill="none" stroke="#52525d"/><text x="'+x+'" y="'+y+'" dy=".35em" text-anchor="middle">'+(i+1)+'</text>';
+      }).join('');
+      const traces = series.map(({metrics},index)=>{
+        const tone = index ? '#72afff' : '#ff414d';
+        const values = metrics.slice(0,dimensions).map(metric=>metric.score);
+        const dots = values.map((value,i)=>{
+          if(value==null)return '';
+          const [x,y]=point(i,value).split(',');
+          return '<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+tone+'"/>';
+        }).join('');
+        const polygon=values.every(value=>value!=null)?'<polygon points="'+values.map((value,i)=>point(i,value)).join(' ')+
+          '" fill="'+tone+'" fill-opacity=".12" stroke="'+tone+'" stroke-width="2"/>':'';
+        return polygon+dots;
+      }).join('');
+      const legend = '<div class="characteristics-legend">'+selected.map((player,index)=>
+        '<span class="compare-'+(index?'b':'a')+'">'+escape(player.name)+'</span>').join('')+'</div>';
+      const rows = series[0].metrics.map((row,index)=>metric(
+        (index<dimensions?(index+1)+'. ':'')+row.label,
+        series.map(entry=>entry.metrics[index].score==null?'—':n.formatNumber(entry.metrics[index].score,1)).join(' / '),
+      )).join('');
+      const info = 'Размер группы · ' + series[0].cohort + (series[0].preliminary ? ' · предварительный расчёт' : '');
+      return categories + panel('Характеристики 0–100',note(info) + legend +
+        (traces?'<svg class="characteristics-chart" viewBox="0 0 270 218" role="img" aria-label="Радиальная диаграмма характеристик">'+grid+axesHTML+traces+'</svg>':'') + rows);
+    }
+
     function playerComparison() {
       const ids = state.comparisonPeriod === 'dates' ? {from:state.compareFrom,to:state.compareTo} :
         state.comparisonPeriod === 'season' ? 'season' : {last:Number(state.comparisonPeriod)};
@@ -258,31 +389,39 @@
       const data = matchIds ? selected.map(player=>n.summarizePlayer(player,state.scope,matchIds)) : [];
       const comparisonCards = data.map((summary,index)=>{
         const player=selected[index], side=index?'b':'a', all=season.byPlayer.get(player.id)??[];
-        const rows=all.filter(row=>matchIds.has(row.match.id)&&n.inNPRScope(row.position,state.scope));
+        const periodRows=all.filter(row=>matchIds.has(row.match.id));
+        const rows=periodRows.filter(row=>n.inNPRScope(row.position,state.scope));
         const record=n.calculatePlayerRecords(rows,matchIds.size,n.nprAwardCount(season,player.id,rows),season.chronological);
         const place=n.nprStandings(season,state.scope).get(player.id);
         const form=n.calculateRollingForm(rows,{last:5},season.chronological);
         const titles=[...new Set(rows.map(row=>n.NPR_LABELS[row.position]))].join(' · ');
+        const ratingDetails = ratingMetric('Форма',form?.mean)+metric('Стабильность',number(n.calculateStability(rows)?.deviation))+
+          ratingMetric('Лучшая оценка',record.best?.breakdown.rating)+ratingMetric('Худшая оценка',record.worst?.breakdown.rating)+
+          metric('Игрок матча',record.awards)+metric('Доля от 7,00 / 9,00',percent(record.goodShare)+' / '+percent(record.exceptionalShare));
         return '<section class="npr-panel compare-card compare-'+side+'"><h3>'+escape(player.name)+'</h3>'+assets.portrait(player.id)+note(titles||'Нет участий')+
           ratingMetric('Рейтинг за период',record.mean,summary.count+' матч.')+
           (place?.mean!=null?note(place.rank==null?'Предварительный рейтинг':'Допущен в сезонный рейтинг'):'')+
-          '<details><summary>Оценки и форма</summary>'+ratingMetric('Форма',form?.mean)+metric('Стабильность',number(n.calculateStability(rows)?.deviation))+
-          ratingMetric('Лучшая оценка',record.best?.breakdown.rating)+ratingMetric('Худшая оценка',record.worst?.breakdown.rating)+
-          metric('Игрок матча',record.awards)+metric('Доля от 7,00 / 9,00',percent(record.goodShare)+' / '+percent(record.exceptionalShare))+'</details></section>';
+          (state.comparisonSection==='rating'
+            ? ratingMetric('Общий рейтинг',n.calculateSeasonNPR(periodRows).mean)+ratingDetails
+            : '<details><summary>Оценки и форма</summary>'+ratingDetails+'</details>')+'</section>';
       }).join('');
       const dates=state.comparisonPeriod==='dates'?
         '<label>С<input type="date" data-npr-field="compareFrom" value="'+escape(state.compareFrom)+'"></label>'+
         '<label>По<input type="date" data-npr-field="compareTo" value="'+escape(state.compareTo)+'"></label>':'';
-      const rows=data.length===2&&matchIds?.size?n.comparePlayerStats(data[0],data[1],state.comparisonMode,matchIds.size):[];
-      return panel('Сравнение игроков',button('compare-close','yes','Назад в профиль')+
+      const showStats=state.comparisonSection==='stats';
+      const rows=showStats&&data.length===2&&matchIds?.size?n.comparePlayerStats(data[0],data[1],state.comparisonMode,matchIds.size):[];
+      const modes = '<div class="npr-controls">'+
+        select('comparisonSection','Раздел сравнения',[['stats','Статистика'],['rating','Рейтинги'],['traits','Характеристики']],state.comparisonSection)+
+        (showStats&&data.length===2?select('comparisonMode','Способ расчёта',n.comparisonModes,state.comparisonMode):'')+'</div>';
+      return '<section class="npr-panel comparison-player-panel"><h3>Сравнение игроков</h3>'+button('compare-close','yes','Назад в профиль')+
         '<div class="npr-controls">'+select('first','Первый игрок',candidates.filter(([id])=>id!==state.other),first)+
         select('other','Второй игрок',[['','Выбрать игрока'], ...candidates.filter(([id])=>id!==first)],state.other)+
         select('comparisonPeriod','Период',[['season','Весь сезон'],['3','Последние 3 матча'],['5','Последние 5 матчей'],['10','Последние 10 матчей'],['dates','По датам']],state.comparisonPeriod)+
         select('scope','Категория',positions,state.scope)+dates+'</div>'+note(matchIds?'Общий период · '+n.gamesLabel(matchIds.size)+' команды':'Нужны корректные даты и подтверждённый порядок матчей.')+
-        '<div class="compare-cards player-compare-cards">'+comparisonCards+'</div>'+
-        (data.length===2?'<div class="npr-controls">'+select('comparisonMode','Способ расчёта',n.comparisonModes,state.comparisonMode)+'</div>'+
-        note(n.comparisonDescriptions[state.comparisonMode])+note(n.comparisonLegend):'')+
-        (rows.length?comparisonHTML(rows,n.surname(selected[0].name),n.surname(selected[1].name),'chart',comparisonGroupsClosed):''));
+        modes+'<div class="compare-cards player-compare-cards">'+comparisonCards+'</div>'+
+        (showStats&&data.length===2?note(n.comparisonDescriptions[state.comparisonMode])+note(n.comparisonLegend):'')+
+        (rows.length?comparisonHTML(rows,n.surname(selected[0].name),n.surname(selected[1].name),'chart',comparisonGroupsClosed):'')+
+        (state.comparisonSection==='traits'&&data.length===2&&matchIds.size?characteristicsHTML(selected,matchIds):'')+'</section>';
     }
 
     function appearances(rows, title) {
@@ -324,8 +463,25 @@
       const newest = season.chronological ? [...rows].reverse() : rows;
       if (state.profileTab === 'video') return header + tabs + '<section class="panel" data-profile-highlights></section>';
       if (state.profileTab === 'matches') return header + tabs + appearances(newest, 'Фактические участия');
-      if (state.profileTab === 'awards') return header + tabs + panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + bestAndWorst(summary));
-      if (state.profileTab === 'stats') return header + tabs + panel('Позиционные оценки', n.NPR_POSITIONS.map(position => {
+      if (state.profileTab === 'awards') {
+        const player = histories.find(row=>row.id===state.player);
+        const records = player ? n.personalRecords(n.summarizePlayer(player,state.scope)) : [];
+        return header + tabs + panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + bestAndWorst(summary))+
+          (records.length?panel('Персональные рекорды',records.map(record=>'<details><summary>'+
+            escape(record.label)+' · '+(record.percentage?percent(record.value):n.formatNumber(record.value))+
+            '</summary>'+record.matches.map(match=>button('npr-match',match.id,match.opponent)).join('')+'</details>').join('')):'');
+      }
+      const profileStatsSelect = select('profileStats','Показатели',statisticViews,state.profileStats);
+      if (state.profileTab === 'stats' && state.profileStats !== 'ratings') {
+        const player = histories.find(row=>row.id===state.player);
+        if (!player) return header+tabs;
+        const summary = n.summarizePlayer(player,state.scope);
+        const totals = seasonStatGroups.slice(1).map(group=>panel(group.label,seasonStatColumns
+          .filter(column=>column.group===group.key).map(column=>metric(column.label,statText(column,statValue(column,summary)))).join(''))).join('');
+        return header+tabs+panel('Статистика игрока',profileStatsSelect)+
+          (state.profileStats==='traits'?characteristicsHTML([player]):totals);
+      }
+      if (state.profileTab === 'stats') return header + tabs + panel('Статистика игрока',profileStatsSelect) + panel('Позиционные оценки', n.NPR_POSITIONS.map(position => {
           const row = n.nprStandings(season, position).get(state.player);
           const detail = row?.rank != null ? ' · место ' + row.rank : row?.mean != null ? ' · предв.' : '';
           return ratingMetric(n.NPR_LABELS[position], row?.mean, (row?.played ?? 0) + ' матч.' + detail);
@@ -380,7 +536,8 @@
 
     function openProfile(id) {
       if (!season?.byPlayer.has(id)) return;
-      if(state.player!==id){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;}
+      if(state.player!==id){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;state.profileStats='totals';
+        state.traitCategory=season.byPlayer.get(id).every(row=>row.position==='gk')?'gk':'field';}
       state.player = id;
       if (!season.byPlayer.get(id).some(row=>row.position===state.scope)) state.scope='all';
       state.point = '';
@@ -393,7 +550,8 @@
     root.addEventListener('change', event => {
       const field = event.target.dataset.nprField;
       if (!field || !Object.hasOwn(state, field)) return;
-      if(field==='player'&&state.player!==event.target.value){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;}
+      if(field==='player'&&state.player!==event.target.value){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;state.profileStats='totals';
+        state.traitCategory=season?.byPlayer.get(event.target.value)?.every(row=>row.position==='gk')?'gk':'field';}
       state[field] = event.target.value;
       if (field === 'rank') assets.writePreference('ratingType', state.rank);
       if (field === 'scope' && !state.player) assets.writePreference('ratingScope', state.scope);
@@ -438,4 +596,5 @@
 
   global.noNameComparisonHTML = comparisonHTML;
   global.createNoNameNPRViewer = makeViewer;
+  global.NoNamePlayerStats = { seasonStatGroups, seasonStatColumns, seasonStatsHTML, statText, statValue };
 })(globalThis);

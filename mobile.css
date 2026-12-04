@@ -3,10 +3,43 @@ body { background: #0c0c0e; }
 .app { grid-template-columns: minmax(0, 1fr); padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); padding-top: max(12px, env(safe-area-inset-top)); }
 .app > *, .app .grid > *, #playersTab > *, #teamSummary > * { min-width: 0; max-width: 100%; }
 #seasonPlayerStats { contain: inline-size; }
-#playerTotals { overflow: auto; overscroll-behavior-inline: contain; }
-#playerTotals tbody th:first-child { z-index: 2; background: #19191d; }
-#playerTotals thead th:first-child { z-index: 4; background: #30171d; }
-.table-swipe-hint { color: #a5a5b0; font-size: .82rem; margin: 4px 0 8px; }
+.season-stats-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 4px 8px; }
+.season-stats-toolbar label { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #a5a5b0; font-size: .85rem; }
+.season-stats-toolbar select { min-width: 0; max-width: 100%; padding: 6px 8px; min-height: 36px; }
+#seasonTableHint { padding: 3px 8px; border: 1px solid #303037; border-radius: 6px; color: #a5a5b0; }
+.sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+#playerTotals { width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain; scrollbar-width: thin; border: 1px solid #303037; border-radius: 8px; }
+#playerTotals .season-stats-table {
+  --pinned-width: 166px;
+  --stat-width: 96px;
+  --wide-stat-width: 142px;
+  table-layout: fixed;
+  width: max(100%, calc(var(--pinned-width) + var(--stat-width) * var(--stat-columns) + var(--wide-stat-width) * var(--wide-columns)));
+  border-spacing: 0;
+  border-collapse: separate;
+  white-space: normal;
+}
+.season-stat-player { width: var(--pinned-width); }
+.season-stat-wide { width: var(--wide-stat-width); }
+#playerTotals :is(th,td) {
+  min-width: 0;
+  padding: 6px;
+  border: 0;
+  border-bottom: 1px solid #303037;
+  border-inline-end: 1px solid #303037;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#playerTotals thead th { position: static; background: #252529; text-wrap: balance; overflow-wrap: break-word; }
+#playerTotals thead th[data-stat-group="all"] { background: #30171d; }
+#playerTotals :is(th,td):last-child { border-inline-end: 0; }
+#playerTotals tbody tr { height: 48px; }
+#playerTotals tbody tr:last-child :is(th,td) { border-bottom: 0; }
+#playerTotals th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: #19191d; text-align: left; }
+#playerTotals thead th:first-child { z-index: 2; background: #30171d; }
+.season-player-identity { display: flex; align-items: center; gap: 5px; font-size: .76rem; line-height: 1.25; }
+.season-player-identity span { min-width: 0; overflow-wrap: break-word; }
+.season-player-identity .sfl-portrait { width: 29px; height: 29px; }
 .analytical-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .analytical-row > b { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
 .analytical-row > span { min-width: 0; overflow-wrap: anywhere; }
@@ -23,8 +56,42 @@ body { background: #0c0c0e; }
 .match .match-team { font-size: .94rem; min-width: 0; overflow-wrap: anywhere; }
 .match .match-score { white-space: nowrap; font-size: 1.14rem; font-variant-numeric: tabular-nums; text-align: right; }
 .match .match-score small { display: block; font-size: .66rem; color: #a5a5b0; }
-.award-winners { display: grid; gap: 3px; margin: 6px 0 0; padding-inline-start: 20px; }
-.award-winners li { overflow-wrap: anywhere; }
+.award-card h3 { margin-bottom: 2px; }
+.award-winners { margin: 0; padding: 0; list-style: none; }
+.award-winners li + li { border-top: 1px solid #303037; }
+.award-winners .analytical-row { padding-block: 4px; }
+.award-winners .analytical-row b { color: #e6bd71; }
+.goal-coverage summary { min-height: 32px; align-content: center; }
+.goal-coverage-incomplete { border-color: #c91e33; }
+.compare-card-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.compare-card-heading h3 { grid-column: 2; margin: 0; overflow-wrap: break-word; }
+.compare-card-heading .sfl-crest { grid-column: 1; }
+.compare-score { grid-column: 3; white-space: nowrap; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: #e0e0e7; }
+.compare-score.win { color: #59d99b; }
+.compare-score.loss { color: #ff858d; }
+.compare-card-meta { margin-top: 5px; font-size: .8rem; }
+.match-difference-side { padding: 7px 0 0; }
+.match-difference-side + .match-difference-side { border-top: 1px solid #303037; margin-top: 8px; }
+.match-difference-side h4 { font-size: .9rem; margin: 0; overflow-wrap: break-word; }
+.match-difference-side ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.match-difference-side li { padding: 5px 8px; border-radius: 5px; margin-block: 4px; background: #111114; overflow-wrap: break-word; }
+.match-difference-side p { color: #a5a5b0; margin: 4px 0; }
+.compare-rosters .analytical-row { grid-template-columns: 1fr; gap: 2px; }
+.compare-rosters .analytical-row b { text-align: left; white-space: normal; font-weight: 500; }
+.app .analytics-switch { min-height: 48px; gap: 7px; padding: 4px 8px; }
+.app .analytics-switch .analytics-icon { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; font-size: 1.15rem; }
+.app .analytics-switch select { min-height: 30px; padding: 2px 6px; }
+.app .analytics-switch:has(select:focus-visible) { outline: none; border-color: #ff858d; box-shadow: inset 0 0 0 1px #ff858d; }
+.app .analytics-switch select:focus-visible { outline: none; }
+#teamSummary > label:has([data-club-compare]) { display: inline-grid; vertical-align: top; min-width: 0; max-width: 100%; }
+#teamSummary > label:has([data-club-compare="a"], [data-club-compare="b"]) { width: min(100%, 22rem); }
+.comparison-player-panel .npr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.comparison-player-panel .npr-controls > label { min-width: 0; }
+.comparison-player-panel .npr-controls :is(input, select) { width: 100%; min-width: 0; }
+.compare-card :is(h3,.npr-metric span) { overflow-wrap: break-word; }
+.characteristics-chart { display: block; width: 100%; max-width: 300px; margin-inline: auto; }
+.characteristics-chart text { fill: #a5a5b0; font-size: 11px; }
+.characteristics-legend { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 700; }
 .club-main-nav button[aria-current="page"] { color: #ff414d; background: #30171d; border-color: #ff414d; }
 
 @media (max-width: 767px), (max-width: 1000px) and (pointer: coarse) {
@@ -56,7 +123,8 @@ body { background: #0c0c0e; }
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
     height: calc(var(--nav-height) + env(safe-area-inset-bottom));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    border-top: 1px solid #303037; background: #19191d;
+    border-top: 1px solid #303037;
+    background: linear-gradient(to bottom, #19191d var(--nav-height), #0c0c0e var(--nav-height));
   }
   .club-main-nav button {
     display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0;
@@ -92,8 +160,13 @@ body { background: #0c0c0e; }
   #nprTab .npr-rank-identity .sfl-portrait { width: 24px; height: 24px; }
   #nprTab .npr-rank-identity button { padding: 3px 1px; line-height: 1.18; }
   #teamTab.panel { background: transparent; border: 0; padding: 0; }
-  #teamTab .analytics-switch { margin: 5px 0 8px; padding: 7px 9px; gap: 8px; }
-  #teamTab .analytics-switch select { min-height: 40px; }
+  #teamTab .analytics-switch { margin: 5px 0 8px; }
   #teamSummary .panel { padding: 9px; border-radius: 10px; box-shadow: none; }
+  #teamSummary > label:has([data-club-compare="a"], [data-club-compare="b"]) { display: grid; width: 100%; }
   #teamSummary details .analytics-group { margin: 6px 0; border: 0; background: transparent; padding: 4px 0; }
+  #playerTotals .season-stats-table { --pinned-width: 132px; --stat-width: 86px; }
+}
+
+@media (max-width: 480px) {
+  .compare-cards { grid-template-columns: minmax(0, 1fr); }
 }
