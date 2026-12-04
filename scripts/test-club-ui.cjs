@@ -1,0 +1,145 @@
+const { createServer }=require('node:http');
+const { readFileSync,mkdirSync }=require('node:fs');
+const { resolve, join }=require('node:path');
+const assert=require('node:assert/strict');
+const { chromium }=require(process.env.NONAME_PLAYWRIGHT || 'playwright');
+const repo=resolve(__dirname,'..');
+assert.ok(process.argv[2], 'Supply a verified, published autumn SeasonSource snapshot');
+const data=JSON.parse(readFileSync(resolve(process.argv[2]),'utf8'));
+const photos=process.env.NONAME_TEST_PHOTOS ? JSON.parse(readFileSync(process.env.NONAME_TEST_PHOTOS,'utf8')) : {};
+const screenshotDir=resolve(process.env.NONAME_TEST_SCREENS || 'test-screens');
+const pub=data.matches.filter(row=>row.match.is_published);
+const ladoga=pub.find(row=>row.match.opponent==='Ладога');
+const first=ladoga.match;
+const publicSeason={id:first.season_id,title:'Осень 2026/27',is_published:true,sort_order:0};
+const profile=data.players.find(player=>player.name.endsWith('Бабаев'));
+const provisional=data.players.find(player=>player.name.endsWith('Юрьев'));
+const types={html:'text/html',js:'application/javascript',css:'text/css',webmanifest:'application/manifest+json',png:'image/png'};
+const server=createServer((req,res)=>{
+ const name=new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
+ try {res.writeHead(200,{'content-type':types[name.split('.').at(-1)]??'text/plain'}).end(readFileSync(resolve(repo,'.'+name)));}
+ catch{res.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,r));const host='http://localhost:'+server.address().port;
+ const browser=await chromium.launch(process.env.NONAME_CHROMIUM ? {executablePath:process.env.NONAME_CHROMIUM,args:['--no-sandbox']} : {});
+ const errors=[];
+ try{
+  const context=await browser.newContext({viewport:{width:390,height:850},deviceScaleFactor:1});
+  await context.route('https://**.supabase.co/**',async route=>{
+   const url=new URL(route.request().url());
+   assert.equal(route.request().method(),'GET');
+   assert.ok(!url.pathname.startsWith('/auth/'));
+   const table=url.pathname.split('/').at(-1);
+   const map={seasons:[publicSeason],matches:pub.map(row=>row.match),players:data.players,
+    match_players:pub.flatMap(row=>row.lineup), player_match_stats:pub.flatMap(row=>row.stats),
+    match_team_stats:pub.map(row=>row.teamStats).filter(Boolean),match_goals:pub.flatMap(row=>row.goals),
+    match_cards:pub.flatMap(row=>row.cards),match_fives:pub.flatMap(row=>row.fives)};
+   if(table==='matches')assert.equal(url.searchParams.get('is_published'),'eq.true');
+   assert.ok(map[table],table);
+   await route.fulfill({json:map[table]});
+  });
+  await context.route('https://**.bizmrg.com/**',route=>{
+   const path=photos[route.request().url()];
+   return path ? route.fulfill({path,contentType:/\.png(?:$|\?)/i.test(route.request().url())?'image/png':'image/jpeg'}) : route.abort();
+  });
+  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+  const link=id=>host+'/?season='+first.season_id+'&match='+id+'#matchDetails';
+  const tabs=(name)=>page.locator('nav [data-match-section="'+name+'"]');
+  const profileTabs=()=>page.locator('nav[aria-label="Разделы профиля"]');
+  await page.goto(link(first.id));await page.locator('.clean-score').waitFor({timeout:8000});
+  const screenshot=(selector,name)=>page.locator(selector).screenshot({path:join(screenshotDir,name+'.png')});
+  mkdirSync(screenshotDir,{recursive:true});
+  assert.ok((await page.locator('.clean-score').innerText()).includes(first.opponent));
+  assert.equal(await page.locator('#adminArea').isVisible(),false);
+  assert.equal(await page.locator('circle.goal-point').count(),ladoga.goals.length);
+  await tabs('stats').click();
+  assert.equal(await page.locator('#matchDetails .npr-rating-table tbody tr').count(),ladoga.lineup.length);
+  assert.ok(await page.getByRole('heading',{name:'Относительно сезона'}).isVisible());
+  await screenshot('#matchDetails .npr-panel','Match-Ratings');
+  await tabs('events').click();
+  assert.match(await page.locator('#matchDetails').innerText(),/Перерыв\s*2:1/);
+  assert.match(await page.locator('#matchDetails').innerText(),/Второй тайм/);
+  assert.match(await page.locator('#matchDetails').innerText(),/Победа · итог матча\s*4:3/);
+  assert.equal(await page.locator('.clean-event').count(),ladoga.goals.length+ladoga.cards.length);
+  await screenshot('#matchDetails','Match-Timeline');
+  await tabs('players').click();
+  await page.locator('#matchDetails summary', {hasText:'Индивидуальная статистика'}).click();
+  await page.locator('button[data-stats-view=table]').click();
+  const body=page.locator('.stats-table tbody tr:first-child th:first-child');
+  const left=await body.evaluate(node=>node.getBoundingClientRect().left);
+  await page.locator('.stats-table-wrap').evaluate(node=>{node.scrollLeft=300;node.scrollTop=90;});
+  assert.equal(await body.evaluate(node=>node.getBoundingClientRect().left),left);
+  assert.ok(await page.locator('.stats-table thead').evaluate(node =>
+   Math.abs(node.closest('.stats-table-wrap').getBoundingClientRect().top-node.getBoundingClientRect().top)<=1));
+  await screenshot('#matchDetails .table-view','Sticky-Table');
+  await page.locator('[data-tab=team]').click();
+  for(const key of ['team','lines','timing','scenarios','awards','ratings']){
+   await page.locator('#analysisSection').selectOption(key);
+   if(key==='ratings')assert.ok(await page.locator('#playersTab').isVisible());else assert.ok(await page.locator('#teamSummary h3').count());
+  }
+  await page.locator('[data-tab=team]').click();
+  await page.locator('#analysisSection').selectOption('team');
+  await screenshot('#teamTab','Analytics-Switch');
+  await page.locator('[data-tab=players]').click();
+  await page.locator('[data-npr-field=player]').selectOption(profile.id);
+  assert.equal(await page.locator('.npr-appearances tbody tr').count(),3);
+  await profileTabs().getByRole('button',{name:'Матчи',exact:true}).click();
+  assert.equal(await page.locator('.npr-appearances tbody tr').count(),11);
+  await screenshot('.npr-appearances','Player-Match-History');
+  await page.locator('.npr-appearances button[data-npr-match]').first().click();
+  await page.locator('[data-tab=players]').click();
+  assert.equal(await profileTabs().getByRole('button',{name:'Матчи',exact:true}).getAttribute('aria-pressed'),'true');
+  await profileTabs().getByRole('button',{name:'Статистика',exact:true}).click();
+  await page.getByRole('heading',{name:'Позиционные оценки'}).waitFor();
+  await profileTabs().getByRole('button',{name:'Достижения',exact:true}).click();
+  await page.getByRole('heading',{name:'Достижения'}).waitFor();
+  await profileTabs().getByRole('button',{name:'Обзор',exact:true}).click();
+  await page.locator('[data-npr-field=chart]').selectOption('mean');
+  assert.equal(await page.locator('.npr-chart circle').count(),11);
+  assert.ok(await page.locator('.npr-chart-controls button').last().evaluate(button =>
+    getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'));
+  assert.equal(await page.getByText('Сезонный рейтинг предварительный',{exact:false}).count(),0);
+  await page.locator('[data-npr-point]').first().click();
+  assert.ok(await page.getByText('До допуска',{exact:true}).isVisible());
+  await page.locator('[data-npr-field=chart]').selectOption('rank');
+  assert.equal(await page.locator('.npr-chart circle').count(),8);
+  await page.locator('[data-npr-field=chart]').selectOption('match');
+  for(const [period,count] of [['3',3],['5',5],['10',10],['season',11]]){
+   await page.locator('[data-npr-field=length]').selectOption(period);
+   assert.equal(await page.locator('.npr-chart circle').count(),count);
+  }
+  await page.locator('[data-npr-field=chartView]').selectOption('detail');
+  assert.ok(await page.locator('.npr-chart-scroll').evaluate(node=>node.scrollWidth>node.clientWidth));
+  await page.locator('[data-npr-field=chartView]').selectOption('fit');
+  await page.locator('[data-npr-field=chart]').selectOption('mean');
+  await screenshot('.npr-chart-scroll','Season-Rating-Chart');
+  await page.locator('[data-npr-field=player]').selectOption(provisional.id);
+  assert.equal(await page.locator('.npr-chart circle').count(),3);
+  assert.ok(await page.getByText('Сезонный рейтинг предварительный',{exact:false}).isVisible());
+  await page.evaluate(() => {
+   window.restoreStorage=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(){throw new Error('Storage fenced by the test');};
+  });
+  await page.locator('[data-npr-favorite]').click();
+  assert.ok(await page.locator('#favoriteHome').isVisible());
+  assert.ok(await page.locator('#preferencesNotice').isVisible());
+  await page.evaluate(()=>{Storage.prototype.setItem=window.restoreStorage;});
+  await page.locator('#retryPreferences').click();
+  assert.equal(await page.locator('#preferencesNotice').isVisible(),false);
+  await page.reload();
+  await page.locator('#favoriteHome').waitFor();
+  for(const width of [320,360,390,430,768,1300]){
+   await page.setViewportSize({width,height:850});
+   await page.locator('html').evaluate(node=>node.style.fontSize='21px');
+   await page.locator('[data-tab=players]').click();
+   await page.locator('[data-npr-field=player]').selectOption(profile.id);
+   await profileTabs().getByRole('button',{name:'Матчи',exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,width+' page overflow');
+   assert.ok(await profileTabs().locator('button').evaluateAll(rows=>rows.every(row=>row.offsetHeight>=48&&getComputedStyle(row).whiteSpace==='nowrap')));
+   assert.ok(await page.locator('.npr-appearances').evaluate(node=>node.getBoundingClientRect().right<=innerWidth));
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>server.close());
