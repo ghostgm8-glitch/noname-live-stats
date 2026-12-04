@@ -213,6 +213,18 @@
       body.append(root);
       library(root, options);
     };
+    async function loadLatest(root) {
+      try {
+        const clips = (await catalogue({p_sort:'added'})).slice(0,6);
+        if (!root.isConnected || !clips.length) return;
+        const cards = make('div',null,'hl-grid');
+        cards.append(...clips.map(item => card(item, () => clips)));
+        root.append(cards, button('NoName Highlights', () => openLibrary({})));
+        root.hidden = false;
+      } catch {
+        // The home page stays usable even when the video catalogue is unavailable.
+      }
+    }
 
     async function loadMatch(root, match) {
       if (!root || !uuid.test(match.id)) return;
@@ -273,7 +285,7 @@
       if (root?.isConnected) library(root, { player: event.detail.player, season: getContext().season });
     });
     global.addEventListener('popstate', () => { for (const dialog of closeOnBack) dialog.close(); });
-    return { loadMatch, openLibrary, openById: async id => {
+    return { loadMatch, loadLatest, openLibrary, openById: async id => {
       if (!uuid.test(id)) return;
       try {
         const [clip] = await catalogue({ p_id: id });

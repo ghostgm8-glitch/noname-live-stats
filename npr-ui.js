@@ -431,7 +431,8 @@
       showFavorite();
       if(state.player)render();
     }
-    return { load, matchHTML, openProfile, setFavorite, matchScore: (id, player) => season?.byMatch.get(id)?.find(row => row.playerId === player)?.breakdown?.rating ?? null };
+    return { load, matchHTML, openProfile, setFavorite, getSeason: () => season,
+      matchScore: (id, player) => season?.byMatch.get(id)?.find(row => row.playerId === player)?.breakdown?.rating ?? null };
   }
 
   global.noNameComparisonHTML = comparisonHTML;

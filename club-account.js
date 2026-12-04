@@ -20,8 +20,6 @@
     ['achievements','Достижения'],['announcements','Сообщения команды'],['new_videos','Новые видео'],
     ['missed_video_push','Видео моих нереализованных моментов'],
   ];
-  const defaultHome=['last','form','season','ratings','leaders','awards'];
-  const webHome=[['season','Итоги сезона'],['favorite','Избранный футболист']];
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   const make = (name, value, css) => {
@@ -130,7 +128,8 @@
       activeDialog?.close();
     }
     function renderShared(){
-      applyPreferences(shared.home?.revision>0?shared.home.value:null,own?(shared.favorite?.value??null):undefined);
+      applyPreferences(shared.home?.revision>0?shared.home.value:null,own?(shared.favorite?.value??null):undefined,
+        own?.account.player_id??null);
     }
     function clearShared(){shared={};saving.clear();preferenceStatus.hidden=true;preferenceStatus.textContent='';renderShared();}
     async function readShared(){
@@ -160,8 +159,8 @@
       const items=make('div');body.append(items);
       const note=make('p','','status');note.setAttribute('role','status');body.append(note);
       function render(){
-        const blocks=shared.home?.value??defaultHome;
-        const order=[...webHome].sort(([left],[right])=>{
+        const blocks=shared.home?.value??global.NoNameHome.defaults;
+        const order=[...global.NoNameHome.blocks].sort(([left],[right])=>{
           const pos=name=>blocks.includes(name)?blocks.indexOf(name):blocks.length;
           return pos(left)-pos(right);
         });

@@ -1,0 +1,171 @@
+(function (global) {
+  'use strict';
+  const defaults = ['last','form','season','ratings','leaders','awards'];
+  const blocks = [
+    ['last','Последний матч'], ['form','Форма команды'], ['season','Итоги сезона'],
+    ['ratingLeader','Лидер сезона'], ['leaders','Лидеры сезона'], ['minutes','Минутная аналитика'],
+    ['awards','Зал славы'], ['ratings','Общий рейтинг'], ['records','Рекорды результативности за матч'],
+    ['favorite','Избранный футболист'], ['latestVideos','Последние видео'],
+    ['myProfile','Мой профиль'], ['myLastMatch','Мой последний матч'], ['myRating','Моя динамика'],
+  ];
+  const date = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium', timeZone:'UTC' });
+  function make(tag, label, style) {
+    const node = document.createElement(tag);
+    if (label != null) node.textContent = label;
+    if (style) node.className = style;
+    return node;
+  }
+  function button(label, action, style) {
+    const node = make('button', label, style);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+  function metric(label, value, color) {
+    const number = make('b', value ?? '—');
+    if (color) number.style.color = color;
+    const row = make('div', null, 'analytical-row');
+    row.append(make('span', label), number);
+    return row;
+  }
+  function connect(root, {openMatch, openPlayer, openAnalytics, crest, portrait, loadVideos}) {
+    const n = global.NoNameNPR;
+    const favorite = root.querySelector('#favoriteHome');
+    const labels = new Map(blocks);
+    const note = value => make('p', value, 'muted');
+    const score = match => match.home_score + ':' + match.away_score;
+    const profile = (name, value, id) => {
+      const link = button(null, () => openPlayer(id), 'home-row');
+      link.innerHTML = portrait(id);
+      link.append(metric(name, n.formatNPR(value), n.getNPRColor(value)));
+      return link;
+    };
+    const result = match => match.home_score > match.away_score ? ['В','Победа','win']
+      : match.home_score < match.away_score ? ['П','Поражение','loss'] : ['Н','Ничья','draw'];
+    function matchButton(match, compact) {
+      const [letter, label, tone] = result(match);
+      const link = button(null, () => openMatch(match.id), compact ? 'home-form-game' : 'home-row');
+      link.dataset.homeMatch = match.id;
+      link.setAttribute('aria-label', match.opponent + '. ' + label + ', ' + score(match));
+      if (compact) {
+        link.append(make('b', letter, tone), make('small', score(match), 'muted'));
+      } else {
+        link.innerHTML = crest(match);
+        const detail = make('span', null, 'home-match-detail');
+        const day = Date.parse(match.match_date ?? '');
+        detail.append(make('b', 'NoName — '+match.opponent),
+          make('small', [Number.isFinite(day) && date.format(day), label].filter(Boolean).join(' · '), 'muted'));
+        link.append(detail, make('strong', score(match), tone));
+      }
+      return link;
+    }
+
+    function render({analysis, source, season, enabled, playerId}) {
+      const active = enabled ?? (playerId ? defaults : [...defaults, 'favorite']);
+      const panels = [];
+      const panel = id => {
+        const node = make('section', null, 'panel home-block');
+        node.dataset.homeBlock = id;
+        node.append(make('h2', labels.get(id)));
+        panels.push(node);
+        return node;
+      };
+      const awards = analysis?.count && (active.includes('leaders') || active.includes('awards')) ? n.clubAchievements(source) : [];
+      const ratings = season && (active.includes('ratings') || active.includes('ratingLeader')) ? n.calculateRanking(season,'all').main : [];
+      const needsHistories = active.includes('records') || playerId && active.some(id => id.startsWith('my'));
+      const histories = analysis?.count && needsHistories ? n.buildPlayerHistories(source).players : [];
+      const player = histories.find(row => row.id === playerId);
+      const appearances = playerId ? season?.byPlayer.get(playerId) ?? [] : [];
+      const latest = analysis?.recent.at(-1);
+      favorite.classList.toggle('club-preference-hidden', !active.includes('favorite'));
+      for (const id of active) {
+        if (id === 'favorite') { panels.push(favorite); continue; }
+        if (id === 'latestVideos') { panel(id).hidden = true; continue; }
+        if (!analysis?.count) continue;
+        if (id === 'last' || id === 'form') {
+          const block = panel(id);
+          if (!latest) {
+            block.append(note('Для выбора последних матчей нужен подтверждённый порядок игр.'));
+          } else if (id === 'last') {
+            block.append(matchButton(latest, false));
+          } else {
+            const form = make('div', null, 'home-form');
+            form.append(...analysis.recent.map(match => matchButton(match, true)));
+            block.append(form);
+          }
+        } else if (id === 'season') {
+          const tiles = make('div', null, 'grid kpis home-kpis');
+          tiles.id = 'seasonKpis';
+          for (const [label, value] of [
+            ['Матчи',analysis.count], ['Победы',analysis.wins], ['Ничьи',analysis.draws], ['Поражения',analysis.losses],
+            ['Забито / пропущено',analysis.scored+':'+analysis.conceded], ['Разница голов',analysis.difference],
+            ['Передачи',analysis.teamMatches===analysis.count?analysis.totals.passes:'—'],
+          ]) {
+            const tile = make('div', null, 'kpi');
+            tile.append(make('b', value), make('span', label));
+            tiles.append(tile);
+          }
+          panel(id).append(tiles);
+        } else if (id === 'ratings' || id === 'ratingLeader') {
+          const block = panel(id);
+          const leaders = ratings.filter(row => row.rank <= (id === 'ratings' ? 3 : 1));
+          if (!leaders.length) block.append(note('Пока нет игроков с местом в рейтинге.'));
+          block.append(...leaders.map(row => profile(row.rank+'. '+row.name,row.mean,row.id)),
+            button('Открыть общую таблицу', () => openAnalytics('ratings')));
+        } else if (id === 'leaders') {
+          const block = panel(id);
+          const leaders = awards.filter(row => ['Лучший бомбардир','Лучший ассистент','Мастер отбора'].includes(row.label));
+          if (!leaders.length) block.append(note('Подтверждённых достижений пока нет.'));
+          for (const row of leaders) {
+            block.append(metric(row.label,row.value),
+              ...row.winners.map(player => button(player.name, () => openPlayer(player.id))));
+          }
+        } else if (id === 'awards') {
+          panel(id).append(metric('Достижения сезона',awards.length),
+            button('Открыть зал славы', () => openAnalytics('awards')));
+        } else if (id === 'minutes') {
+          const {home,away} = analysis.timing.coverage;
+          panel(id).append(metric('Известны минуты голов NoName',n.formatPercent(home)),
+            metric('Известны минуты голов соперников',n.formatPercent(away)),
+            button('Открыть анализ по минутам', () => openAnalytics('timing')));
+        } else if (id === 'records') {
+          const best = histories.flatMap(player => n.personalRecords(n.summarizePlayer(player))
+            .filter(row => row.label === 'Результативные действия').map(row => ({...row,player})))
+            .sort((a,b) => b.value-a.value).slice(0,3);
+          const block = panel(id);
+          if (!best.length) block.append(note('Подтверждённых рекордов пока нет.'));
+          for (const row of best) block.append(button(row.player.name+' · '+row.value, () => openMatch(row.matches[0].id)));
+        } else if (playerId && id === 'myProfile') {
+          const name = season?.players.get(playerId);
+          if (!name) continue;
+          const standing = n.nprStandings(season,'all').get(playerId);
+          const summary = player && n.summarizePlayer(player);
+          const complete = summary?.count && summary.reported === summary.count;
+          panel(id).append(profile(name,standing?.mean,playerId), metric('Место в рейтинге',standing?.rank),
+            metric('Матчи · участие',(summary?.count ?? 0)+' · '+n.formatPercent(n.percent(summary?.count ?? 0,analysis.count))),
+            metric('Голы',complete ? summary.totals.goals : '—'), metric('Голевые передачи',complete ? summary.totals.assists : '—'));
+        } else if (playerId && id === 'myLastMatch') {
+          const block = panel(id);
+          const row = season?.chronological ? appearances.at(-1) : null;
+          if (!row) block.append(note(appearances.length ? 'Порядок матчей не подтверждён.' : 'В этом сезоне участий пока нет.'));
+          else block.append(matchButton(row.match,false), metric('Рейтинг за матч',n.formatNPR(row.breakdown?.rating),n.getNPRColor(row.breakdown?.rating)));
+        } else if (playerId && id === 'myRating') {
+          const block = panel(id);
+          if (!season?.chronological && appearances.length) block.append(note('Для динамики нужен подтверждённый порядок игр.'));
+          if (season?.chronological) for (const row of appearances.slice(-5)) {
+            block.append(metric(row.match.opponent,n.formatNPR(row.breakdown?.rating),n.getNPRColor(row.breakdown?.rating)));
+          }
+          const form = n.calculateRollingForm(appearances,{last:5},season?.chronological ?? false);
+          block.append(metric('Текущая форма',n.formatNPR(form?.mean)),
+            button('Открыть профиль', () => openPlayer(playerId)));
+        }
+      }
+      if (!panels.includes(favorite)) panels.push(favorite);
+      root.replaceChildren(...panels);
+      const videos = root.querySelector('[data-home-block="latestVideos"]');
+      if (videos) void loadVideos(videos);
+    }
+    return {render};
+  }
+  global.NoNameHome = {defaults, blocks, connect};
+})(globalThis);

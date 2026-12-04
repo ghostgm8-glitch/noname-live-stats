@@ -13,7 +13,7 @@ execFileSync(process.execPath, [join(source, 'scripts/release-pwa.cjs'), '--chec
 const version = readFileSync(join(source, 'sw.js'), 'utf8').match(/^const RELEASE = '([^']+)';$/m)?.[1];
 assert.ok(version);
 mkdirSync(destination, { recursive: false });
-const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
+const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'home-ui.js', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
   'highlights.css','club-account.js','club-account.css','club-web-push.js','pwa-install.js'];
 for (const asset of assets) cpSync(join(source, asset), join(destination, asset));
 mkdirSync(join(destination, 'icons'));

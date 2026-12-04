@@ -11,7 +11,7 @@ const check = process.argv[2] === '--check';
 const rebuild = process.argv[3] === '--rebuild';
 const version = check ? current : process.argv[2];
 assert.match(version ?? '', /^\d+\.\d+\.\d+(?:[.-][\da-z]+)*$/, 'Supply a release version or --check');
-const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'highlights-ui.js', 'highlights.css', 'club-account.js',
+const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'home-ui.js', 'highlights-ui.js', 'highlights.css', 'club-account.js',
   'club-account.css', 'club-web-push.js', 'pwa-install.js'];
 const iconNames = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   'icons/apple-touch-icon.png', 'icons/favicon.png'];

@@ -77,6 +77,16 @@ const server=createServer((req,res)=>{
   await page.goto(link(first.id));await page.locator('.clean-score').waitFor({timeout:8000});
   const screenshot=(selector,name)=>page.locator(selector).screenshot({path:join(screenshotDir,name+'.png')});
   mkdirSync(screenshotDir,{recursive:true});
+  await page.locator('[data-tab=home]').click();
+  const homeTab=page.locator('#homeTab');
+  assert.deepEqual(await homeTab.getByRole('heading',{level:2}).allTextContents(),
+   ['Последний матч','Форма команды','Итоги сезона','Общий рейтинг','Лидеры сезона','Зал славы']);
+  assert.equal(await homeTab.locator('[data-home-block=form] button').count(),5);
+  assert.match(await homeTab.locator('#seasonKpis').innerText(),/47:39/);
+  const lastMatch=homeTab.locator('[data-home-block=last] [data-home-match]');
+  assert.match(await lastMatch.innerText(),/Ладога/);
+  await lastMatch.click();
+  assert.match(await page.locator('#matchTitle').innerText(),/Ладога/);
   assert.ok((await page.locator('.clean-score').innerText()).includes(first.opponent));
   assert.equal(await page.locator('#adminArea').isVisible(),false);
   assert.equal(await page.locator('circle.goal-point').count(),ladoga.goals.length);
@@ -328,12 +338,13 @@ const server=createServer((req,res)=>{
   await page.getByText(/11 матчей загружено/).waitFor();
   assert.equal(await retry.count(),0);
   if(winterData){
+   let winterSampleCount=1;
    const winterMatch=winterData.matches[0].match;
    const winterSeason={id:winterMatch.season_id,title:'Зимний кубок — проверка фото',is_published:true,sort_order:2};
    await context.unroute('https://**.supabase.co/**');
    await context.route('https://**.supabase.co/**',route=>{
     const table=new URL(route.request().url()).pathname.split('/').at(-1);
-    const rows=winterData.matches.slice(0,1);
+    const rows=winterData.matches.slice(0,winterSampleCount);
     const query=new URL(route.request().url()).searchParams;
     const map={seasons:[publicSeason,winterSeason],matches:query.get('select')?.replace(/\s/g,'')==='id,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
     if(table==='matches')console.log('Winter matches request',route.request().url(),'rows',map.matches.length);
@@ -382,6 +393,16 @@ const server=createServer((req,res)=>{
    await page.locator('[data-npr-field=scope]').selectOption('gk');
    assert.equal(await winterRanking.locator('tbody tr').count(),1,'Winter goalkeeper ranks after one rated match');
    assert.equal(await page.getByText('До допуска:',{exact:false}).count(),0);
+   await page.locator('[data-tab=home]').click();
+   assert.equal(await page.locator('[data-home-block=form] button').count(),1);
+   assert.ok((await page.locator('[data-home-block=last]').innerText()).includes(winterMatch.opponent));
+   assert.equal(await page.locator('#seasonKpis .kpi').first().innerText(),'1\nМатчи');
+   winterSampleCount=winterData.matches.length;
+   await page.goto(host+'/?season='+winterSeason.id);
+   await homeTab.getByRole('heading',{name:'Итоги сезона'}).waitFor();
+   assert.equal(await homeTab.locator('#seasonKpis .kpi').first().innerText(),winterSampleCount+'\nМатчи');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await screenshot('#homeTab','Home-Winter');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS: five phone/tablet widths plus desktop, enlarged font, match timeline and table, player tabs, all 11 chart points with periods, admission, analytics and preference recovery.');

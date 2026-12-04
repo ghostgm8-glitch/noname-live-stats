@@ -29,7 +29,8 @@ async function main(){
     const requests=[];
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
     const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
-    let homePreference={value:['favorite','season'],revision:2};
+    let homePreference={value:['last','myProfile','season','form'],revision:2};
+    let showSeason=false;
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
@@ -57,6 +58,18 @@ async function main(){
         return route.fulfill({json:response,headers});
       }
       assert.equal(request.headers().authorization,undefined,'public statistics never have an authenticated header');
+      if(showSeason){
+        const table=uri.pathname.split('/').at(-1);
+        const sample={
+          seasons:[{id:'autumn_2026',title:'Осень 2026/27',is_published:true}],
+          matches:[{id:matchId,season_id:'autumn_2026',source_match_no:1,match_date:'2026-10-10',
+            opponent:'Соперник',status:'completed',is_published:true,home_score:2,away_score:1}],
+          players:[{id:'one',name:'Игрок NoName',is_active:true}],
+          match_players:[{match_id:matchId,player_id:'one',position:'att'}],
+          player_match_stats:[{match_id:matchId,player_id:'one'}],
+        };
+        return route.fulfill({json:sample[table]??[],headers});
+      }
       return route.fulfill({json:[],headers});
     });
     const page=await context.newPage();
@@ -68,6 +81,10 @@ async function main(){
     await page.getByText('Пока нет опубликованных сезонов.',{exact:true}).waitFor();
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     assert.equal(await page.getByText('Управление публикацией',{exact:true}).count(),0);
+    showSeason=true;
+    await page.reload();
+    await page.getByRole('heading',{name:'Итоги сезона'}).waitFor();
+    assert.equal(await page.locator('[data-home-block=myProfile]').count(),0);
     await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByLabel('E-mail',{exact:true}).fill('fixture@example.invalid');
     await page.getByLabel('Пароль',{exact:true}).fill('fixture-password');
@@ -80,10 +97,13 @@ async function main(){
     await page.getByText('Браузер не завершил подключение уведомлений. Проверь интернет и повтори попытку.',{exact:true}).waitFor();
     assert.ok(await enablePush.isEnabled());
     assert.ok(!requests.some(r=>r.action==='push_register'));
+    const activeBlocks=()=>page.locator('#homeTab [data-home-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.homeBlock));
+    assert.deepEqual(await activeBlocks(),['last','myProfile','season','form']);
     await page.getByRole('button',{name:'Настройки главной',exact:true}).click();
     await page.getByRole('button',{name:'✓ Итоги сезона',exact:true}).click();
     await page.getByText('Сохранено.',{exact:true}).waitFor();
-    assert.deepEqual(homePreference,{value:['favorite'],revision:3});
+    assert.deepEqual(homePreference,{value:['last','myProfile','form'],revision:3});
+    assert.deepEqual(await activeBlocks(),['last','myProfile','form']);
     assert.ok(!(await page.locator('#seasonKpis').isVisible()));
     await page.goto(home+'/?notice='+noticeId);
     await page.waitForURL(url=>url.searchParams.get('match')===matchId&&url.searchParams.get('view')==='players');
@@ -107,6 +127,7 @@ async function main(){
     await page.getByRole('button',{name:'Выйти',exact:true}).click();
     await page.getByRole('dialog').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),null);
+    assert.equal(await page.locator('[data-home-block=myProfile]').count(),0);
     assert.ok(requests.some(r=>r.action==='signout'));
     const cachedPaths=await page.evaluate(async()=>{
       const keys=await caches.keys();
