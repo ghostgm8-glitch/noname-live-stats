@@ -9,10 +9,14 @@ const chance = '00000000-0000-4000-8000-000000000003';
 const id = '00000000-0000-4000-8000-000000000004';
 const hidden = '00000000-0000-4000-8000-000000000005';
 const chanceClip = '00000000-0000-4000-8000-000000000006';
+const card = '00000000-0000-4000-8000-000000000007';
+const cardClip = '00000000-0000-4000-8000-000000000008';
 const clip = { id, match_id: match, goal_id: goal, kind: 'goal_noname', title: 'Гол NoName', duration_ms: 12000,
   opponent: 'Соперник', minute: 5, player_name: 'Футболист', assist_name: 'Ассистент', has_thumbnail: false };
 const missed = { ...clip, id: chanceClip, goal_id: null, chance_id: chance, kind: 'missed_chance',
   title: 'Нереализованный момент', minute: 8, player_name: 'Игрок момента', assist_name: null };
+const booking = { ...clip, id: cardClip, goal_id: null, card_id: card, kind: 'yellow_card',
+  title: 'Жёлтая карточка', minute: 40, assist_name: null };
 const origin = 'https://noname.example.test';
 const api = 'https://db.example.test';
 const media = 'https://media.example.test';
@@ -32,7 +36,7 @@ async function main() {
             <b>5′</b><span><strong class="home-goal">Гол · NoName</strong><small>Футболист</small><small>ГП · Ассистент</small></span><b>1:0</b>
           </div></div>
         <h3>Второй тайм</h3><div data-highlight-group="second">
-          <div class="clean-event" data-event-kind="card" data-minute="40"><b>40′</b><span>Жёлтая карточка</span></div>
+          <div class="clean-event" data-event-kind="card" data-event-id="${card}" data-minute="40"><b>40′</b><span>Жёлтая карточка</span></div>
         </div></main><section id="profile" class="panel" hidden><h2>Видео футболиста</h2><div id="profile-videos"></div></section></body></html>` }));
     await page.route(api + '/**', async route => {
       const request = route.request();
@@ -46,7 +50,7 @@ async function main() {
         { id: chance, match_id: match, minute: 8, player_name: 'Игрок момента' },
       ] });
       if (url.pathname.endsWith('highlights_videos')) return route.fulfill({
-        status: 200, headers, json: data.p_id === hidden ? [] : data.p_player ? [clip] : [clip, missed],
+        status: 200, headers, json: data.p_id === hidden ? [] : data.p_player ? [clip] : [clip, missed, booking],
       });
       sign.push([data.action,data.id]);
       return route.fulfill({ status: 200, headers, json: { url: media + '/clip.mp4?signature=temporary' } });
@@ -71,7 +75,7 @@ async function main() {
       await page.locator('#match').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Timeline.png') });
     }
     await page.getByLabel('События').selectOption('video');
-    assert.equal(await page.locator('#match [data-event-kind]:visible').count(), 2);
+    assert.equal(await page.locator('#match [data-event-kind]:visible').count(), 3);
     await page.locator('[data-event-kind="goal"]').getByRole('button', { name: /Смотреть видео/ }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog video').evaluate(video => video.autoplay), false);
@@ -81,6 +85,11 @@ async function main() {
     await page.locator('[data-event-kind="chance"]').getByRole('button', { name: /Смотреть видео/ }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog h2').textContent(), 'Нереализованный момент');
+    await page.getByRole('button', { name: 'Закрыть' }).click();
+    await page.locator('dialog').waitFor({ state: 'detached' });
+    await page.locator('[data-event-kind="card"]').getByRole('button', { name: /Смотреть видео/ }).click();
+    await page.locator('dialog video[src]').waitFor();
+    assert.equal(await page.locator('dialog h2').textContent(), 'Жёлтая карточка');
     await page.getByRole('button', { name: 'Закрыть' }).click();
     await page.locator('dialog').waitFor({ state: 'detached' });
     await page.evaluate(() => {
@@ -94,7 +103,7 @@ async function main() {
     if (screenshots) await page.locator('#profile').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Player.png') });
     await page.evaluate(id => hl.openById(id), hidden);
     assert.equal(await page.locator('dialog[open] h2').textContent(), 'Видео недоступно');
-    assert.deepEqual(sign, [['play',id],['play',chanceClip]], 'hidden public link must not request a signed URL');
+    assert.deepEqual(sign, [['play',id],['play',chanceClip],['play',cardClip]], 'hidden public link must not request a signed URL');
     console.log('PASS Web Highlights: timeline, filters, on-demand player, profile and hidden share links');
   } finally { await browser.close(); }
 }

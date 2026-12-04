@@ -1,6 +1,6 @@
 (function (global) {
   'use strict';
-  const labels = { goal_noname: 'Гол NoName', goal_opponent: 'Гол соперника', missed_chance: 'Нереализованный момент' };
+  const labels = { goal_noname: 'Гол NoName', goal_opponent: 'Гол соперника', missed_chance: 'Нереализованный момент', yellow_card: 'Жёлтая карточка', red_card: 'Красная карточка' };
   const make = (name, value, style) => {
     const node = document.createElement(name);
     if (value) node.textContent = value;
@@ -79,7 +79,7 @@
         button('Повторить загрузку', () => { void setMedia(); }),
         button('Скачать', async () => {
           try {
-            const url = await media(clip.id, 'download', ['NoName', clip.opponent, labels[clip.kind], clip.minute + 'мин'].filter(Boolean).join('-'));
+            const url = await media(clip.id, 'download', ['NoName', clip.opponent, labels[clip.kind], clip.minute == null ? null : clip.minute + 'мин'].filter(Boolean).join('-'));
             if (dialog.open) { const anchor = make('a'); anchor.href = url; anchor.download = ''; anchor.click(); }
           } catch (error) { notice.textContent = error.message; }
         }),
@@ -129,7 +129,7 @@
         thumbnail.append(img);
         observer.observe(thumbnail);
       }
-      box.append(thumbnail, make('strong', clip.minute + '′ · ' + (labels[clip.kind] ?? clip.title)),
+      box.append(thumbnail, make('strong', (clip.minute == null ? '' : clip.minute + '′ · ') + (labels[clip.kind] ?? clip.title)),
         make('small', [clip.opponent, clip.match_date && new Date(clip.match_date).toLocaleDateString('ru-RU'),
           Math.round(clip.duration_ms / 1000) + ' с'].filter(Boolean).join(' · ')),
         make('small', [clip.player_name, clip.assist_name && 'ГП · ' + clip.assist_name].filter(Boolean).join(' · ')),
@@ -249,7 +249,7 @@
         }
         const [clips, chances] = await Promise.all([videos, request('/rest/v1/rpc/highlights_match_chances', { p_match_id: match.id })]);
         if (!groups[0].isConnected) return;
-        const byEvent = new Map(clips.map(clip => [clip.goal_id ?? clip.chance_id, clip]));
+        const byEvent = new Map(clips.map(clip => [clip.goal_id ?? clip.chance_id ?? clip.card_id, clip]));
         const eventFilter = select('События', [['all','Все события'], ['goal','Голы'], ['chance','Нереализованные моменты'], ['card','Карточки'], ['video','С видео']]);
         eventFilter.field.value = state.get(match.id) || 'all';
         root.querySelector('[data-highlight-filters]')?.replaceChildren(eventFilter.wrapper);
