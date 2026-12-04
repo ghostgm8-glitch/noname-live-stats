@@ -25,6 +25,11 @@ async function main(){
       window.setTimeout=(callback,delay,...args)=>nativeSetTimeout(callback,delay===15000?250:delay,...args);
       Object.defineProperty(Notification,'permission',{get:()=> 'granted'});
       PushManager.prototype.subscribe=()=>new Promise(()=>{});
+      window.presentedNotificationTags=new Set();
+      ServiceWorkerRegistration.prototype.getNotifications=async ({tag}={})=>
+        [...window.presentedNotificationTags].filter(candidate=>!tag||tag===candidate).map(tag=>({
+          tag,close:()=>window.presentedNotificationTags.delete(tag),
+        }));
     });
     const requests=[];
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
@@ -126,6 +131,23 @@ async function main(){
     await page.reload();
     const bell=page.getByRole('button',{name:'Уведомления 18',exact:true});
     await bell.waitFor();
+    const firstTag='noname-'+notices[0].id;
+    const lastTag='noname-'+notices.at(-1).id;
+    const middleTag='noname-'+notices[8].id;
+    const foreignTag='noname-'+matchId;
+    const unrelatedTag='other-application-notice';
+    await page.evaluate(tags=>{
+      tags.forEach(tag=>window.presentedNotificationTags.add(tag));
+    },[firstTag,lastTag,middleTag,foreignTag,unrelatedTag]);
+    const displayed=()=>page.evaluate(async()=>{
+      const registration=await navigator.serviceWorker.ready;
+      return (await registration.getNotifications()).map(notice=>notice.tag);
+    });
+    const waitForDismissal=tag=>page.waitForFunction(async tag=>{
+      const registration=await navigator.serviceWorker.ready;
+      return (await registration.getNotifications({tag})).length===0;
+    },tag);
+    assert.ok((await displayed()).includes(firstTag));
     await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
     await bell.click();
     const cards=page.locator('.club-notice');
@@ -139,15 +161,20 @@ async function main(){
     await page.waitForFunction(()=>!document.querySelector('.club-notice')?.classList.contains('unread'));
     assert.ok(notices[0].read_at);
     await page.waitForFunction(()=>Number(document.querySelector('#clubUnread').textContent)<18);
+    await waitForDismissal(firstTag);
     assert.equal(notices.at(-1).read_at,null,'The card below the visible area stays unread');
+    assert.ok((await displayed()).includes(lastTag),'Unread entries remain in the system tray');
     assert.equal(await page.getByRole('button',{name:/Отметить прочитанным/}).count(),0);
     await cards.last().scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>!Array.from(document.querySelectorAll('.club-notice')).at(-1)?.classList.contains('unread'));
     assert.ok(notices.at(-1).read_at);
+    await waitForDismissal(lastTag);
     assert.equal(requests.filter(r=>r.operation==='open'&&r.id===notices[0].id).length,1);
     assert.ok(notices.some(row=>!row.read_at),'Scrolling past a card briefly does not mark the entire inbox');
     await page.getByRole('button',{name:'Прочитать все',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#clubUnread').textContent==='');
+    await waitForDismissal(middleTag);
+    assert.deepEqual((await displayed()).sort(),[foreignTag,unrelatedTag].sort());
     assert.ok(notices.every(row=>row.read_at));
     await page.getByRole('button',{name:'Закрыть',exact:true}).click();
     await page.getByRole('button',{name:'Профиль',exact:true}).click();

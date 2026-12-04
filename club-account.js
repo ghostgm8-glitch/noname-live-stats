@@ -112,6 +112,7 @@
         throw error;
       }
     }
+    const dismissReadPush=id=>{void global.NoNameClubWebPush?.dismissRead(privateRequest,id).catch(()=>{});};
     function renderBadge(count){
       badge.textContent=count>0?String(count):'';
       bell.setAttribute('aria-label',count>0?'Уведомления '+count:'Уведомления');
@@ -303,6 +304,7 @@
         if(own){
           void poll(true);
           void readShared();
+          dismissReadPush();
           void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{});
         }else clearShared();
         document.dispatchEvent(new CustomEvent('noname-club-identity'));
@@ -417,6 +419,7 @@
               notice.read_at=read.read_at;
               row.classList.remove('unread');
               observer.unobserve(row.firstElementChild);
+              dismissReadPush(read.id);
               void poll(true);
             }
             return read;
@@ -491,7 +494,12 @@
       };
       const readAll=button('Прочитать все',async()=>{
         id=undefined;
-        try{await privateRequest('notifications',{operation:'read_all'});void load();void poll(true);}
+        try{
+          await privateRequest('notifications',{operation:'read_all'});
+          dismissReadPush();
+          void load();
+          void poll(true);
+        }
         catch(error){list.prepend(make('p',error.message));}
       });
       if(id)body.append(button('Все уведомления',event=>{

@@ -3,6 +3,7 @@
   const storage='noname.club.webPush';
   const promptKey='noname.club.webPushPrompt';
   const deviceKey='noname.club.deviceProof';
+  const noticeTag=/^noname-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
   const supported=()=>('PushManager' in window)&&('Notification' in window)&&('serviceWorker' in navigator);
   const decode=value=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
   const installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -144,5 +145,18 @@
     if(config.public_key&&optedIn())await subscribe(request,config.public_key,true);
     else await disconnect(request);
   }
-  global.NoNameClubWebPush={settings,disconnect,reconcile,offer};
+  async function dismissRead(request,confirmedId){
+    if(!supported())return;
+    const revision=deviceRevision;
+    const reg=await navigator.serviceWorker.getRegistration();
+    const notices=await reg?.getNotifications?.(confirmedId?{tag:'noname-'+confirmedId}:{})??[];
+    await Promise.allSettled(notices.map(async notice=>{
+      const id=noticeTag.exec(notice.tag)?.[1];
+      if(!id||revision!==deviceRevision||(confirmedId&&confirmedId!==id))return;
+      const read=confirmedId===id||
+        (await request('notifications',{operation:'peek',id})).result?.some(item=>item.id===id&&item.read_at);
+      if(read&&revision===deviceRevision)notice.close();
+    }));
+  }
+  global.NoNameClubWebPush={settings,disconnect,reconcile,offer,dismissRead};
 })(globalThis);
