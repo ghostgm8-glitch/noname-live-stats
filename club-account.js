@@ -58,7 +58,7 @@
     const badge=document.getElementById('clubUnread');
     const endpoint=base+'/functions/v1/club-web-account';
     let session=readSession(), own=null, revision=0, activeDialog, refreshJob, returnRoute;
-    let lastPoll=0, polling=false;
+    let lastPoll=0, polling=false, pollAgain=false;
     let shared={};
     const saving=new Set();
     const preferenceStatus=document.getElementById('clubPreferenceStatus');
@@ -383,11 +383,15 @@
       }));
     }
     async function poll(force=false){
-      if(!own||polling||document.hidden||(!force&&Date.now()-lastPoll<30000))return;
+      if(!own||document.hidden||(!force&&Date.now()-lastPoll<30000))return;
+      if(polling){if(force)pollAgain=true;return;}
       lastPoll=Date.now();polling=true;
       try{const value=await privateRequest('notifications',{operation:'count'});renderBadge(value.result);}
       catch{if(session&&own)void loadCabinet();}
-      finally{polling=false;}
+      finally{
+        polling=false;
+        if(pollAgain){pollAgain=false;void poll(true);}
+      }
     }
     async function inbox(id){
       if(!session||!own){
@@ -396,38 +400,109 @@
         return;
       }
       const body=dialog('Уведомления');
+      const panel=body.closest('dialog');
       const list=make('div','','club-notices');
+      const opening=new Map();
+      const cards=new Map();
+      const timers=new Map();
+      const visible=()=>panel.open&&activeDialog===panel&&!document.hidden;
+      let generation=0;
+
+      function markRead(notice,row){
+        if(notice.read_at)return Promise.resolve(notice);
+        if(!opening.has(notice.id)){
+          const task=privateRequest('notifications',{operation:'open',id:notice.id}).then(({result})=>{
+            const read=result?.[0];
+            if(read?.read_at){
+              notice.read_at=read.read_at;
+              row.classList.remove('unread');
+              observer.unobserve(row.firstElementChild);
+              void poll(true);
+            }
+            return read;
+          }).finally(()=>opening.delete(notice.id));
+          opening.set(notice.id,task);
+        }
+        return opening.get(notice.id);
+      }
+      const observer=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          const heading=entry.target;
+          const row=heading.parentElement;
+          clearTimeout(timers.get(row));
+          timers.delete(row);
+          if(!visible()||entry.intersectionRatio<1)continue;
+          const notice=cards.get(heading);
+          if(!notice)continue;
+          timers.set(row,setTimeout(async()=>{
+            timers.delete(row);
+            if(!visible()||!row.isConnected)return;
+            try{
+              const read=await markRead(notice,row);
+              if(id===notice.id&&visible()){
+                id=undefined;
+                if(read)openNotice(read.route);
+              }
+            }catch{
+              // A visible card can be retried after scrolling back or returning to the tab.
+            }
+          },450));
+        }
+      },{root:panel,rootMargin:'0px 0px -24px 0px',threshold:1});
+      const observe=()=>{
+        observer.disconnect();
+        timers.forEach(clearTimeout);
+        timers.clear();
+        if(visible())for(const [heading,notice] of cards){
+          if(heading.isConnected&&(!notice.read_at||id===notice.id))observer.observe(heading);
+        }
+      };
+      document.addEventListener('visibilitychange',observe);
+      panel.addEventListener('close',()=>{
+        observe();
+        document.removeEventListener('visibilitychange',observe);
+      },{once:true});
       const load=async()=>{
+        const request=++generation;
+        cards.clear();
+        observe();
         list.replaceChildren(make('p','Загрузка…'));
         try {
-          const value=await privateRequest('notifications',{operation:id?'open':'list',id});
-          if(!body.isConnected)return;
-          if(id){
-            id=undefined;
-            if(openNotice(value.result[0]?.route))return;
-          }
-          if(!value.result.length){list.replaceChildren(make('p','Уведомлений пока нет.'));return;}
+          const value=await privateRequest('notifications',{operation:id?'peek':'list',id});
+          if(!panel.open||request!==generation)return;
+          if(!value.result.length){list.replaceChildren(make('p',id?'Уведомление недоступно.':'Уведомлений пока нет.'));return;}
           list.replaceChildren(...value.result.map(notice=>{
             const row=make('article','',notice.read_at?'club-notice':'club-notice unread');
-            row.append(make('h3',notice.title),make('p',notice.body),make('small',new Date(notice.created_at).toLocaleString('ru-RU')));
-            row.append(button(notice.read_at?'Открыть':'Отметить прочитанным и открыть',async()=>{
+            const heading=make('h3',notice.title);
+            cards.set(heading,notice);
+            row.append(heading,make('p',notice.body),make('small',new Date(notice.created_at).toLocaleString('ru-RU')));
+            if(notice.route?.type!=='message')row.append(button('Открыть',async()=>{
               try{
-                const read=await privateRequest('notifications',{operation:'open',id:notice.id});
-                row.classList.remove('unread');void poll(true);
-                const route=read.result?.[0]?.route;
-                if(route)openNotice(route);
+                const read=await markRead(notice,row);
+                if(visible()&&read)openNotice(read.route);
               }catch(error){row.append(make('p',error.message));}
             }));
             return row;
           }));
-        }catch(error){list.replaceChildren(make('p',error.message),button('Повторить',()=>{void load();}));}
+          observe();
+        }catch(error){
+          if(panel.open&&request===generation)list.replaceChildren(make('p',error.message),button('Повторить',()=>{void load();}));
+        }
       };
-      body.append(button('Прочитать все',async()=>{
+      const readAll=button('Прочитать все',async()=>{
+        id=undefined;
         try{await privateRequest('notifications',{operation:'read_all'});void load();void poll(true);}
         catch(error){list.prepend(make('p',error.message));}
-      }),list);
+      });
+      if(id)body.append(button('Все уведомления',event=>{
+        event.currentTarget.remove();
+        id=undefined;
+        readAll.hidden=false;
+        void load();
+      }));
+      readAll.hidden=!!id;
+      body.append(readAll,list);
       await load();
-      if(id)void poll(true);
     }
     function openNotice(route){
       if(!route)return false;

@@ -29,6 +29,9 @@ async function main(){
     const requests=[];
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
     const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
+    const sentAt='2026-10-10T18:00:00Z';
+    let notices=[{id:noticeId,title:'Статистика матча',body:'Итоги уже доступны.',created_at:sentAt,read_at:null,
+      route:{type:'match_player',match_id:matchId,season_id:'autumn_2026'}}];
     let homePreference={value:['last','myProfile','season','form'],revision:2};
     let showSeason=false;
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
@@ -47,14 +50,21 @@ async function main(){
           }
           return route.fulfill({json:{result:homePreference},headers});
         }
+        if(body.action==='notifications'){
+          const item=notices.find(row=>row.id===body.id);
+          if(body.operation==='open'&&item)item.read_at??=sentAt;
+          if(body.operation==='read_all')notices.forEach(row=>{row.read_at??=sentAt;});
+          const result=body.operation==='count'?notices.filter(row=>!row.read_at).length
+            :body.operation==='list'?notices
+            :body.operation==='read_all'?true:item?[item]:[];
+          return route.fulfill({json:{result},headers});
+        }
         const response=body.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :body.action==='push_config'?{public_key:'B'+'A'.repeat(86)}
           :body.action==='signout'?{ok:true}:body.action==='profile'?{
             account:{status:'active',player_id:'one',player_name:body.session==='sealed-other'?'Другой игрок':'Игрок NoName'},
             email:'fixture@example.invalid',debt:{player_id:'one',rubles:body.session==='sealed-other'?null:2000},
-          }:body.operation==='count'?{result:1}:body.operation==='open'?{result:[{
-            id:noticeId,route:{type:'match_player',match_id:matchId,season_id:'autumn_2026'},
-          }]}:{result:[]};
+          }:{result:[]};
         return route.fulfill({json:response,headers});
       }
       assert.equal(request.headers().authorization,undefined,'public statistics never have an authenticated header');
@@ -107,7 +117,39 @@ async function main(){
     assert.ok(!(await page.locator('#seasonKpis').isVisible()));
     await page.goto(home+'/?notice='+noticeId);
     await page.waitForURL(url=>url.searchParams.get('match')===matchId&&url.searchParams.get('view')==='players');
-    assert.ok(requests.some(r=>r.operation==='open'&&r.id===noticeId));
+    assert.deepEqual(requests.filter(r=>r.id===noticeId).map(r=>r.operation),['peek','open']);
+    notices=Array.from({length:18},(_,index)=>({
+      id:'c94cca58-2e6f-4f48-a7f9-'+String(index+1).padStart(12,'0'),
+      title:'Сообщение '+(index+1), body:'Текст клубного уведомления.', created_at:sentAt,
+      read_at:null,route:{type:'message'},
+    }));
+    await page.reload();
+    const bell=page.getByRole('button',{name:'Уведомления 18',exact:true});
+    await bell.waitFor();
+    await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
+    await bell.click();
+    const cards=page.locator('.club-notice');
+    await cards.first().waitFor();
+    await page.waitForTimeout(600);
+    assert.ok(notices.every(row=>!row.read_at),'A hidden tab does not acknowledge the inbox');
+    await page.evaluate(()=>{
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(()=>!document.querySelector('.club-notice')?.classList.contains('unread'));
+    assert.ok(notices[0].read_at);
+    await page.waitForFunction(()=>Number(document.querySelector('#clubUnread').textContent)<18);
+    assert.equal(notices.at(-1).read_at,null,'The card below the visible area stays unread');
+    assert.equal(await page.getByRole('button',{name:/Отметить прочитанным/}).count(),0);
+    await cards.last().scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>!Array.from(document.querySelectorAll('.club-notice')).at(-1)?.classList.contains('unread'));
+    assert.ok(notices.at(-1).read_at);
+    assert.equal(requests.filter(r=>r.operation==='open'&&r.id===notices[0].id).length,1);
+    assert.ok(notices.some(row=>!row.read_at),'Scrolling past a card briefly does not mark the entire inbox');
+    await page.getByRole('button',{name:'Прочитать все',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#clubUnread').textContent==='');
+    assert.ok(notices.every(row=>row.read_at));
+    await page.getByRole('button',{name:'Закрыть',exact:true}).click();
     await page.getByRole('button',{name:'Профиль',exact:true}).click();
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     const secondTab=await context.newPage();
@@ -141,7 +183,7 @@ async function main(){
     await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
     assert.equal(await page.locator('.club-debt').count(),0);
     assert.deepEqual(pageErrors,[]);
-    console.log('PASS Web Club: public tabs, private cabinet, notification routing, account switching, logout, offline shell and static-only cache');
+    console.log('PASS Web Club: private cabinet, visible-only notification reads, push routing, account switching, logout and static-only cache');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
