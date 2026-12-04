@@ -1,7 +1,7 @@
-const RELEASE = '3.1.3-winter.1';
+const RELEASE = '3.1.3-winter.2';
 const CACHE_PREFIX = 'noname-public-shell-';
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"2b79d28d3831a630adec91eccb57bae7a929872171d6bb9dd3b883f2545a6037","./npr-engine.js?v=3.1.3-winter.1":"3cc5ead4dd9edb08f846423c673a3a336650b5bf1f10160163bc7b0e1bc53e9d","./npr-ui.js?v=3.1.3-winter.1":"5d01c38c98fe30eab645a3fe460d3a25b52fd1c7e0f2c44a1977c97d9882b76f","./npr.css?v=3.1.3-winter.1":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b","./highlights-ui.js?v=3.1.3-winter.1":"fa6da1a517b91a9ee0be99e24efc7f1c304361daa3969eb5f28c861e2e38fdaa","./highlights.css?v=3.1.3-winter.1":"ee27e4d7dd03e783beb5ad6fee64ba1a64129add1be5eb0f5eb690758cf20405","./club-account.js?v=3.1.3-winter.1":"5e7a4c05f576392e2de67bfc2667169733ddbc9ee98bdc952e5696ac0237da51","./club-account.css?v=3.1.3-winter.1":"ef0f4a6d86ab0bc5fe3a4e674610dcf3e0676d57683f18be0336ff422d04ce42","./club-web-push.js?v=3.1.3-winter.1":"70c666f3506f2e8b0e752721f3e5ccb2266551bc3b024e470ec96964f1b1a605","./pwa-install.js?v=3.1.3-winter.1":"e27cbc0e197d8df6ee4e3340e70a413153578d6d3f65cb934e52e64d9844dc88","./manifest.webmanifest?v=3.1.3-winter.1":"269fc1a28236a170d564f698dbac30650b7c4685fbf84925eefd71013513ff66","./icons/icon-192.png?v=3.1.3-winter.1":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.1.3-winter.1":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.1.3-winter.1":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.1.3-winter.1":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.1.3-winter.1":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
+const INTEGRITY = {"./index.html":"62c93b78269f100fd3b8fb2b9aec13eb06120e6051658d592778995c67e307bc","./npr-engine.js?v=3.1.3-winter.2":"3cc5ead4dd9edb08f846423c673a3a336650b5bf1f10160163bc7b0e1bc53e9d","./npr-ui.js?v=3.1.3-winter.2":"5d01c38c98fe30eab645a3fe460d3a25b52fd1c7e0f2c44a1977c97d9882b76f","./npr.css?v=3.1.3-winter.2":"3441388c706f5ba0f22dc695a4d62bd9147f5ad6776313561d6bfa5bed26318b","./highlights-ui.js?v=3.1.3-winter.2":"fa6da1a517b91a9ee0be99e24efc7f1c304361daa3969eb5f28c861e2e38fdaa","./highlights.css?v=3.1.3-winter.2":"ee27e4d7dd03e783beb5ad6fee64ba1a64129add1be5eb0f5eb690758cf20405","./club-account.js?v=3.1.3-winter.2":"5e7a4c05f576392e2de67bfc2667169733ddbc9ee98bdc952e5696ac0237da51","./club-account.css?v=3.1.3-winter.2":"ef0f4a6d86ab0bc5fe3a4e674610dcf3e0676d57683f18be0336ff422d04ce42","./club-web-push.js?v=3.1.3-winter.2":"70c666f3506f2e8b0e752721f3e5ccb2266551bc3b024e470ec96964f1b1a605","./pwa-install.js?v=3.1.3-winter.2":"e27cbc0e197d8df6ee4e3340e70a413153578d6d3f65cb934e52e64d9844dc88","./manifest.webmanifest?v=3.1.3-winter.2":"29606bffb672b018b0ba80b6c411c08e143dd04f330422ae3392ca833db26759","./icons/icon-192.png?v=3.1.3-winter.2":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.1.3-winter.2":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.1.3-winter.2":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.1.3-winter.2":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.1.3-winter.2":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
 const STATIC = ['./icons/noname-mark.png', './icons/notification-badge.png'];
 const CACHE_NAME = CACHE_PREFIX + RELEASE + '-' + INTEGRITY[SHELL].slice(0, 12);
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
@@ -91,14 +91,14 @@ async function currentPushBinding(binding){
   return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')===binding;
 }
 self.addEventListener('push',event=>{
-  let id,binding;
-  try{({id,binding}=event.data?.json()??{});}catch{return;}
+  let id,binding,preview;
+  try{({id,binding,preview}=event.data?.json()??{});}catch{return;}
   if(typeof id!=='string'||!noticeIds.test(id))return;
   event.waitUntil((async()=>{
     if(!await currentPushBinding(binding))return;
     await Promise.all([
-    self.registration.showNotification('NoName LIVE STATS',{
-      body:'Открой приложение, чтобы посмотреть новое уведомление.',
+    self.registration.showNotification(typeof preview?.title==='string' && preview.title.length<=100 ? preview.title : 'NoName LIVE STATS',{
+      body:typeof preview?.body==='string' && preview.body.length<=240 ? preview.body : 'Открой приложение, чтобы посмотреть новое уведомление.',
       icon:new URL('./icons/icon-192.png?v='+RELEASE,self.registration.scope).href,
       badge:new URL('./icons/notification-badge.png',self.registration.scope).href,
       tag:'noname-'+id,data:{id,binding},
