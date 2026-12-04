@@ -63,7 +63,7 @@ const server=createServer((req,res)=>{
    if(path)return route.fulfill({path,contentType:/\.png(?:$|\?)/i.test(route.request().url())?'image/png':'image/jpeg'});
    const url=route.request().url();
    // Keep source URL and image layout assertions independent of the league CDN.
-   if(url==='https://hb.bizmrg.com/st.sflspb.ru/player/8475/photo/698f79d571400_200x200.jpg' ||
+   if(new URL(url).pathname.endsWith('/player/8475/photo/698f79d571400_200x200.jpg') ||
       winterData && [...data.matches,...winterData.matches].some(row=>[
        ...Object.values(row.match.source_payload?.sfl_media?.portraits??{}),
        row.match.source_payload?.sfl_media?.crest,row.match.source_payload?.sfl?.crest,
@@ -351,8 +351,8 @@ const server=createServer((req,res)=>{
    console.log('PASS: winter crest loaded, stage label and red selection');
    await page.locator('[data-tab=players]').click();
    await page.locator('[data-npr-field=player]').selectOption('sfl-player-8475');
-   const photo=page.locator('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').first();
-   await photo.waitFor({state:'attached'});
+   const photo=page.locator('#playersTab img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').filter({visible:true}).first();
+   await photo.waitFor();
    await photo.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('img.sfl-portrait[src*="698f79d571400_200x200.jpg"]')).some(img=>img.complete&&img.naturalWidth>0&&!img.hidden),null,{timeout:20000});
    await page.locator('[data-npr-field=player]').selectOption('p1795098866211');
