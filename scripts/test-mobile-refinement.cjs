@@ -81,6 +81,17 @@ async function run() {
   const sandbox = vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(root,'npr-engine.js'),'utf8'),sandbox);
   const engine = sandbox.NoNameNPR;
+  for (const [color, values] of [
+    ['#FF858D', [1, 4.99, 4.994]],
+    ['#FF8C42', [4.995, 5, 5.5, 5.99, 5.994]],
+    ['#E0E0E7', [5.995, 6, 6.99, 6.994]],
+    ['#9DD59B', [6.995, 7, 7.99, 7.994]],
+    ['#59D99B', [7.995, 8, 8.99, 8.994]],
+    ['#E6BD71', [8.995, 9, 10]],
+    ['#A5A5B0', [null, undefined, NaN, 0]],
+  ]) {
+    for (const value of values) assert.equal(engine.getNPRColor(value), color, 'NPR color for ' + value);
+  }
   const tableCode = fs.readFileSync(path.join(root,'npr-ui.js'),'utf8');
   vm.runInContext(tableCode,sandbox);
   const missingCase = JSON.parse(JSON.stringify(sources[1]));
@@ -165,6 +176,14 @@ async function run() {
       for (const [id,values] of Object.entries(expected)) for (const key of columns) {
         if (values[key]===null || rendered[id][key]===null) assert.equal(rendered[id][key],values[key],id+' '+key);
         else assert.ok(Math.abs(rendered[id][key]-values[key])<1e-10,id+' '+key);
+      }
+      const ratingColors = await totals.locator('tbody [data-stat=rating]').evaluateAll(cells=>cells.map(cell=>[
+        cell.dataset.value, getComputedStyle(cell).color,
+      ]));
+      for (const [value, color] of ratingColors) {
+        const hex = engine.getNPRColor(value === undefined ? null : Number(value));
+        const rgb = hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+        assert.equal(color, 'rgb(' + rgb.join(', ') + ')');
       }
     }
     for (const key of ['passing','attack','defence','discipline','keeper']) {
