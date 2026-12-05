@@ -11,6 +11,10 @@ on:
         description: Identifies the publication request
         required: true
         type: string
+      target_commit:
+        description: Confirms the approved production commit
+        required: false
+        type: string
 
 permissions: {}
 concurrency:
@@ -25,6 +29,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Verify the selected release
+        env:
+          TARGET_COMMIT: ${{ inputs.target_commit }}
+        run: test -z "$TARGET_COMMIT" || test "$TARGET_COMMIT" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

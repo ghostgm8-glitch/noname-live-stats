@@ -595,6 +595,7 @@
     profileButton.addEventListener('click',()=>{void loadCabinet(true);});
     bell.addEventListener('click',()=>{void inbox();});
     window.addEventListener('focus',()=>{if(session){void loadCabinet();void poll();}});
+    window.addEventListener('online',()=>{if(session)void loadCabinet();});
     window.addEventListener('offline',()=>{
       own=null;renderBadge(0);
       clearShared();

@@ -211,12 +211,15 @@
       [season, match, player, kind, sort].forEach(control => control.field.addEventListener('change', () => { void read(); }));
       root.replaceChildren(filters, feedback, cards, more);
       void read();
+      return () => { if(root.isConnected)void read(); };
     }
     const openLibrary = options => {
-      const { body } = modal(options.match ? 'Все видео матча' : 'NoName Highlights');
+      const { body, dialog } = modal(options.match ? 'Все видео матча' : 'NoName Highlights');
       const root = make('div');
       body.append(root);
-      library(root, options);
+      const refresh = library(root, options);
+      global.addEventListener('online',refresh);
+      dialog.addEventListener('close',()=>global.removeEventListener('online',refresh),{once:true});
     };
     async function loadLatest(root) {
       try {

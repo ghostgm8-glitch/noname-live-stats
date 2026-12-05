@@ -33,6 +33,9 @@ jobs:
       - run: node scripts/test-mobile-pwa.cjs /tmp/winter.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
+      - run: node scripts/test-live-data-refresh.cjs /tmp/winter.json
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
       - run: node scripts/test-mobile-refinement.cjs /tmp/public-season.json /tmp/winter.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
