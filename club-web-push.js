@@ -99,13 +99,16 @@
     const enable=document.createElement('button');enable.type='button';enable.textContent='Включить уведомления';
     const disable=document.createElement('button');disable.type='button';disable.textContent='Отключить на этом устройстве';
     const later=document.createElement('button');later.type='button';later.textContent='Позже';
-    const sync=()=>{
-      const active=optedIn()&&Notification.permission==='granted';
-      enable.hidden=active||Notification.permission==='denied';
-      disable.hidden=!active;later.hidden=active||Notification.permission==='denied';
+    const sync=async()=>{
+      const permission=Notification.permission;
+      const current=await navigator.serviceWorker.getRegistration().then(reg=>reg?.pushManager.getSubscription()).catch(()=>null);
+      const active=Boolean(current&&optedIn()&&permission==='granted');
+      enable.hidden=active||permission==='denied';
+      disable.hidden=!active;later.hidden=active||permission==='denied';
       label.textContent=active?'Системные уведомления включены на этом устройстве.':
-        Notification.permission==='denied'?'Уведомления запрещены. Разреши их в настройках браузера для сайта NoName.':
-        'Включи уведомления, чтобы получать результаты матчей, личную статистику, достижения и новые видео.';
+        permission==='denied'?'Уведомления запрещены. Разреши их в настройках браузера для сайта NoName.':
+        permission==='default'?'Браузер ещё не предоставил разрешение на уведомления.':
+        'Системные уведомления выключены на этом устройстве.';
     };
     enable.addEventListener('click',async()=>{
       enable.disabled=true;
@@ -120,17 +123,17 @@
           label.textContent='Подключаю уведомления на этом устройстве…';
           await subscribe(request,config.public_key);
         }
-        sync();
+        await sync();
       }catch(error){label.textContent=error.message||'Не удалось включить уведомления.';}
       finally{enable.disabled=false;}
     });
-    disable.addEventListener('click',async()=>{await disconnect(request);sync();});
+    disable.addEventListener('click',async()=>{await disconnect(request);await sync();});
     later.addEventListener('click',()=>{
       localStorage.setItem(promptKey,'later');
       controls.hidden=true;
       label.textContent='Уведомления можно включить позже в настройках.';
     });
-    controls.append(enable,disable,later);root.append(controls);sync();
+    controls.append(enable,disable,later);root.append(controls);await sync();
   }
   function offer(root,request) {
     if(localStorage.getItem(promptKey)||optedIn()||!supported()||Notification.permission==='denied')return;

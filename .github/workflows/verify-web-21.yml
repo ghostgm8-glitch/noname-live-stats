@@ -46,6 +46,9 @@ jobs:
       - run: node scripts/test-club-account-ui.cjs
         env:
           PLAYWRIGHT_MODULE: /tmp/noname-browser/node_modules/playwright
+      - run: node scripts/test-personal-center.cjs
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
       - run: node scripts/test-pwa-update.cjs
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright

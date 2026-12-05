@@ -107,7 +107,7 @@ async function main(){
     await page.getByLabel('Пароль',{exact:true}).fill('fixture-password');
     await page.getByRole('button',{name:'Войти',exact:true}).click();
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
-    await page.getByText('Аккаунт активен',{exact:true}).waitFor();
+    await page.getByRole('dialog',{name:'Личный кабинет'}).getByText('Аккаунт активен',{exact:true}).waitFor();
     assert.match(await page.locator('.club-debt').textContent(),/2\s000\s₽/);
     assert.equal(await page.locator('.club-cabinet-tile').count(),4);
     assert.equal(await page.locator('.club-cabinet').getByText('fixture@example.invalid',{exact:false}).count(),0);
@@ -218,7 +218,7 @@ async function main(){
       await page.getByRole('button',{name:'Закрыть',exact:true}).click();
       accountStatus=status;
       await page.getByRole('button',{name:'Профиль',exact:true}).click();
-      await page.getByText(label,{exact:true}).waitFor();
+      await page.getByRole('dialog',{name:'Личный кабинет'}).getByText(label,{exact:true}).waitFor();
       assert.equal(await page.locator('.club-cabinet .club-debt, .club-cabinet-tile, .club-player-status.is-active').count(),0);
     }
     await page.getByRole('button',{name:'Выйти из аккаунта',exact:true}).click();

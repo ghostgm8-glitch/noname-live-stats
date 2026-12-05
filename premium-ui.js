@@ -1,6 +1,14 @@
 (function (global) {
   'use strict';
   const paths = {
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 5h.01m4 0h.01m4 0h.01"/>',
+    film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14m10-14v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/>',
+    team:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m0-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+    refresh:'<path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3"/>',
+    share:'<path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/>',
+    message:'<path d="M4 5h16v12H9l-5 4zm4 5h8m-8 3h6"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 7h.01M12 11v6"/>',
     person:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
     chart:'<path d="M4 19V5m0 14h16m-12-4v-3m4 3V8m4 7v-5"/>',
     ball:'<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-2 5h-4l-2-5 4-3m0 0V3m4 8 4-2m-6 7 3 4m-7-4-3 4m1-9L4 9"/>',

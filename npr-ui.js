@@ -186,7 +186,7 @@
       if (seasonId !== activeSeason) { state = defaultState(); comparisonGroupsClosed = []; comparisonScroll = 0; }
       activeSeason = seasonId;
       season = n.buildNPRSeason(seasonPublished ? source : { players: [], matches: [] }, seasonId, 'published');
-      if (!season.byPlayer.has(state.player)) {
+      if (!season.players.has(state.player)) {
         state.player = '';
         state.point = '';
       }
@@ -456,8 +456,7 @@
     }
 
     function profile(period) {
-      const all = season.byPlayer.get(state.player);
-      if (!all) return '';
+      const all = season.byPlayer.get(state.player) ?? [];
       const rows = all.filter(row => n.inNPRScope(row.position, state.scope));
       const summary = n.calculatePlayerRecords(rows, season.matches.length, n.nprAwardCount(season, state.player, rows), season.chronological);
       const form = n.calculateRollingForm(rows, period, season.chronological);
@@ -470,6 +469,7 @@
         button('npr-favorite', state.player, favorite === state.player ? '★ В избранном' : '☆ В избранное') +
         ratingMetric('Средний рейтинг', summary.mean, summary.rated + ' оценок / ' + summary.played + ' матч.') +
         metric('Участие в матчах команды', percent(summary.participation)) + button('compare-open','yes','Сравнить игроков'));
+      if(!all.length)return header+tabs+NoNamePresentation.empty('chart','В выбранном сезоне нет выступлений');
       const newest = season.chronological ? [...rows].reverse() : rows;
       if (state.profileTab === 'video') return header + tabs + '<section class="panel" data-profile-highlights></section>';
       if (state.profileTab === 'matches') return header + tabs + appearances(newest, 'Фактические участия');
@@ -510,7 +510,7 @@
     function render() {
       chartObserver?.disconnect();
       mountHistoryChart = undefined;
-      if (!season?.matches.length) {
+      if (!season || (!season.matches.length && !state.player && !season.players.size)) {
         root.innerHTML = panel('Рейтинг игроков', global.NoNamePresentation.empty('chart','Рейтинг пока недоступен','В сезоне ещё нет завершённых матчей.'));
         return;
       }
@@ -524,7 +524,7 @@
         root.innerHTML=playerComparison();
         return;
       }
-      const names = [...season.byPlayer.keys()].map(id => [id, season.players.get(id)]).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+      const names = [...season.players].sort((a, b) => a[1].localeCompare(b[1], 'ru'));
       const dateInputs = state.period !== 'dates' ? '' : season.matches.every(match => match.match_date) ?
         '<label>С<input type="date" value="' + escape(state.from) + '" data-npr-field="from"></label>' +
         '<label>По<input type="date" value="' + escape(state.to) + '" data-npr-field="to"></label>' : note('У матчей сезона отсутствуют даты.');
@@ -548,12 +548,13 @@
       }
     }
 
-    function openProfile(id) {
-      if (!season?.byPlayer.has(id)) return;
+    function openProfile(id,tab) {
+      if (!season?.players.has(id)) return;
       if(state.player!==id){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;state.profileStats='totals';
-        state.traitCategory=season.byPlayer.get(id).every(row=>row.position==='gk')?'gk':'field';}
+        state.traitCategory=season.byPlayer.get(id)?.every(row=>row.position==='gk')?'gk':'field';}
       state.player = id;
-      if (!season.byPlayer.get(id).some(row=>row.position===state.scope)) state.scope='all';
+      if (!season.byPlayer.get(id)?.some(row=>row.position===state.scope)) state.scope='all';
+      if(profileTabs.some(([key])=>key===tab))state.profileTab=tab;
       state.point = '';
       if (state.other === id) state.other = '';
       render();
@@ -604,7 +605,7 @@
       showFavorite();
       if(state.player)render();
     }
-    return { load, matchHTML, openProfile, setFavorite, getSeason: () => season,
+    return { load, matchHTML, openProfile, openDirectory:()=>{state.player='';state.comparing=false;render();}, setFavorite, getSeason: () => season,
       matchScore: (id, player) => season?.byMatch.get(id)?.find(row => row.playerId === player)?.breakdown?.rating ?? null };
   }
 

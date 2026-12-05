@@ -145,7 +145,9 @@ async function checkUpdate() {
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     await page.locator('#pwaUpdateBtn').waitFor({ state: 'visible', timeout: 12000 });
     assert.ok((await shellVersion()).endsWith('?v=' + current), 'Old shell stays coherent while the new version waits');
-    await page.locator('#pwaUpdateBtn').click();
+    await page.locator('#pwaMoreCheck').click();
+    await page.getByText('Обновление подготовлено. Нажми «Обновить приложение».',{exact:true}).waitFor();
+    await page.locator('#pwaMoreApply').click();
     await page.waitForFunction(version => document.querySelector('script[src*="npr-engine.js"]')?.src.endsWith('?v=' + version), next);
     assert.ok(await page.evaluate(() => !!window.NoNameNPR));
     const caches = await cacheNames();

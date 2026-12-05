@@ -14,6 +14,8 @@
     otp_expired:'Срок действия ссылки истёк. Запроси новое письмо.',
     flow_state_not_found:'Запроси новую ссылку и открой её в том же браузере.',
     forbidden:'Доступ для этого аккаунта ограничен.',
+    feedback_limit:'Достигнут лимит обращений. Попробуй позже.',
+    feedback_conflict:'Это обращение уже принято с другим текстом. Открой новую форму, если нужно отправить дополнение.',
   };
   const preferences = [
     ['team_results','Результаты команды'],['personal_results','Личная статистика'],['rating_changes','Изменения рейтинга'],
@@ -58,7 +60,9 @@
     const badge=document.getElementById('clubUnread');
     const endpoint=base+'/functions/v1/club-web-account';
     let session=readSession(), own=null, revision=0, activeDialog, refreshJob, returnRoute;
-    let lastPoll=0, polling=false, pollAgain=false;
+    let lastPoll=0, polling=false, pollAgain=false, unread=0;
+    let profileState=session?'loading':'guest', limitedStatus='';
+    const identityChanged=()=>document.dispatchEvent(new CustomEvent('noname-club-identity'));
     let shared={};
     const saving=new Set();
     const preferenceStatus=document.getElementById('clubPreferenceStatus');
@@ -117,10 +121,13 @@
       badge.textContent=count>0?String(count):'';
       bell.setAttribute('aria-label',count>0?'Уведомления '+count:'Уведомления');
       bell.classList.toggle('hidden',!own);
+      const next=own&&Number.isInteger(count)&&count>0?count:0;
+      if(next!==unread){unread=next;document.dispatchEvent(new Event('noname-club-count'));}
     }
     function reset(){
       revision++;
       own=null;
+      profileState='guest';limitedStatus='';
       clearShared();
       returnRoute=undefined;
       lastPoll=0;
@@ -128,6 +135,7 @@
       renderBadge(0);
       document.querySelectorAll('[data-club-private]').forEach(node=>node.replaceChildren());
       activeDialog?.close();
+      identityChanged();
     }
     function renderShared(){
       applyPreferences(shared.home?.revision>0?shared.home.value:null,own?(shared.favorite?.value??null):undefined,
@@ -182,11 +190,14 @@
           return row;
         }));
       }
+      const restore=button('Восстановить стандартные настройки',()=>save([...global.NoNameHome.defaults]));
+      body.append(restore);
       async function save(next){
+        restore.disabled=true;
         items.querySelectorAll('button').forEach(button=>{button.disabled=true;});
         try{await writeShared('home',next);note.textContent='Сохранено.';}
         catch(error){note.textContent=error.message;}
-        finally{render();}
+        finally{restore.disabled=false;render();}
       }
       void readShared().then(render);
     }
@@ -278,6 +289,7 @@
           const signed=await fetchAction('signin',values);
           if(!body.isConnected)return;
           revision++;
+          own=null;profileState='loading';renderBadge(0);identityChanged();
           adopt({...signed,logicalId:crypto.randomUUID()});
           await loadCabinet(true);
           if(returnRoute&&own){
@@ -300,11 +312,15 @@
     }
     async function loadCabinet(open=false){
       if(!session){if(open)openLogin();return;}
+      const generation=revision;
       const pending=open?dialog('Личный кабинет','club-cabinet'):null;
       if(pending)pending.insertAdjacentHTML('beforeend',NoNamePresentation.skeleton('Загрузка личного кабинета','cabinet'));
       try{
         const value=await privateRequest('profile');
-        own=value.account?.status==='active'?value:null;
+        if(generation!==revision)return;
+        own=value.account?.status==='active'&&value.account.player_id?value:null;
+        profileState=own?'active':'limited';
+        limitedStatus=accountStatus[value.account?.status==='active'&&!own?'unlinked':value.account?.status]||'Доступ ограничен';
         if(!own)renderBadge(0);
         if(pending?.closest('dialog')?.open)showCabinet(value,pending);
         if(own){
@@ -313,12 +329,14 @@
           dismissReadPush();
           void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{});
         }else clearShared();
-        document.dispatchEvent(new CustomEvent('noname-club-identity'));
+        identityChanged();
       }catch(error){
+        if(generation!==revision)return;
         own=null;
+        profileState=session?'unavailable':'guest';
         clearShared();
         renderBadge(0);
-        document.dispatchEvent(new CustomEvent('noname-club-identity'));
+        identityChanged();
         if(!pending?.closest('dialog')?.open)return;
         if(!session)openLogin();
         else{
@@ -332,13 +350,13 @@
       const profile=value.account;
       const hero=make('section','','club-player-hero');
       const portrait=make('div','','club-avatar');
-      if(/^https:\/\//.test(profile?.photo||'')){
+      if(own&&/^https:\/\//.test(profile?.photo||'')){
         const photo=make('img','','club-portrait');photo.alt='';photo.src=profile.photo;portrait.append(photo);
       }else portrait.innerHTML=NoNamePresentation.icon('person');
       const identity=make('div','','club-player-identity');
-      identity.append(make('h3',profile?.player_name||'Футболист NoName'));
-      if(profile?.player_name)identity.append(make('p','Футболист NoName','muted'));
-      identity.append(make('p',accountStatus[profile?.status]||'Доступ ограничен','club-player-status'+(own?' is-active':'')));
+      identity.append(make('h3',own?.account.player_name||'Футболист NoName'));
+      if(own?.account.player_name)identity.append(make('p','Футболист NoName','muted'));
+      identity.append(make('p',(own?accountStatus.active:limitedStatus),'club-player-status'+(own?' is-active':'')));
       hero.append(portrait,identity);
       body.append(hero);
       const sectionLink=(label,key,action,style,chevron=false)=>{
@@ -368,18 +386,20 @@
         const pushOffer=make('div');body.append(pushOffer);
         void Promise.resolve().then(()=>global.NoNameClubWebPush?.offer(pushOffer,privateRequest)).catch(()=>pushOffer.remove());
       }else if(profile?.status==='email_pending')body.append(button('Отправить подтверждение ещё раз',()=>openLogin('resend')));
-      body.append(sectionLink('Выйти из аккаунта','leave',async()=>{
-        let token;
-        try { token=await readFresh(); }catch{}
-        if(token){
-          try{
-            await global.NoNameClubWebPush?.disconnect(privateRequest);
-            await fetchAction('signout',{session:token});
-          }
-          catch(error){if(error.status!==401){body.append(make('p','Не удалось завершить сеанс на сервере. Повтори попытку.'));return;}}
+      body.append(sectionLink('Выйти из аккаунта','leave',()=>void signOut(body),'club-cabinet-logout'));
+    }
+    async function signOut(body){
+      let token;
+      try{token=await readFresh();}catch{}
+      if(token){
+        try{
+          await global.NoNameClubWebPush?.disconnect(privateRequest);
+          await fetchAction('signout',{session:token});
+        }catch(error){
+          if(error.status!==401){body.append(make('p','Не удалось завершить сеанс. Попробуй ещё раз.'));return;}
         }
-        reset();
-      },'club-cabinet-logout'));
+      }
+      reset();
     }
     function debtElement(rubles) {
       const row=make('p','','club-debt');
@@ -391,6 +411,7 @@
     }
     function accountSettings(recover=false) {
       const body=dialog(recover?'Новый пароль':'Настройки аккаунта');
+      if(!recover&&own)body.append(make('p',accountStatus.active,'club-player-status is-active'));
       if(!recover&&own?.email)body.append(make('p','E-mail · '+own.email,'club-settings-email'));
       const fields=[field('password','Новый пароль','password','new-password'),field('repeat','Подтверждение пароля','password','new-password')];
       if(!recover)fields.unshift(field('current','Текущий пароль','password','current-password'));
@@ -404,6 +425,7 @@
         await privateRequest('email',{...values,challenge:await challenge('email')});
         return 'Подтверди изменение по письму.';
       });
+      body.append(button('Выйти из аккаунта',()=>void signOut(body)));
       body.append(button('Удалить аккаунт',()=>{
         const confirmation=dialog('Удалить аккаунт');
         confirmation.append(make('p','Доступ к личному кабинету будет закрыт. Футбольная статистика сохраняется.'));
@@ -539,7 +561,7 @@
         void load();
       }));
       readAll.hidden=!!id;
-      body.append(readAll,list);
+      body.append(button('Настройки уведомлений',()=>void settings()),readAll,list);
       await load();
     }
     function openNotice(route){
@@ -597,7 +619,7 @@
     window.addEventListener('focus',()=>{if(session){void loadCabinet();void poll();}});
     window.addEventListener('online',()=>{if(session)void loadCabinet();});
     window.addEventListener('offline',()=>{
-      own=null;renderBadge(0);
+      own=null;profileState=session?'unavailable':'guest';renderBadge(0);
       clearShared();
       document.dispatchEvent(new CustomEvent('noname-club-identity'));
       if(activeDialog?.querySelector('.club-debt,.club-notices'))activeDialog.close();
@@ -610,7 +632,7 @@
       const next=readSession();
       if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
       deactivatePrevious(next);
-      session=next;own=null;revision++;clearShared();renderBadge(0);activeDialog?.close();void loadCabinet();
+      session=next;own=null;profileState=session?'loading':'guest';revision++;clearShared();renderBadge(0);activeDialog?.close();identityChanged();void loadCabinet();
     });
     navigator.serviceWorker?.addEventListener('message',e=>{
       if(e.data?.type==='CLUB_NOTICE'){if(e.data.open&&uuid.test(e.data.id))void inbox(e.data.id);else void poll(true);}
@@ -640,7 +662,16 @@
     }else if(noticeId&&uuid.test(noticeId)){
       void (async()=>{if(session)await loadCabinet();await inbox(noticeId);})();
     }else void loadCabinet();
-    return {updateFavorite(value){
+    return {
+      snapshot:()=>own?{state:'active',id:own.account.player_id,name:own.account.player_name,photo:own.account.photo,
+        rubles:own.debt?.rubles??null,unread}:{state:profileState,status:limitedStatus},
+      openProfile:()=>loadCabinet(true),
+      openLogin,
+      showHomeSettings,
+      accountSettings:()=>{if(own)accountSettings();},
+      inbox:()=>inbox(),
+      feedback:payload=>session?privateRequest('feedback',payload):fetchAction('feedback',payload),
+      updateFavorite(value){
       if(!own)return false;
       preferenceStatus.hidden=true;
       preferenceStatus.textContent='';

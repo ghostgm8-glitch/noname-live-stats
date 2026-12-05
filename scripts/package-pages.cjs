@@ -14,7 +14,7 @@ const version = readFileSync(join(source, 'sw.js'), 'utf8').match(/^const RELEAS
 assert.ok(version);
 mkdirSync(destination, { recursive: false });
 const assets = ['index.html', 'npr-engine.js', 'npr-ui.js', 'npr.css', 'home-ui.js', 'premium-ui.js', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
-  'highlights.css','club-account.js','club-account.css','club-web-push.js','pwa-install.js','mobile.css'];
+  'highlights.css','club-account.js','club-account.css','club-web-push.js','pwa-install.js','mobile.css','personal-center.js','personal-center.css','releases.json'];
 for (const asset of assets) cpSync(join(source, asset), join(destination, asset));
 mkdirSync(join(destination, 'icons'));
 for (const icon of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'noname-mark.png','notification-badge.png','apple-touch-icon.png','favicon.png']) {

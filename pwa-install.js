@@ -8,9 +8,13 @@
   const displayMode=window.matchMedia('(display-mode: standalone)');
   const standalone=()=>displayMode.matches||navigator.standalone===true;
 
+  const onIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const canInstall=()=>!!installPrompt||(onIOS()&&/Safari\//.test(navigator.userAgent))||
+    /(?:Chrome|Chromium|Edg|SamsungBrowser)\//.test(navigator.userAgent)||
+    /Android.*Firefox\//.test(navigator.userAgent);
   function syncInstallControls(){
     installButtons.forEach(button=>{
-      button.classList.toggle('hidden',installed||standalone());
+      button.classList.toggle('hidden',installed||standalone()||!canInstall());
       button.disabled=installing;
     });
     if(installHelp){
@@ -42,7 +46,7 @@
     title.id='pwaInstallHelpTitle';
     dialog.setAttribute('aria-labelledby',title.id);
     const copy=document.createElement('p');
-    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const ios=onIOS();
     copy.textContent=ios?'В Safari нажми «Поделиться», затем «На экран Домой». Открой приложение со значка, чтобы включить уведомления.'
       :/SamsungBrowser\//.test(navigator.userAgent)
         ?'Если в адресной строке Samsung Internet есть значок установки, нажми его. Через меню можно выбрать «Добавить страницу в» → «Главный экран».'
@@ -89,30 +93,80 @@
   document.addEventListener('DOMContentLoaded', () => {
     let updateRequested=false;
     installButtons=document.querySelectorAll('[data-pwa-install]');
-    const update=document.getElementById('pwaUpdateBtn');
     installButtons.forEach(button=>button.addEventListener('click',install));
+    displayMode.addEventListener?.('change',syncInstallControls);
     syncInstallControls();
-    if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
+    const update=document.getElementById('pwaUpdateBtn');
+    const check=document.getElementById('pwaMoreCheck');
+    const apply=document.getElementById('pwaMoreApply');
+    const status=document.getElementById('pwaMoreStatus');
+    const notice=document.getElementById('pwaUpdateNotice');
+    const statusText=text=>{if(status)status.textContent=text;};
+    if(!('serviceWorker' in navigator)||!window.isSecureContext){
+      check?.addEventListener('click',()=>statusText('В этом браузере обновите страницу вручную.'));
+      return;
+    }
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(updateRequested){updateRequested=false;location.reload();}
     });
-    void navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(registration=>{
-      const show=()=>update.classList.toggle('hidden',!registration.waiting||!navigator.serviceWorker.controller);
-      const track=()=>registration.installing?.addEventListener('statechange',show);
-      registration.addEventListener('updatefound',track);track();show();
-      update.addEventListener('click',()=>{
+    const registration=navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>null);
+    void registration.then(worker=>{
+      if(!worker)return;
+      const sync=()=>{
+        const waiting=!!worker.waiting&&!!navigator.serviceWorker.controller;
+        update.classList.toggle('hidden',!waiting);
+        apply?.classList.toggle('hidden',!waiting);
+      };
+      const track=()=>worker.installing?.addEventListener('statechange',()=>{
+        // The waiting reference is updated after the worker's state changes.
+        setTimeout(sync,0);
+      });
+      worker.addEventListener('updatefound',track);track();sync();
+
+      const activate=()=>{
         const playing=[...document.querySelectorAll('video')].some(video=>!video.paused&&!video.ended);
-        const editing=!!document.querySelector('dialog[open] form[data-dirty="true"]');
+        const editing=!!document.querySelector('form[data-dirty="true"]');
         if(playing||editing){
-          const notice=document.getElementById('pwaUpdateNotice');
-          notice.textContent='Сохрани форму или заверши просмотр, затем обнови приложение.';
+          const message='Сохрани форму или заверши просмотр, затем обнови приложение.';
+          if(notice)notice.textContent=message;
+          statusText(message);
           return;
         }
-        if(registration.waiting){
-          updateRequested=true;
-          registration.waiting.postMessage({type:'SKIP_WAITING'});
-        }
-      });
-    }).catch(()=>{});
+        if(!worker.waiting || updateRequested)return;
+        updateRequested=true;
+        statusText('Применяю обновление…');
+        worker.waiting.postMessage({type:'SKIP_WAITING'});
+      };
+      update.addEventListener('click',activate);
+      apply?.addEventListener('click',activate);
+    });
+
+    check?.addEventListener('click',async()=>{
+      if(check.disabled)return;
+      check.disabled=true;
+      statusText('Проверяю обновления…');
+      try{
+        const worker=await registration;
+        if(!worker||!navigator.onLine)throw new Error();
+        if(!worker.waiting)await worker.update();
+        const incoming=worker.installing;
+        if(incoming)await new Promise((resolve,reject)=>{
+          const finish=()=>{
+            if(!['installed','activating','activated','redundant'].includes(incoming.state))return;
+            cleanup();
+            if(incoming.state==='redundant')reject(new Error());else resolve();
+          };
+          const cleanup=()=>{clearTimeout(timer);incoming.removeEventListener('statechange',finish);};
+          const timer=setTimeout(()=>{cleanup();reject(new Error());},12000);
+          incoming.addEventListener('statechange',finish);
+          finish();
+        });
+        if(worker.waiting&&navigator.serviceWorker.controller){
+          apply?.classList.remove('hidden');
+          statusText('Обновление подготовлено. Нажми «Обновить приложение».');
+        }else statusText('Установлена актуальная версия.');
+      }catch{statusText('Не удалось проверить обновления. Попробуй ещё раз.');}
+      finally{check.disabled=false;}
+    });
   });
 })();
