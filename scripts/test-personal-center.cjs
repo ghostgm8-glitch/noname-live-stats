@@ -142,29 +142,47 @@ async function run(){
       const measured=await page.evaluate(()=>[document.documentElement.clientWidth,document.documentElement.scrollWidth]);
       assert.equal(measured[0],measured[1],'No horizontal overflow at '+width);
     }
+    const shortcuts = [
+      ['Моя статистика','stats','Статистика игрока'],
+      ['Мои матчи','matches','Фактические участия'],
+      ['Мои достижения','awards','Достижения'],
+    ];
+    const cabinet = page.getByRole('dialog',{name:'Личный кабинет'});
+    const openCabinet = () => exact(page,'Профиль').click();
+    async function checkProfileShortcut(source,name,tab,heading,width) {
+      await navigation(page).locator('[data-tab=players][aria-current=page]').waitFor();
+      const active = page.locator('[data-profile-tab='+tab+'][aria-pressed=true]');
+      await active.waitFor();
+      const tabs=await page.getByRole('navigation',{name:'Разделы профиля'}).boundingBox();
+      const button=await active.boundingBox();
+      const section=await page.getByRole('heading',{name:heading,exact:true}).boundingBox();
+      const label=source+' · '+name+' · '+width+'px';
+      assert.ok(tabs.y>=0&&tabs.y<32,label+' should land at the profile tabs, y='+tabs.y);
+      assert.ok(button.x>=tabs.x-1&&button.x+button.width<=tabs.x+tabs.width+1,label+' should reveal the selected tab');
+      assert.ok(section.y>=tabs.y+tabs.height&&section.y<200,label+' should show the selected section');
+      assert.equal(await page.locator('#seasonSelect').inputValue(),'winter_cup_2026');
+    }
     for (const width of [320,390,1280]) {
       await page.setViewportSize({width,height:910});
-      for (const [name,tab,heading] of [
-        ['Моя статистика','stats','Статистика игрока'],
-        ['Мои матчи','matches','Фактические участия'],
-      ]) {
+      for (const [name,tab,heading] of shortcuts) {
+        await openCabinet();
+        await exact(cabinet,name).click();
+        await cabinet.waitFor({state:'hidden'});
+        await checkProfileShortcut('Cabinet',name,tab,heading,width);
+        await exact(navigation(page),'Ещё').click();
+      }
+      for (const [name,tab,heading] of shortcuts) {
         await center.getByRole('button',{name:new RegExp(name)}).click();
-        await navigation(page).locator('[data-tab=players][aria-current=page]').waitFor();
-        await page.locator('[data-profile-tab='+tab+'][aria-pressed=true]').waitFor();
-        const tabs=await page.getByRole('navigation',{name:'Разделы профиля'}).boundingBox();
-        const section=await page.getByRole('heading',{name:heading,exact:true}).boundingBox();
-        assert.ok(tabs.y>=0&&tabs.y<32,name+' should land at the profile tabs at '+width+'px, y='+tabs.y);
-        assert.ok(section.y>=tabs.y+tabs.height&&section.y<200,name+' should show the selected section');
-        assert.equal(await page.locator('#seasonSelect').inputValue(),'winter_cup_2026');
+        await checkProfileShortcut('More',name,tab,heading,width);
         await page.goBack();
         await center.getByText('Аккаунт активен').waitFor();
       }
     }
     await page.setViewportSize({width:390,height:910});
-    await center.getByRole('button',{name:/Мои достижения/}).click();
-    await page.locator('[data-profile-tab=awards][aria-pressed=true]').waitFor();
-    await page.goBack();
-    await center.getByText('Аккаунт активен').waitFor();
+    await openCabinet();
+    await exact(cabinet,'Моя видеотека').click();
+    await page.locator('[data-profile-tab=video][aria-pressed=true]').waitFor();
+    await cabinet.waitFor({state:'hidden'});
     await exact(navigation(page),'Игроки').click();
     await page.locator('#seasonSelect').selectOption('autumn_2026');
     await page.locator('#seasonStatus[data-state=ready]').waitFor();

@@ -557,18 +557,23 @@
         state.traitCategory=season.byPlayer.get(id)?.every(row=>row.position==='gk')?'gk':'field';}
       state.player = id;
       if (!season.byPlayer.get(id)?.some(row=>row.position===state.scope)) state.scope='all';
-      if (profileTabs.some(([key]) => key === tab)) {
+      const hasTab = profileTabs.some(([key]) => key === tab);
+      if (hasTab) {
         state.profileTab = tab;
         state.comparing = false;
       }
-      state.profileShortcut = tab === 'stats' || tab === 'matches';
+      state.profileShortcut = ['stats','matches','awards'].includes(tab);
       state.point = '';
       if (state.other === id) state.other = '';
       render();
       assets.showRatings();
       const section = root.querySelector('.npr-profile-section');
       (section ?? root).scrollIntoView({ block: 'start' });
-      section?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (hasTab) {
+        const active = root.querySelector('.polish-tabs [aria-pressed="true"]');
+        active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        active?.focus({ preventScroll: true });
+      }
     }
 
     root.addEventListener('change', event => {

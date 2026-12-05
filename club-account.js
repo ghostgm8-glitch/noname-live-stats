@@ -373,8 +373,8 @@
         for(const [tab,label,key] of [['stats','Моя статистика','chart'],['matches','Мои матчи','ball'],
           ['awards','Мои достижения','trophy'],['video','Моя видеотека','video']]){
           links.append(sectionLink(label,key,()=>{
-            activeDialog?.close();openProfile(profile.player_id);
-            document.querySelector('[data-profile-tab="'+tab+'"]')?.click();
+            activeDialog?.close();
+            openProfile(profile.player_id,tab);
           },'club-cabinet-tile'));
         }
         const settingsList=make('div','','club-cabinet-settings');
