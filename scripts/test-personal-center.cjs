@@ -26,6 +26,7 @@ const submit = 'Отправить обращение';
 const email = 'player@example.invalid';
 
 async function run(){
+  const release = (await fs.readFile(path.join(root,'sw.js'),'utf8')).match(/^const RELEASE = '([^']+)';$/m)[1];
   await fs.mkdir(output,{recursive:true});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const home='http://127.0.0.1:'+server.address().port;
@@ -116,7 +117,7 @@ async function run(){
     assert.equal(feedbackCalls.length,2);
     assert.equal(feedbackCalls[0].id,feedbackCalls[1].id);
     assert.equal(feedbackCalls[1].session,undefined);
-    assert.equal(feedbackCalls[1].details.version,'3.2.5');
+    assert.equal(feedbackCalls[1].details.version,release);
     await exact(feedback,'Закрыть').click();
     await page.waitForFunction(()=>!history.state?.pcDialog);
     await center.getByRole('button',{name:/Проверить обновления/}).click();
@@ -141,20 +142,37 @@ async function run(){
       const measured=await page.evaluate(()=>[document.documentElement.clientWidth,document.documentElement.scrollWidth]);
       assert.equal(measured[0],measured[1],'No horizontal overflow at '+width);
     }
-    await page.setViewportSize({width:390,height:910});
-    for(const [name,tab] of [['Моя статистика','stats'],['Мои матчи','matches'],['Мои достижения','awards']]){
-      await center.getByRole('button',{name:new RegExp(name)}).click();
-      await page.locator('[data-profile-tab='+tab+'][aria-pressed=true]').waitFor();
-      assert.equal(await page.locator('#seasonSelect').inputValue(),'winter_cup_2026');
-      await page.goBack();
-      await center.getByText('Аккаунт активен').waitFor();
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:910});
+      for (const [name,tab,heading] of [
+        ['Моя статистика','stats','Статистика игрока'],
+        ['Мои матчи','matches','Фактические участия'],
+      ]) {
+        await center.getByRole('button',{name:new RegExp(name)}).click();
+        await navigation(page).locator('[data-tab=players][aria-current=page]').waitFor();
+        await page.locator('[data-profile-tab='+tab+'][aria-pressed=true]').waitFor();
+        const tabs=await page.getByRole('navigation',{name:'Разделы профиля'}).boundingBox();
+        const section=await page.getByRole('heading',{name:heading,exact:true}).boundingBox();
+        assert.ok(tabs.y>=0&&tabs.y<32,name+' should land at the profile tabs at '+width+'px, y='+tabs.y);
+        assert.ok(section.y>=tabs.y+tabs.height&&section.y<200,name+' should show the selected section');
+        assert.equal(await page.locator('#seasonSelect').inputValue(),'winter_cup_2026');
+        await page.goBack();
+        await center.getByText('Аккаунт активен').waitFor();
+      }
     }
+    await page.setViewportSize({width:390,height:910});
+    await center.getByRole('button',{name:/Мои достижения/}).click();
+    await page.locator('[data-profile-tab=awards][aria-pressed=true]').waitFor();
+    await page.goBack();
+    await center.getByText('Аккаунт активен').waitFor();
     await exact(navigation(page),'Игроки').click();
     await page.locator('#seasonSelect').selectOption('autumn_2026');
     await page.locator('#seasonStatus[data-state=ready]').waitFor();
     await exact(navigation(page),'Ещё').click();
     await center.getByRole('button',{name:/Моя статистика/}).click();
-    await page.getByText('В выбранном сезоне нет выступлений',{exact:true}).waitFor();
+    const emptySeason=page.getByText('В выбранном сезоне нет выступлений',{exact:true});
+    await emptySeason.waitFor();
+    assert.ok((await emptySeason.boundingBox()).y<200,'The empty state should be visible after a profile shortcut');
     assert.equal(await page.locator('#seasonSelect').inputValue(),'autumn_2026');
     await page.locator('#seasonSelect').selectOption('winter_cup_2026');
     await page.locator('#seasonStatus[data-state=ready]').waitFor();

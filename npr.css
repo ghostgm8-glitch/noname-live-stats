@@ -106,6 +106,14 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
   border:0; border-radius:0; border-bottom:2px solid var(--line); background:transparent; color:var(--muted);
 }
 .app .polish-tabs button[aria-pressed=true] { color:#FF414D; border-color:#FF414D; }
+.npr-profile-section {
+  display: grid;
+  align-content: start;
+  gap: inherit;
+  min-width: 0;
+  min-height: calc(100dvh - var(--nav-height, 0px) - env(safe-area-inset-bottom));
+  scroll-margin-block-start: max(8px, env(safe-area-inset-top));
+}
 .app .npr-appearances { white-space:normal; table-layout:auto; }
 .app .npr-appearances th, .app .npr-appearances td { border:0; border-bottom:1px solid var(--line); padding:6px 3px; }
 .app .npr-appearances th { position:static; background:transparent; color:var(--muted); }
