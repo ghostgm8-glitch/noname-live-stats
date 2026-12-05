@@ -148,8 +148,8 @@ async function checkUpdate() {
     await page.locator('#pwaMoreCheck').click();
     await page.getByText('Обновление подготовлено. Нажми «Обновить приложение».',{exact:true}).waitFor();
     await page.locator('#pwaMoreApply').click();
-    await page.waitForFunction(version => document.querySelector('script[src*="npr-engine.js"]')?.src.endsWith('?v=' + version), next);
-    assert.ok(await page.evaluate(() => !!window.NoNameNPR));
+    await page.waitForFunction(version => window.NoNameNPR &&
+      document.querySelector('script[src*="npr-engine.js"]')?.src.endsWith('?v=' + version), next);
     const caches = await cacheNames();
     assert.ok(caches.includes('unrelated-app'));
     assert.equal(caches.filter(key => key.startsWith('noname-public-shell-')).length, 1);
