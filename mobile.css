@@ -217,11 +217,11 @@ body { background: #0c0c0e; }
 .home-hero-meta time { min-width: 0; }
 .home-result { margin-inline-start: auto; font-weight: 750; }
 .app .home-scoreboard { width: 100%; padding: 0; background: transparent; color: var(--text); text-align: start; border: 0; }
-.home-score-grid { --home-crest-size: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 15px 8px 12px; background: #111114; border-radius: 12px; }
+.home-score-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 14px 8px; background: #111114; border-radius: 12px; }
 .home-side { display: grid; align-content: start; justify-items: center; min-width: 0; gap: 7px; text-align: center; font-size: .83rem; line-height: 1.2; overflow-wrap: break-word; }
-.home-crest { display: grid; place-items: center; width: var(--home-crest-size); height: var(--home-crest-size); }
+.home-crest { display: grid; place-items: center; width: 44px; height: 44px; }
 .home-crest img { width: 100%; height: 100%; object-fit: contain; }
-.home-score { font-size: clamp(2.15rem, 11vw, 3.35rem); line-height: var(--home-crest-size); font-weight: 900; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-score { align-self: center; font-size: clamp(2.15rem, 11vw, 3.35rem); line-height: 1.05; font-weight: 900; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .home-score-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-inline: 5px; font-size: .87rem; }
 .home-score-link svg, .home-awards-link svg:last-child { color: #ff858d; width: 18px; height: 18px; }
 .home-form { display: flex; flex-wrap: wrap; gap: 8px; }

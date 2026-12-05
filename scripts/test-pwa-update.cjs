@@ -79,6 +79,7 @@ async function checkUpdate() {
     assert.equal(await earlyPage.evaluate(() => window.installPromptCalls), 1);
     assert.equal(await earlyPage.evaluate(() => window.installPromptHadUserActivation), true);
     assert.equal(await earlyPage.getByRole('dialog').count(), 0);
+    await earlyPage.waitForFunction(() => !!navigator.serviceWorker.controller);
     await earlyPage.close();
 
     const page = await context.newPage();

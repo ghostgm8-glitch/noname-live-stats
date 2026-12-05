@@ -65,7 +65,7 @@ async function run() {
         };
       });
       assert.ok(Math.abs(positions.home.y-positions.away.y) <= 1, 'Home crests share a row');
-      assert.ok(Math.abs(positions.score.y-positions.home.y) <= 1, 'Score is vertically centered between crests');
+      assert.ok(Math.abs(positions.score.y-positions.grid.y) <= 1, 'Score is vertically centered within the scoreboard panel');
       assert.ok(Math.abs(positions.score.x-positions.grid.x) <= 1, 'Score is horizontally centered');
       assert.equal(positions.names[0],positions.names[1],'Team names begin at the same height');
     };
