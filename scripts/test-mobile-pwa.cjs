@@ -52,6 +52,24 @@ async function run() {
     };
     const tab = key => page.locator('.club-main-nav [data-tab='+key+']');
     const selectAnalysis = key => page.locator('#analysisSection').selectOption(key);
+    const assertScoreboardAlignment = async () => {
+      const positions = await page.locator('.home-score-grid').evaluate(grid => {
+        const [home, score, away] = grid.children;
+        const center = node => {
+          const {x,y,width,height} = node.getBoundingClientRect();
+          return {x:x+width/2,y:y+height/2};
+        };
+        return {
+          home: center(home.querySelector('.home-crest')), score: center(score), away: center(away.querySelector('.home-crest')),
+          grid: center(grid), names: [home.lastElementChild.offsetTop, away.lastElementChild.offsetTop],
+        };
+      });
+      assert.ok(Math.abs(positions.home.y-positions.away.y) <= 1, 'Home crests share a row');
+      assert.ok(Math.abs(positions.score.y-positions.home.y) <= 1, 'Score is vertically centered between crests');
+      assert.ok(Math.abs(positions.score.x-positions.grid.x) <= 1, 'Score is horizontally centered');
+      assert.equal(positions.names[0],positions.names[1],'Team names begin at the same height');
+    };
+    if (!baseline) await assertScoreboardAlignment();
     await capture('01-home');
     await tab('matches').click();
     await capture('02-matches');
@@ -86,6 +104,8 @@ async function run() {
 
     for(const [width,height] of [[320,740],[360,800],[390,844],[412,860],[430,900],[768,980],[844,390],[1024,768],[1280,800]]){
       await page.setViewportSize({width,height});
+      await tab('home').click();
+      await assertScoreboardAlignment();
       await tab('players').click();
       if(await details.getAttribute('open')!==null)await summary.click();
       const measure = () => page.evaluate(()=>({
