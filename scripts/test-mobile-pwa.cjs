@@ -194,6 +194,13 @@ async function run() {
       await capture('12-lines');
       await selectAnalysis('scenarios');
       assert.deepEqual(await page.locator('.scenario-kpis .kpi b').allTextContents(),['2','0','0','100%']);
+      const appearance=await page.locator('.scenario-kpis .kpi').evaluateAll(cards=>cards.map(card=>{
+        const icon=card.querySelector('.premium-icon');
+        return [getComputedStyle(icon).color,icon.getBoundingClientRect().width,icon.getAttribute('stroke-width'),getComputedStyle(card.querySelector('b')).color];
+      }));
+      assert.deepEqual(appearance,['rgb(89, 217, 155)','rgb(255, 133, 141)','rgb(114, 175, 255)','rgb(230, 189, 113)']
+        .map(color=>[color,24,'1.7','rgb(255, 255, 255)']));
+      assert.equal(await page.locator('.scenario-ring').evaluate(node=>node.style.getPropertyValue('--home-share')),'50%');
       assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['Матчей · 1','Побед · 1','Матчей · 1','Побед · 1']);
       await capture('13-scenarios');
     }

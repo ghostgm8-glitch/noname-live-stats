@@ -469,7 +469,11 @@ body { background: #0c0c0e; }
 .timing-comparison .timing-halves { gap: 10px; }
 .scenario-kpis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 .scenario-kpis .kpi { display: grid; align-content: start; gap: 4px; padding: 8px; border: 0; }
-.scenario-kpis .premium-icon { width: 18px; height: 18px; color: #ff858d; }
+.scenario-kpis .premium-icon { width: 24px; height: 24px; }
+.scenario-trending-up .premium-icon { color: #59d99b; }
+.scenario-trending-down .premium-icon { color: #ff858d; }
+.scenario-handshake .premium-icon { color: #72afff; }
+.scenario-shield-check .premium-icon { color: #e6bd71; }
 .scenario-kpis b { font-size: 1.4rem; line-height: 1.13; }
 .first-goal-layout { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; }
 .first-goal-layout:not(:has(.scenario-ring)) { grid-template-columns: minmax(0,1fr); }

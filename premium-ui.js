@@ -24,6 +24,10 @@
     down:'<path d="m6 9 6 6 6-6"/>',
     up:'<path d="m6 15 6-6 6 6"/>',
     play:'<path d="m8 5 12 7-12 7V5z"/>',
+    'trending-up':'<path d="m3 17 6-6 4 4 7-7"/><path d="M14 8h6v6"/>',
+    'trending-down':'<path d="m3 7 6 6 4-4 7 7"/><path d="M14 16h6v-6"/>',
+    'handshake':'<path d="M2.5 12.5 6 6l3 1.5-3.5 6.5z"/><path d="M21.5 12.5 18 6l-3 1.5 3.5 6.5z"/><path d="m9 7.5 3-.8 3 1"/><path d="m15 8-2.2-.5-3.5 3.1a1.2 1.2 0 0 0 1.6 1.8l1.5-1.1 4.7 4.2a1.2 1.2 0 0 1-1.6 1.8l-3-2.6"/><path d="m5.5 14 4.8 4.8a1.2 1.2 0 0 0 1.7-1.7m0 0 1.3 1.2a1.2 1.2 0 0 0 1.7-1.7m2-1.3 1.5-1.3"/>',
+    'shield-check':'<path d="M12 22c3.5-1.6 7-4.9 7-10V5l-7-3-7 3v7c0 5.1 3.5 8.4 7 10Z"/><path d="m9 12 2 2 4-4"/>',
     card:'<rect x="7" y="4" width="10" height="16" rx="2"/>',
     close:'<path d="m6 6 12 12M18 6 6 18"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
@@ -77,16 +81,16 @@
     const s=analysis.scenarios;
     if(!s.complete)return empty('chart','Сценарии пока недоступны','Для сценариев нужны полные данные о минутах голов.');
     const indicators=[
-      ['up','Камбэки',s.comebacks,s.comebacks?'win':''],
-      ['down','Упущенные победы',s.droppedWins,s.droppedWins?'loss':''],
-      ['refresh','Спасённые ничьи',s.rescuedDraws,s.rescuedDraws?'win':''],
-      ['trophy','Удержание преимущества',percent(s.holdLeadRate),''],
+      ['trending-up','Камбэки',s.comebacks],
+      ['trending-down','Упущенные победы',s.droppedWins],
+      ['handshake','Спасённые ничьи',s.rescuedDraws],
+      ['shield-check','Удержание преимущества',percent(s.holdLeadRate)],
     ];
     const plotted=s.homeFirst+s.awayFirst;
     const ring=plotted?'<div class="scenario-ring" style="--home-share:'+s.homeFirst/plotted*100+'%" aria-hidden="true"><b>'+plotted+'</b></div>':'';
     const side=(label,count,wins,tone)=>'<div class="first-goal-row"><b class="'+tone+'">'+label+'</b><span>Матчей · '+count+'</span><span>Побед · '+wins+'</span></div>';
     return '<section class="panel"><h3>Сценарии матчей</h3><div class="scenario-kpis">'+
-      indicators.map(([key,label,value,tone])=>'<div class="kpi">'+icon(key)+'<b class="'+tone+'">'+value+'</b><span>'+label+'</span></div>').join('')+'</div></section>'+
+      indicators.map(([key,label,value])=>'<div class="kpi scenario-'+key+'">'+icon(key)+'<b>'+value+'</b><span>'+label+'</span></div>').join('')+'</div></section>'+
       '<section class="panel"><h3>Кто забил первым</h3><div class="first-goal-layout">'+ring+'<div>'+
       side('NoName',s.homeFirst,s.winAfterFirst,'timing-home')+side('Соперники',s.awayFirst,s.winAfterConcedingFirst,'timing-away')+'</div></div>'+
       (s.unknownFirst?'<p class="muted timing-note">Матчи без голов или с неизвестным первым голом · '+s.unknownFirst+'</p>':'')+
