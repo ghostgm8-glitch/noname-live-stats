@@ -34,6 +34,12 @@
     const favorite = root.querySelector('#favoriteHome');
     const labels = new Map(blocks);
     const note = value => make('p', value, 'muted');
+    const actionRow = (label, action) => {
+      const row = button(label, action, 'home-action');
+      row.insertAdjacentHTML('beforeend', ui.icon('next'));
+      return row;
+    };
+    const counted = (count, words) => count + ' ' + words[new Intl.PluralRules('ru').select(count)];
     const score = match => match.home_score + ':' + match.away_score;
     const profile = (name, value, id, rank) => {
       const link = button(null, () => openPlayer(id), 'home-row');
@@ -125,18 +131,31 @@
             const form = make('div', null, 'home-form');
             form.append(...analysis.recent.map(match => matchButton(match, true)));
             block.append(form);
+            const completed=analysis.matches.map(row=>row.match).reverse();
+            let streak=0;
+            const tone=result(completed[0])[2];
+            if(tone==='draw'){
+              for(const match of completed){if(result(match)[2]==='loss')break;streak++;}
+              if(streak>1)block.append(make('p',n.gamesLabel(streak)+' без поражений','home-streak muted'));
+            }else{
+              for(const match of completed){if(result(match)[2]!==tone)break;streak++;}
+              const words=tone==='win'?{one:'победа',few:'победы',many:'побед',other:'победы'}:
+                {one:'поражение',few:'поражения',many:'поражений',other:'поражения'};
+              if(streak>1)block.append(make('p',counted(streak,words)+' подряд','home-streak '+tone));
+            }
           }
         } else if (id === 'season') {
           const tiles = make('div', null, 'grid kpis home-kpis');
           tiles.id = 'seasonKpis';
           for (const [label, value] of [
-            ['Матчи',analysis.count], ['Процент побед',n.formatPercent(analysis.winRate)],
+            ['Матчи',analysis.count], ['Процент побед',ui.percent(analysis.winRate)],
             ['Забито / пропущено',analysis.scored+':'+analysis.conceded],
             ['Разница голов',(analysis.difference>0?'+':'')+analysis.difference],
             ['В / Н / П',analysis.wins+' / '+analysis.draws+' / '+analysis.losses],
             ['Передачи',analysis.teamMatches===analysis.count?analysis.totals.passes:'—'],
           ]) {
             const tile = make('div', null, 'kpi');
+            if(label==='Разница голов')tile.classList.add(analysis.difference>0?'win':analysis.difference<0?'loss':'draw');
             if(label==='В / Н / П')tile.setAttribute('aria-label','Победы / ничьи / поражения · '+value);
             tile.append(make('b', value), make('span', label));
             tiles.append(tile);
@@ -147,7 +166,7 @@
           const leaders = ratings.filter(row => row.rank <= (id === 'ratings' ? 3 : 1));
           if (!leaders.length) block.append(note('Пока нет игроков с местом в рейтинге.'));
           block.append(...leaders.map(row => profile(row.name,row.mean,row.id,row.rank)),
-            button('Открыть общую таблицу', () => openAnalytics('ratings'),'home-action'));
+            actionRow('Открыть общую таблицу', () => openAnalytics('ratings')));
         } else if (id === 'leaders') {
           const block = panel(id);
           const leaders = awards.filter(row => ['Лучший бомбардир','Лучший ассистент','Мастер отбора'].includes(row.label));
@@ -166,7 +185,7 @@
         } else if (id === 'awards') {
           const link=button(null,()=>openAnalytics('awards'),'home-awards-link');
           link.innerHTML=ui.icon('trophy');
-          link.append(make('span',awards.length+' · Достижения сезона'));
+          link.append(make('span',counted(awards.length,{one:'достижение',few:'достижения',many:'достижений',other:'достижения'})+' сезона'));
           link.insertAdjacentHTML('beforeend',ui.icon('next'));
           link.setAttribute('aria-label','Открыть зал славы · '+awards.length+' достижений');
           panel(id).append(link);
@@ -188,7 +207,7 @@
           const summary = player && n.summarizePlayer(player);
           const complete = summary?.count && summary.reported === summary.count;
           panel(id).append(profile(name,standing?.mean,playerId), metric('Место в рейтинге',standing?.rank),
-            metric('Матчи · участие',(summary?.count ?? 0)+' · '+n.formatPercent(n.percent(summary?.count ?? 0,analysis.count))),
+            metric('Матчи · участие',(summary?.count ?? 0)+' · '+ui.percent(n.percent(summary?.count ?? 0,analysis.count))),
             metric('Голы',complete ? summary.totals.goals : '—'), metric('Голевые передачи',complete ? summary.totals.assists : '—'));
         } else if (playerId && id === 'myLastMatch') {
           const block = panel(id);

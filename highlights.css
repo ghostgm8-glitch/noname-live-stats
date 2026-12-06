@@ -15,4 +15,4 @@
 .hl-missed{color:#f1ae68}
 .hl-dialog [hidden],[data-highlight-group] [hidden],[data-highlight-rail][hidden]{display:none!important}
 [data-highlight-rail]{padding:12px 0}
-[data-highlight-group] .clean-event button{justify-self:start;max-width:100%;white-space:normal;margin-top:6px}
+.hl-dialog .hl-match-link{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#ff858d;text-underline-offset:3px}

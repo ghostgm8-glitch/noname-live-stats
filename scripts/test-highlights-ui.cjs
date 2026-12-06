@@ -48,6 +48,7 @@ async function main() {
       const url = new URL(request.url());
       if (url.pathname.endsWith('highlights_match_chances')) return route.fulfill({ status: 200, headers, json: [
         { id: chance, match_id: match, minute: 8, player_name: 'Игрок момента' },
+        { id: '00000000-0000-4000-8000-000000000009', match_id: match, minute: 8, player_name: 'Другой игрок момента' },
       ] });
       if (url.pathname.endsWith('highlights_videos')) return route.fulfill({
         status: 200, headers, json: data.p_id === hidden ? [] : data.p_player ? [clip] : [clip, missed, booking],
@@ -67,7 +68,7 @@ async function main() {
       await hl.loadMatch(document.querySelector('#match'), { id: match });
     }, { api, match });
     const order = await page.locator('#match [data-event-kind]').evaluateAll(rows => rows.map(row => row.dataset.eventKind));
-    assert.deepEqual(order, ['goal', 'chance', 'card']);
+    assert.deepEqual(order, ['goal', 'chance', 'chance', 'card']);
     assert.deepEqual(sign, [], 'video must not be signed before opening it');
     const screenshots = process.env.HIGHLIGHTS_SCREENSHOTS;
     if (screenshots) {
@@ -79,7 +80,10 @@ async function main() {
     await page.locator('[data-event-kind="goal"]').getByRole('button', { name: /Смотреть видео/ }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog video').evaluate(video => video.autoplay), false);
-    await page.getByRole('button', { name: 'Закрыть' }).click();
+    const matchLink=new URL(await page.getByRole('link',{name:'К событиям матча'}).getAttribute('href'));
+    assert.equal(matchLink.searchParams.get('match'),match);
+    assert.equal(matchLink.searchParams.get('view'),'events');
+    await page.goBack();
     await page.locator('dialog').waitFor({ state: 'detached' });
     assert.equal(await page.getByLabel('События').inputValue(), 'video');
     await page.locator('[data-event-kind="chance"]').getByRole('button', { name: /Смотреть видео/ }).click();

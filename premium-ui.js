@@ -20,6 +20,11 @@
     wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5M5 6V4h13"/>',
     leave:'<path d="M11 5H5v14h6m-2-7h11m-4-4 4 4-4 4"/>',
     next:'<path d="m9 6 6 6-6 6"/>',
+    back:'<path d="m14 6-6 6 6 6"/>',
+    down:'<path d="m6 9 6 6 6-6"/>',
+    up:'<path d="m6 15 6-6 6 6"/>',
+    play:'<path d="m8 5 12 7-12 7V5z"/>',
+    card:'<rect x="7" y="4" width="10" height="16" rx="2"/>',
     close:'<path d="m6 6 12 12M18 6 6 18"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
   };
@@ -29,29 +34,63 @@
     (detail?'<p>'+escape(detail)+'</p>':'')+'</div></div>';
   const skeleton = (label,kind='rows') => '<div class="premium-loading" role="status" aria-label="'+escape(label)+'"><div class="skeleton-'+kind+'" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   const signed = value => value == null ? '—' : (value>0?'+':'')+value;
+  const percent = value => value == null ? '—' : global.NoNameNPR.formatPercent(value).replace(/,00%$/, '%');
+  const goalLegend = '<div class="timing-legend"><span class="timing-home">NoName</span><span class="timing-away">Соперники</span></div>';
+
   function timing(analysis, mode) {
     const n=global.NoNameNPR, coverage=n.goalCoverage(analysis), data=analysis.timing;
     if(!coverage.complete&&!coverage.known)return empty('clock','Аналитика по минутам пока недоступна','Для графика нужны подтверждённые минуты голов.');
     const counts=row=>n.timedGoalCounts(row,coverage.complete);
     const values=[['Забито',data.total.home,'home'],['Пропущено',data.total.away,'away'],
       ['Баланс',signed(data.total.home-data.total.away),data.total.home>data.total.away?'win':data.total.home<data.total.away?'loss':'draw']];
-    const max=Math.max(1,...data.intervals.flatMap(row=>mode==='balance'?[Math.abs(row.home-row.away)]:[row.home,row.away]));
+    const intervalMax=Math.max(1,...data.intervals.flatMap(row=>mode==='balance'?[Math.abs(row.home-row.away)]:[row.home,row.away]));
+    const halfMax=Math.max(1,...data.halves.flatMap(row=>[row.home,row.away]));
     const labels={compare:'Забито / пропущено',home:'Забитые',away:'Пропущенные',balance:'Баланс'};
-    const names={home:'NoName',away:'Соперники',balance:'Баланс'};
-    const bar=(side,value)=>'<div class="timing-lane timing-'+side+'"><span class="sr-only">'+names[side]+'</span><span class="timing-rail" aria-hidden="true"><i style="width:'+ (value==null?0:Math.abs(value)/max*100)+'%"></i></span><b>'+signedValue(side,value)+'</b></div>';
-    const signedValue=(side,value)=>side==='balance'?signed(value):value??'—';
+    const names={home:'Забито',away:'Пропущено',balance:'Баланс'};
+    const rail=(value,max)=>'<span class="timing-rail" aria-hidden="true"><i style="width:'+(value==null?0:Math.abs(value)/max*100)+'%"></i></span>';
+    const lane=(side,value)=>'<div class="timing-lane timing-'+side+'"><span class="sr-only">'+names[side]+'</span>'+rail(value,intervalMax)+'<b>'+
+      (side==='balance'?signed(value):value??'—')+'</b></div>';
     const modeSides=mode==='compare'?['home','away']:[mode];
     const hero='<div class="timing-kpis">'+values.map(([label,value,tone])=>'<div class="timing-kpi timing-'+tone+'"><b>'+value+'</b><span>'+label+'</span></div>').join('')+'</div>';
     const warning=coverage.complete?'':'<p class="timing-warning">Аналитика построена на неполных данных</p><p class="muted timing-source">Итоги выше — по счетам матчей. График учитывает подтверждённые минуты.</p>';
     const options=Object.entries(labels).map(([id,label])=>'<option value="'+id+'"'+(mode===id?' selected':'')+'>'+label+'</option>').join('');
-    const chart='<section class="panel timing-chart"><div class="timing-head"><h3>Голы по отрезкам</h3><label>Показатель <select id="timingMode">'+options+'</select></label></div>'+
-      '<div class="timing-legend" aria-hidden="true">'+modeSides.map(side=>'<span class="timing-'+side+'">'+names[side]+'</span>').join('')+'</div>'+
-      '<ol class="timing-intervals">'+data.intervals.map(row=>{const values=counts(row);return '<li><span>'+escape(row.label)+'</span><div>'+modeSides.map(side=>bar(side,values[side])).join('')+'</div></li>';}).join('')+'</ol></section>';
-    const halves='<div class="timing-halves">'+data.halves.map((row,index)=>{
+    const peaks=coverage.complete?data.peakHome:[];
+    const chart='<section class="panel timing-chart"><div class="timing-head"><h3>Голы по отрезкам</h3><select id="timingMode" aria-label="Показатель">'+options+'</select></div>'+
+      (mode==='compare'?goalLegend:'')+
+      '<ol class="timing-intervals">'+data.intervals.map(row=>{
+        const values=counts(row);
+        return '<li'+(peaks.includes(row.label)?' class="timing-peak"':'')+'><span>'+escape(row.label)+'</span><div>'+modeSides.map(side=>lane(side,values[side])).join('')+'</div></li>';
+      }).join('')+'</ol>'+
+      (peaks.length?'<p class="muted timing-note">Больше всего голов NoName · '+escape(peaks.join(', '))+' мин</p>':'')+'</section>';
+    const halves='<section class="panel timing-comparison"><h3>Сравнение таймов</h3>'+goalLegend+'<div class="timing-halves">'+data.halves.map((row,index)=>{
       const {home,away,balance}=counts(row);
-      return '<section class="panel timing-half"><h3>'+escape(row.label)+'</h3><span class="muted">'+(index?'26–50':'1–25')+' мин</span><dl><div><dt>Забито</dt><dd class="timing-home">'+(home??'—')+'</dd></div><div><dt>Пропущено</dt><dd class="timing-away">'+(away??'—')+'</dd></div><div><dt>Баланс</dt><dd class="'+(balance>0?'win':balance<0?'loss':'draw')+'">'+signed(balance)+'</dd></div></dl></section>';
-    }).join('')+'</div>';
+      return '<section class="timing-half"><h3>'+escape(row.label)+'</h3><span class="muted">'+(index?'26–50':'1–25')+' мин</span><dl>'+
+        '<div class="timing-home"><dt>Забито</dt><dd>'+(home??'—')+'</dd>'+rail(home,halfMax)+'</div>'+
+        '<div class="timing-away"><dt>Пропущено</dt><dd>'+(away??'—')+'</dd>'+rail(away,halfMax)+'</div>'+
+        '<div><dt>Баланс</dt><dd class="'+(balance>0?'win':balance<0?'loss':'draw')+'">'+signed(balance)+'</dd></div></dl></section>';
+    }).join('')+'</div>'+
+      (coverage.complete&&data.total.home>0?'<p class="muted timing-note">'+data.halves[1].home+' из '+data.total.home+' голов NoName забито во втором тайме.</p>':'')+'</section>';
     return hero+warning+chart+halves;
   }
-  global.NoNamePresentation={icon,empty,skeleton,timing};
+
+  function scenarios(analysis) {
+    const s=analysis.scenarios;
+    if(!s.complete)return empty('chart','Сценарии пока недоступны','Для сценариев нужны полные данные о минутах голов.');
+    const indicators=[
+      ['up','Камбэки',s.comebacks,s.comebacks?'win':''],
+      ['down','Упущенные победы',s.droppedWins,s.droppedWins?'loss':''],
+      ['refresh','Спасённые ничьи',s.rescuedDraws,s.rescuedDraws?'win':''],
+      ['trophy','Удержание преимущества',percent(s.holdLeadRate),''],
+    ];
+    const plotted=s.homeFirst+s.awayFirst;
+    const ring=plotted?'<div class="scenario-ring" style="--home-share:'+s.homeFirst/plotted*100+'%" aria-hidden="true"><b>'+plotted+'</b></div>':'';
+    const side=(label,count,wins,tone)=>'<div class="first-goal-row"><b class="'+tone+'">'+label+'</b><span>Матчей · '+count+'</span><span>Побед · '+wins+'</span></div>';
+    return '<section class="panel"><h3>Сценарии матчей</h3><div class="scenario-kpis">'+
+      indicators.map(([key,label,value,tone])=>'<div class="kpi">'+icon(key)+'<b class="'+tone+'">'+value+'</b><span>'+label+'</span></div>').join('')+'</div></section>'+
+      '<section class="panel"><h3>Кто забил первым</h3><div class="first-goal-layout">'+ring+'<div>'+
+      side('NoName',s.homeFirst,s.winAfterFirst,'timing-home')+side('Соперники',s.awayFirst,s.winAfterConcedingFirst,'timing-away')+'</div></div>'+
+      (s.unknownFirst?'<p class="muted timing-note">Матчи без голов или с неизвестным первым голом · '+s.unknownFirst+'</p>':'')+
+      (s.complete<analysis.count?'<p class="timing-warning">Сценарии доступны для '+s.complete+' из '+analysis.count+' матчей.</p>':'')+'</section>';
+  }
+  global.NoNamePresentation={icon,empty,skeleton,timing,scenarios,percent};
 })(globalThis);

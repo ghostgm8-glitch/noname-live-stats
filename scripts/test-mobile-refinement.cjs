@@ -318,7 +318,8 @@ async function run() {
     assert.deepEqual(renderedWinners,JSON.parse(JSON.stringify(awards.map(award=>award.winners.map(player=>player.name)))));
     await shot('09-hall-of-fame');
     await section('scenarios');
-    assert.equal(await page.locator('#teamSummary .analytical-row').count(),6);
+    assert.deepEqual(await page.locator('.scenario-kpis .kpi b').allTextContents(),['2','0','0','100%']);
+    assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['Матчей · 1','Побед · 1','Матчей · 1','Побед · 1']);
     await section('timing');
     assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
     assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['13','7','+6']);

@@ -77,6 +77,17 @@ const server=createServer((req,res)=>{
   await page.goto(link(first.id));await page.locator('.clean-score').waitFor({timeout:8000});
   const screenshot=(selector,name)=>page.locator(selector).screenshot({path:join(screenshotDir,name+'.png')});
   mkdirSync(screenshotDir,{recursive:true});
+  await page.getByRole('button',{name:'К матчам'}).click();
+  await page.locator('#matchList').waitFor();
+  await page.setViewportSize({width:390,height:540});
+  const lastRow=page.locator('#matchList .match').last();
+  await lastRow.scrollIntoViewIfNeeded();
+  const listY=await page.evaluate(()=>scrollY);
+  assert.ok(listY>0,'An eleven-match list can scroll');
+  await lastRow.click();
+  await page.goBack();
+  await page.waitForFunction(y=>Math.abs(scrollY-y)<3,listY);
+  await page.setViewportSize({width:390,height:850});
   await page.locator('[data-tab=home]').click();
   const homeTab=page.locator('#homeTab');
   assert.deepEqual(await homeTab.getByRole('heading',{level:2}).allTextContents(),
@@ -117,7 +128,6 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('.clean-event').count(),ladoga.goals.length+ladoga.cards.length);
   await screenshot('#matchDetails','Match-Timeline');
   await tabs('players').click();
-  await page.locator('#matchDetails summary', {hasText:'Индивидуальная статистика'}).click();
   await page.locator('button[data-stats-view=table]').click();
   const body=page.locator('.stats-table tbody tr:first-child th:first-child');
   const left=await body.evaluate(node=>node.getBoundingClientRect().left);
@@ -136,6 +146,7 @@ const server=createServer((req,res)=>{
   await screenshot('#teamTab','Analytics-Switch');
   await page.locator('#analysisSection').selectOption('lines');
   const keeper=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Вратари',exact:true})});
+  await keeper.locator('summary').click();
   assert.match(await keeper.innerText(),/Сейвы за участие/);
   await page.locator('#analysisSection').selectOption('timing');
   assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
@@ -379,12 +390,13 @@ const server=createServer((req,res)=>{
    await portrait.scrollIntoViewIfNeeded();
    await page.waitForFunction(urls=>Array.from(document.querySelectorAll('img.sfl-portrait')).some(img=>urls.includes(img.src)&&img.complete&&img.naturalWidth>0&&!img.hidden),expected,{timeout:20000});
    await page.locator('[data-tab=matches]').click();
+   await page.locator('#matchList .match').first().click();
    await tabs('players').click();
-   await page.locator('#matchDetails summary',{hasText:'Индивидуальная статистика'}).click();
+   await page.locator('[data-stats-view=cards]').click();
    assert.ok(await page.locator('.player-card-head:visible').count()>0);
    for(const width of [320,360,390,430]){
     await page.setViewportSize({width,height:900});
-    assert.ok(await page.locator('.player-card-head').evaluateAll(nodes=>nodes.every(node=>{const a=node.querySelector('.player-card-identity').getBoundingClientRect(),b=node.querySelector('.player-card-quick').getBoundingClientRect();return !a.height||!b.height||a.bottom<=b.top;})), 'player card identity above metrics '+width);
+    assert.ok(await page.locator('.player-card-head').evaluateAll(nodes=>nodes.every(node=>{const a=node.querySelector('.roster-name').getBoundingClientRect(),b=node.querySelector('.roster-grade').getBoundingClientRect();return !a.height||!b.height||a.right<=b.left;})), 'player card identity fits before the rating '+width);
    }
    console.log('PASS: Ivanov winter profile portrait loaded; cross-season portrait and card layout');
    await page.locator('[data-tab=players]').click();

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+eYXW1wVQ03Qoidyuz4OYgkIWzF5FdZnJNiVUf5IbxI='; style-src 'self' 'unsafe-inline'; connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co; img-src 'self' https: data: blob:; media-src 'self' blob: https://s3.regru.cloud; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta name="noname-match-links" content="1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0C0C0E"><meta name="description" content="Публичная статистика команды NoName: матчи, игроки и командные показатели."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="./pwa-install.js?v=3.2.7" integrity="sha256-HEEMVdYpmm03qku8AYolqvkVRo6P5+6+fyrcSSeqRTw="></script>
-<link rel="manifest" href="./manifest.webmanifest?v=3.2.7"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3.2.7"><link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon.png?v=3.2.7"><title>NoName LIVE STATS — Публичная статистика</title>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4GhzftpKWPcnsMxk7K6qZgiXEeo9+zL7s1Xj5AWK36g='; style-src 'self' 'unsafe-inline'; connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co; img-src 'self' https: data: blob:; media-src 'self' blob: https://s3.regru.cloud; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta name="noname-match-links" content="1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0C0C0E"><meta name="description" content="Публичная статистика команды NoName: матчи, игроки и командные показатели."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="./pwa-install.js?v=3.2.8" integrity="sha256-HEEMVdYpmm03qku8AYolqvkVRo6P5+6+fyrcSSeqRTw="></script>
+<link rel="manifest" href="./manifest.webmanifest?v=3.2.8"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3.2.8"><link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon.png?v=3.2.8"><title>NoName LIVE STATS — Публичная статистика</title>
 <style>
 :root{--bg:#0C0C0E;--panel:#19191D;--panel2:#111114;--line:#303037;--text:#FFFFFF;--muted:#A5A5B0;--blue:#168cf0;--green:#12c99a;--red:#f12d68;--yellow:#f5cf27}*{box-sizing:border-box}html{width:100%;min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;min-width:0;width:100%;background:linear-gradient(180deg,#0C0C0E,#0C0C0E 55%,#0C0C0E);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.app{width:100%;max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:12px}header,.panel{background:rgba(25,25,29,.97);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 8px 24px #0002}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:21px;margin:0}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}.muted,small{color:var(--muted)}.sub{font-size:12px;color:var(--muted)}.pill{border-radius:99px;padding:4px 9px;background:#30171D;color:#FFFFFF;font-size:11px;font-weight:800}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.grid{display:grid;gap:9px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{background:#111114;border:1px solid #303037;border-radius:11px;padding:10px;min-width:0}.kpi b{display:block;font-size:21px}.kpi span{font-size:11px;color:var(--muted)}select,input,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px;background:#111114;color:var(--text)}button{cursor:pointer;font-weight:750;background:#19191D}button.primary{background:#C91E33;border-color:#FF414D}button:disabled{opacity:.55;cursor:default}select{min-width:190px}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button.active{background:#C91E33;border-color:#4db4ff}.hidden{display:none!important}.tablewrap{overflow:auto;max-height:65vh;border-radius:9px;max-width:100%;min-width:0}.stats-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.stats-table{width:max-content;min-width:100%;font-size:12px}.stats-table th,.stats-table td{min-width:76px}.stats-table th:first-child,.stats-table td:first-child{min-width:155px;position:sticky;left:0;background:#19191D;z-index:2}.stats-table th:first-child{z-index:4;background:#0e3654}.stats-table th:nth-child(2),.stats-table td:nth-child(2){min-width:110px}th,td{border:1px solid #303037;padding:8px;text-align:center}th{background:#0e3654;color:#d9edfa;position:sticky;top:0}td:first-child,th:first-child{text-align:left}.match-list{display:grid;gap:7px}.match{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:9px;align-items:center;text-align:left;background:#111114;border:1px solid #303037;padding:10px;border-radius:10px;width:100%}.match.selected{outline:2px solid #FF414D;background:#30171D}.match>.pill{width:40px;height:40px;min-width:40px;padding:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-size:13px;line-height:1;justify-self:center;flex:none}.score{font-weight:900;font-size:18px}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--yellow)}.def{color:var(--blue)}.mid{color:var(--green)}.att{color:var(--red)}.gk{color:#c2d0db}.notice{border:1px solid #806c25;background:#302b14;color:#f7df79;padding:11px;border-radius:10px}.status{padding:10px;border-radius:10px;background:#111114;border:1px solid var(--line);color:#cce5f7}.two{grid-template-columns:1fr 1fr}.playername{font-weight:800}.authbox{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.authbox label{font-size:12px;color:var(--muted)}.authbox input{width:100%;margin-top:4px}.footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}@media(max-width:1100px){.grid.two{grid-template-columns:minmax(0,1fr)}.grid.two>div{min-width:0}.tablewrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.row{min-width:0}.match-list{min-width:0}}\n@media(max-width:600px){.app{padding:8px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.authbox{grid-template-columns:1fr 1fr}.authbox button{grid-column:1/-1}.match{grid-template-columns:32px minmax(0,1fr) auto}.match .result{display:none}}\n/* Force the phone layout on narrow physical devices, even if the browser requests Desktop site. */\n@media(max-width:900px), (max-device-width:1400px){.stats-view-toggle{display:flex}.stats-table-wrap{display:none}.stats-table-wrap:not(.view-hidden){display:block}.player-cards{display:block}html,body{width:100%;min-width:0}.app{width:100%;max-width:100%;padding:10px;gap:10px}header,.panel{padding:14px;border-radius:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.authbox{grid-template-columns:minmax(0,1fr)}.authbox button{grid-column:auto}.match{grid-template-columns:32px minmax(0,1fr) auto}.match .result{display:none}select,input,button{max-width:100%;font-size:16px}h1{font-size:22px}h2{font-size:18px}.tablewrap{max-width:100%;overflow-x:auto}}
  .player-cards{display:none}.player-card{background:#111114;border:1px solid #303037;border-radius:12px;padding:12px;margin:0 0 9px}.player-card summary{list-style:none;cursor:pointer}.player-card summary::-webkit-details-marker{display:none}.player-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.player-card-head>div:first-child{min-width:0}.player-card-head>div:first-child b{display:block;font-size:15px}.player-card-head>div:first-child small{display:block;margin-top:4px;font-weight:800}.player-card-quick{display:flex;gap:12px;flex-shrink:0}.player-card-quick span{text-align:center;min-width:34px}.player-card-quick b{display:block;font-size:16px}.player-card-quick small{display:block;color:var(--muted);font-size:10px}.player-card-open{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #303037;color:#FF414D;font-size:12px;font-weight:800}.player-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.player-stat{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#111114;border-radius:8px;padding:8px;min-width:0}.player-stat span{font-size:11px;color:#A5A5B0;overflow-wrap:anywhere}.player-stat b{font-size:14px;flex-shrink:0}
@@ -44,15 +44,20 @@
 .home-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:8px}
 .home-form-game{display:grid;justify-items:center;gap:4px;min-height:48px;padding:8px}
 .player-card .player-card-head{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.player-card-identity{display:flex;align-items:center;gap:10px;min-width:0}.player-card-identity>div{min-width:0;overflow-wrap:anywhere}.player-card-identity .sfl-portrait{width:44px;height:44px}.player-card .player-card-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}.player-card .player-card-quick span{min-width:0}.player-card .player-card-quick small{overflow-wrap:normal;white-space:normal}.player-card .player-card-open{border-color:var(--line);color:#FF414D}.player-card .player-stat{background:var(--panel2)}
-</style><link rel="stylesheet" href="./npr.css?v=3.2.7" integrity="sha256-zq6WCgmNVIHm4s5oJMp7U1aqjnjmnyc2p8mNX/3laSw="><style>.compact-lines{table-layout:fixed;width:100%;white-space:normal}.compact-lines th,.compact-lines td{padding:6px 3px;position:static;overflow-wrap:anywhere;vertical-align:middle}.compact-lines th:first-child{width:40%;text-align:left}.compact-lines td{font-variant-numeric:tabular-nums;font-weight:700}.keeper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keeper-metrics .kpi{padding:6px;min-width:0;overflow-wrap:normal;background:#111114;border-color:#303037}.keeper-metrics .kpi b{white-space:nowrap;font-size:clamp(12px,4vw,21px);font-variant-numeric:tabular-nums}.keeper-metrics .kpi span{overflow-wrap:normal;hyphens:none}.compact-lines th,.compact-lines td{background:#19191D;border-color:#303037}.compact-lines thead th{background:#111114}.compact-lines tbody th{color:#A5A5B0;overflow-wrap:normal}.compact-lines td{white-space:nowrap;font-size:clamp(10px,3vw,14px)}@media(max-width:350px){.keeper-metrics{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}}</style><link rel="stylesheet" href="./highlights.css?v=3.2.7" integrity="sha256-7ifk190D54O+ta1v7mS6GmQSmt0b5esPXraQdYzyBAU="><link rel="canonical" href="https://noname-stats.ru/"><meta property="og:url" content="https://noname-stats.ru/"><link rel="stylesheet" href="./club-account.css?v=3.2.7" integrity="sha256-ElMaPum0TqtGwE2/1rkhIkWbtFbsgwXpnPXUiS/8pXE="></head><body><main class="app">
-<link rel="stylesheet" href="./personal-center.css?v=3.2.7" integrity="sha256-Y0PuNkpM+mYGHUCCmTm0aYwtx2kG+NOcm5YenV2MPkw="><link rel="stylesheet" href="./mobile.css?v=3.2.7" integrity="sha256-pJddQBfcHBSKQcj9E2M2gGSVuIzCCQj4TvMxt7iitXM=">
+</style><link rel="stylesheet" href="./npr.css?v=3.2.8" integrity="sha256-zq6WCgmNVIHm4s5oJMp7U1aqjnjmnyc2p8mNX/3laSw="><style>.compact-lines{table-layout:fixed;width:100%;white-space:normal}.compact-lines th,.compact-lines td{padding:6px 3px;position:static;overflow-wrap:anywhere;vertical-align:middle}.compact-lines th:first-child{width:40%;text-align:left}.compact-lines td{font-variant-numeric:tabular-nums;font-weight:700}.keeper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keeper-metrics .kpi{padding:6px;min-width:0;overflow-wrap:normal;background:#111114;border-color:#303037}.keeper-metrics .kpi b{white-space:nowrap;font-size:clamp(12px,4vw,21px);font-variant-numeric:tabular-nums}.keeper-metrics .kpi span{overflow-wrap:normal;hyphens:none}.compact-lines th,.compact-lines td{background:#19191D;border-color:#303037}.compact-lines thead th{background:#111114}.compact-lines tbody th{color:#A5A5B0;overflow-wrap:normal}.compact-lines td{white-space:nowrap;font-size:clamp(10px,3vw,14px)}@media(max-width:350px){.keeper-metrics{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}}</style><link rel="stylesheet" href="./highlights.css?v=3.2.8" integrity="sha256-j3oGFzF6bFHKVoO1bZMhw3U69cZxz/nAygW5m8RsBmw="><link rel="canonical" href="https://noname-stats.ru/"><meta property="og:url" content="https://noname-stats.ru/"><link rel="stylesheet" href="./club-account.css?v=3.2.8" integrity="sha256-ElMaPum0TqtGwE2/1rkhIkWbtFbsgwXpnPXUiS/8pXE="></head><body><main class="app">
+<link rel="stylesheet" href="./personal-center.css?v=3.2.8" integrity="sha256-Y0PuNkpM+mYGHUCCmTm0aYwtx2kG+NOcm5YenV2MPkw="><link rel="stylesheet" href="./mobile.css?v=3.2.8" integrity="sha256-nrrCIaIpGs8uluQzz25j6vCgr+GCNnSbRzAsImIFOxc=">
 <header class="site-header"><div class="web-identity"><img src="./icons/noname-mark.png" alt="" width="44" height="44"><div><h1>NoName LIVE STATS</h1><div class="sub">Red &amp; Black Edition</div></div></div><div class="row site-actions"><button type="button" id="clubAccountOpen" aria-label="Профиль"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span class="site-label">Профиль</span></button><button type="button" id="clubBell" class="hidden" aria-label="Уведомления"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg><span class="site-label">Уведомления</span> <span id="clubUnread"></span></button><button type="button" id="highlightsOpen" aria-label="NoName Highlights"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span class="site-label">NoName Highlights</span></button><button type="button" data-pwa-install class="primary hidden" aria-label="Установить приложение"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span class="site-label">Установить приложение</span></button></div><div class="site-tools"><button id="pwaUpdateBtn" class="primary hidden" type="button">Доступно обновление</button><span id="pwaUpdateNotice" role="status"></span></div></header>
 <section class="panel season-picker"><div class="season-choice"><select id="seasonSelect" aria-label="Выбрать сезон"><option>Сезон</option></select><span class="season-chevron" aria-hidden="true">⌄</span><div id="seasonStatus" class="status season-status" role="status" data-state="loading"></div></div></section>
 <aside class="panel hidden" id="preferencesNotice" aria-live="polite"><span>Не удалось сохранить настройки. Выбор действует до закрытия страницы.</span> <button type="button" id="retryPreferences">Повторить сохранение</button></aside>
 <p id="clubPreferenceStatus" class="status" role="status" hidden></p>
 <nav class="tabs club-main-nav" aria-label="Основная навигация"><button type="button" data-tab="home" class="active" aria-current="page"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg><span>Главная</span></button><button type="button" data-tab="matches"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9h4v6H3m18-6h-4v6h4"/><circle cx="12" cy="12" r="2"/></svg><span>Матчи</span></button><button type="button" data-tab="players"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m1-17a3 3 0 0 1 0 6m5 11v-2a6 6 0 0 0-3-5"/></svg><span>Игроки</span></button><button type="button" data-tab="team"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h17M9 15v-3m5 3V7m5 8v-5"/></svg><span>Аналитика</span></button><button type="button" data-tab="more"><svg class="site-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Ещё</span></button></nav>
 <div id="homeTab"><aside class="panel hidden" id="favoriteHome" aria-label="Избранный футболист"></aside></div>
-<section class="panel hidden" id="matchesTab"><div class="grid two"><div><h2>Матчи сезона</h2><div class="clean-filters"><select id="matchResultFilter" aria-label="Результат"><option value="all">Все</option><option value="Победа">Победы</option><option value="Ничья">Ничьи</option><option value="Поражение">Поражения</option></select><select id="matchSort" aria-label="Порядок матчей"><option value="new">Сначала последние</option><option value="old">Сначала первые</option></select></div><div class="match-list" id="matchList"></div></div><div><h2 id="matchTitle">Выбери матч</h2><div id="matchDetails" class="status">Подробная статистика появится здесь после выбора матча.</div></div></div></section>
+<section class="hidden matches-layout" id="matchesTab">
+ <section class="panel match-list-pane" aria-labelledby="matchesHeading"><h2 id="matchesHeading" tabindex="-1">Матчи сезона</h2>
+  <div class="clean-filters"><select id="matchResultFilter" aria-label="Результат"><option value="all">Все результаты</option><option value="Победа">Победы</option><option value="Ничья">Ничьи</option><option value="Поражение">Поражения</option></select><select id="matchSort" aria-label="Порядок матчей"><option value="new">Сначала последние</option><option value="old">Сначала первые</option></select></div><div class="match-list" id="matchList"></div>
+ </section>
+ <section class="match-detail-pane" aria-labelledby="matchTitle"><button type="button" class="match-back" id="matchBack">К матчам</button><h2 id="matchTitle" class="sr-only" tabindex="-1">Выбери матч</h2><div id="matchDetails">Подробная статистика появится здесь после выбора матча.</div></section>
+</section>
 <section class="hidden" id="playersTab" aria-label="Рейтинг игроков">
  <div id="nprTab" class="npr-theme" aria-label="NoName Performance Rating"></div>
  <details class="panel" id="seasonPlayerStats">
@@ -64,23 +69,23 @@
   <div id="playerTotals" tabindex="0" role="region" aria-label="Статистика игроков за сезон" aria-describedby="seasonTableHint"></div>
  </details>
 </section>
-<section class="panel hidden" id="teamTab"><span class="sub" id="analysisSeason"></span>
+<section class="hidden" id="teamTab">
  <label class="analytics-switch"><span class="analytics-icon" id="analysisIcon" aria-hidden="true">◉</span><span><span class="sub">Раздел аналитики</span>
- <select id="analysisSection">
+ <select id="analysisSection" aria-label="Раздел аналитики">
  <option value="team">Команда</option><option value="lines">Линии</option><option value="timing">По минутам</option>
  <option value="scenarios">Сценарии</option><option value="ratings">Рейтинги</option><option value="awards">Зал славы</option><option value="matchCompare">Сравнение матчей</option><option value="seasonCompare">Сравнение сезонов</option>
- </select></span></label>
+ </select></span><span class="analytics-caret" aria-hidden="true"></span></label>
  <div id="teamSummary"></div></section>
 <section class="hidden" id="moreTab" aria-label="Ещё"></section>
 </main>
-<script src="./premium-ui.js?v=3.2.7" integrity="sha256-7CNtETTyWST483TOza4UR2XaPLZ08ACzWXHB0o+CqoI="></script>
-<script src="./personal-center.js?v=3.2.7" integrity="sha256-XPTle+E7LJA8Oquo5Gf4OYDhdSPqPmoj7e056BOfRFg="></script>
-<script src="./home-ui.js?v=3.2.7" integrity="sha256-77QmCur2kdOYA6ZqtHnvdKkOSj5uyptvpT5Ou/AiToE="></script>
-<script src="./club-account.js?v=3.2.7" integrity="sha256-jOCVFV2cghGWVMD2YgTlF8YN9rNPwYfxT/PIycR9N5A="></script>
-<script src="./club-web-push.js?v=3.2.7" integrity="sha256-XSUjXwR5dUaTdK5fFTEe0+9dV50yYIjHXatjY9mdbOM="></script>
-<script src="./highlights-ui.js?v=3.2.7" integrity="sha256-tjXs6zCxqIRmZShqvB44TKQBVUyDPXsZ9UFeR+mhdoQ="></script>
-<script src="./npr-engine.js?v=3.2.7" integrity="sha256-QAa4q8cWceBLbPJwE5arbWEqLcBL51nEAiJr7sY7+Ic="></script>
-<script src="./npr-ui.js?v=3.2.7" integrity="sha256-FGzMvp2j03Sa/IL8ddWifmhfcSoHFW9C/0e3EM/qtqs="></script>
+<script src="./premium-ui.js?v=3.2.8" integrity="sha256-DIw9Mn2DOrZUTBbPnaKVTv5KfcdK0mH93HydfuRhz6I="></script>
+<script src="./personal-center.js?v=3.2.8" integrity="sha256-XPTle+E7LJA8Oquo5Gf4OYDhdSPqPmoj7e056BOfRFg="></script>
+<script src="./home-ui.js?v=3.2.8" integrity="sha256-b9O+ZXrESgjMrbnWrZ42zhmArie+HKRbDaxs0C21g3Q="></script>
+<script src="./club-account.js?v=3.2.8" integrity="sha256-jOCVFV2cghGWVMD2YgTlF8YN9rNPwYfxT/PIycR9N5A="></script>
+<script src="./club-web-push.js?v=3.2.8" integrity="sha256-XSUjXwR5dUaTdK5fFTEe0+9dV50yYIjHXatjY9mdbOM="></script>
+<script src="./highlights-ui.js?v=3.2.8" integrity="sha256-BPV5jFJjZ1ShjrBtyZZEYamzrZ3duzgFBpEOtahme4E="></script>
+<script src="./npr-engine.js?v=3.2.8" integrity="sha256-QAa4q8cWceBLbPJwE5arbWEqLcBL51nEAiJr7sY7+Ic="></script>
+<script src="./npr-ui.js?v=3.2.8" integrity="sha256-ndWADX8UnPTJ+UHNsFstIL+mzOSpK1bRWBr3j8G6www="></script>
 <script>
 const SUPABASE_URL='https://odswnpydcbkqveqyulbi.supabase.co';
 document.addEventListener('error', event=>{if(event.target instanceof HTMLImageElement && event.target.matches('.sfl-crest,.sfl-portrait'))event.target.hidden=true},true);
@@ -97,7 +102,11 @@ const linkedPlayer = urlParams.get('player');
 const linkedVideo = urlParams.get('video');
 const linkedView = urlParams.get('view');
 if(linkedVideo)void highlights.openById(linkedVideo);
-let linkedMatch = urlParams.get('match');
+const linkedMatch = urlParams.get('match');
+const initialView = linkedView === 'videos' ? 'overview' : linkedView;
+const matchTabs = [['overview','Обзор'],['players','Игроки'],['stats','Статистика'],['events','События']];
+const matchTab = view => matchTabs.some(([key])=>key===view) ? view : 'overview';
+let matchOpen = Boolean(linkedMatch), matchListScroll = 0;
 async function api(path,options={}){
   const headers={'apikey':SUPABASE_KEY,'Accept':'application/json',...(options.headers||{})};
   if(options.body){headers['Content-Type']='application/json'}
@@ -150,7 +159,7 @@ function writePreference(key,value){
 $('retryPreferences').addEventListener('click',()=>{for(const [key,value] of [...preferencePending])writePreference(key,value)});
 const preferenceKey=key=>'noname.viewer.'+key;
 let seasonsRequest=0, analysisData=null, analysisSource=null;
-const analysisIcons={team:'◉',lines:'≡',timing:'◷',scenarios:'↗',ratings:'▥',awards:'★',matchCompare:'↔',seasonCompare:'↔'};
+const analysisIcons={team:'team',lines:'settings',timing:'clock',scenarios:'chart',ratings:'chart',awards:'trophy',matchCompare:'ball',seasonCompare:'calendar'};
 let analysisSection=readPreference(preferenceKey('analysis'))||'team', timingMode='compare';
 if(!Object.hasOwn(analysisIcons,analysisSection))analysisSection='team';
 $('analysisSection').value=analysisSection;
@@ -160,13 +169,15 @@ $('analysisSection').addEventListener('change',event=>{
  renderTeam();
  if(analysisSection==='ratings')document.querySelector('[data-tab="players"]').click();
 });
-const matchFilters={result:'all',sort:'new',player:'position',playerGroup:'all',playerView:'cards'};
+const matchFilters={result:'all',sort:'new',player:'position',roster:'all',expanded:null,playerGroup:'all',playerView:'cards'};
 for(const [field,id] of [['result','matchResultFilter'],['sort','matchSort']]){
  const value=readPreference(preferenceKey(field));
  if([...$(id).options].some(option=>option.value===value))$(id).value=matchFilters[field]=value;
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=v=>Number(v||0);const fmtPct=(a,b)=>b?(100*a/b).toFixed(2).replace('.',',')+'%':'0,00%';
+const num=v=>Number(v||0);
+const displayPct=value=>value==null?'—':NoNamePresentation.percent(value);
+const fmtPct=(a,b)=>b?displayPct(100*a/b):'—';
 function status(msg,state='status'){const node=$('seasonStatus');node.textContent=msg;node.dataset.state=state;}
 function posClass(p){const s=String(p||'').trim().toLowerCase();return s.includes('защит')||s==='def'||s==='defense'?'def':s.includes('полу')||s==='mid'||s==='midfield'?'mid':s.includes('напад')||s==='att'||s==='attack'?'att':'gk'}
 function posLabel(p){const s=String(p||'').trim().toLowerCase();if(s.includes('защит')||s==='def'||s==='defense')return 'Защита';if(s.includes('полу')||s==='mid'||s==='midfield')return 'Полузащита';if(s.includes('напад')||s==='att'||s==='attack')return 'Атака';return 'Вратарь'}
@@ -184,7 +195,12 @@ async function loadSeasons(background=false){
  $('seasonSelect').innerHTML=visible.length?visible.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join(''):'<option value="">Нет опубликованных сезонов</option>';
  if(!visible.length){clearView();showEmptySeason('Пока нет опубликованных сезонов.');return}
  const saved=readPreference(preferenceKey('season'));
- const preference=background?seasonBefore:linkedSeason;
+ let preference=background?seasonBefore:linkedSeason;
+ if(!background && !preference && /^[a-f0-9-]{36}$/i.test(linkedMatch??'')){
+  const {data:target}=await db.from('matches').select('id,season_id').eq('id',linkedMatch).eq('is_published',true).eq('status','completed').range(0,0);
+  if(request!==seasonsRequest||selectedRequest!==seasonRequest)return;
+  preference=target?.find(row=>row.id===linkedMatch)?.season_id;
+ }
  const current=visible.find(row=>row.id===preference)??visible.find(row=>row.id===saved)??visible[0];
  $('seasonSelect').value=current.id;
  await loadSeason(current.id,background&&current.id===seasonBefore);
@@ -241,9 +257,8 @@ async function loadSeason(id,background=false){
   if(error)throw error;
   const matchIds=(loaded??[]).map(row=>row.id);
   if(!matchIds.length){
-   const requested=linkedMatch;linkedMatch=null;
    clearView();
-   if(requested){$('matchTitle').textContent='Матч недоступен';$('matchDetails').textContent='Этот матч не опубликован или ссылка устарела.';}
+   if(matchOpen)showUnavailableMatch();
    showEmptySeason('В этом сезоне пока нет опубликованных матчей.');
    return;
   }
@@ -260,16 +275,12 @@ async function loadSeason(id,background=false){
   if(request!==seasonRequest)return;
   if(g.error)throw g.error;
   publicPortraits=portraits;matches=loaded;players=pl.data||[];window._mp=p.data||[];stats=st.data||[];teamStats=ts.data||[];goals=g.data||[];cards=c.data||[];fives=f.data||[];refreshNPR();
-  const requested=linkedMatch;linkedMatch=null;
-  const previouslySelected=background?selectedMatch:null;
-  selectedMatch=requested ? matches.find(row=>row.id===requested&&row.is_published)?.id??null :
-   matches.find(row=>row.id===previouslySelected)?.id??matches.at(-1).id;
+  const requested = matchOpen ? new URL(location.href).searchParams.get('match') : null;
+  selectedMatch = requested ? matches.find(row=>row.id===requested)?.id??null
+    : matches.find(row=>row.id===selectedMatch)?.id??analysisData?.recent.at(-1)?.id??matches.at(-1).id;
   clearHomeState();renderHome();renderMatches();
-  if(requested&&selectedMatch&&linkedView==='players')matchSection='players';
   if(selectedMatch)renderMatch(selectedMatch);
-  else {$('matchTitle').textContent='Матч недоступен';$('matchDetails').textContent='Этот матч не опубликован или ссылка устарела.';}
-  if(requested&&selectedMatch)$('matchTitle').scrollIntoView({block:'start'});
-  if(requested&&selectedMatch&&linkedView==='videos')highlights.openLibrary({match:selectedMatch});
+  else showUnavailableMatch();
   renderPlayerTotals();renderTeam();
   status(NoNameNPR.gamesLabel(matches.length),'ready');
  } catch(error) {
@@ -279,6 +290,11 @@ async function loadSeason(id,background=false){
  }
 }
 function selectSeason(id){
+ matchOpen=false;matchSection='overview';matchFilters.expanded=null;matchListScroll=0;
+ const url=new URL(location.href);
+ url.searchParams.set('season',id);url.searchParams.delete('match');url.searchParams.delete('view');url.hash='';
+ history.replaceState(null,'',url);
+ updateMatchLayout();
  return trackedPublicRead(()=>loadSeason(id)).catch(()=>showLoadFailure(()=>selectSeason(id)));
 }
 function sflImage(url,kind){
@@ -286,8 +302,8 @@ function sflImage(url,kind){
  if(!asset||!asset[1].startsWith(kind==='crest'?'team/':'player/'))return '';
  return '<img class="sfl-'+kind+'" src="'+esc(url)+'" alt="" width="30" height="30" loading="lazy" decoding="async">';
 }
-function sflCrest(match){return sflImage(match.source_payload?.sfl_media?.crest,'crest')||sflImage(match.source_payload?.sfl?.crest,'crest');}
 function matchNumber(match){return match.source_match_no==null||match.source_match_no===''?'':'№'+esc(match.source_match_no)+' · ';}
+function sflCrest(match){return sflImage(match.source_payload?.sfl_media?.crest,'crest')||sflImage(match.source_payload?.sfl?.crest,'crest');}
 function sflPortrait(playerId){
  const shared=sflImage(publicPortraits.get(playerId),'portrait');
  if(shared)return shared;
@@ -299,24 +315,62 @@ function sflPortrait(playerId){
  return '';
 }
 function renderMatches(){
-const list=matches.filter(m=>matchFilters.result==='all'||result(m)===matchFilters.result);
+const list=NoNameNPR.orderedCompletedMatches(matches,row=>row).completed
+ .filter(row=>matchFilters.result==='all'||result(row)===matchFilters.result);
 if(matchFilters.sort==='new')list.reverse();
 $('matchList').innerHTML=list.map(m=>{
  const tone=m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw';
  return `<button class="match ${m.id===selectedMatch?'selected':''}" data-match="${esc(m.id)}">
  <span class="pill">${esc(m.source_match_no??m.source_payload?.sfl?.stage??'Кубок')}</span>
- <span class="sfl-identity">${sflCrest(m)}<b class="match-team">${esc(m.opponent)}</b></span>
- <span class="score match-score ${tone}">${num(m.home_score)}:${num(m.away_score)}<small>Завершён</small></span><span class="result ${tone}">${result(m)}</span></button>`;
-}).join('')||NoNamePresentation.empty('ball','Матчей по этому фильтру нет');document.querySelectorAll('[data-match]').forEach(b=>b.addEventListener('click',()=>{selectedMatch=b.dataset.match;matchSection='overview';renderMatches();renderMatch(selectedMatch);$('matchTitle').scrollIntoView({block:'start'})}))
+ <span class="sfl-identity"><span class="match-crest">${sflCrest(m)||NoNamePresentation.icon('ball')}</span><b class="match-team">${esc(m.opponent)}</b></span>
+ <span class="score match-score ${tone}">${num(m.home_score)}:${num(m.away_score)}<small>Завершён</small></span></button>`;
+}).join('')||NoNamePresentation.empty('ball','Матчей по этому фильтру нет');$('matchList').querySelectorAll('[data-match]').forEach(b=>b.addEventListener('click',()=>openMatchFromViewer(b.dataset.match)));
 }
 $('matchSort').addEventListener('change', event=>{matchFilters.sort=event.target.value;writePreference(preferenceKey('sort'),matchFilters.sort);renderMatches();});
 $('matchResultFilter').addEventListener('change', event=>{matchFilters.result=event.target.value;writePreference(preferenceKey('result'),matchFilters.result);renderMatches();});
 let clubAccount;
-function openMatchFromViewer(id){
- if(!matches.some(match=>match.id===id&&match.is_published))return;
- document.querySelector('[data-tab="matches"]').click();
- selectedMatch=id;renderMatches();renderMatch(id);$('matchTitle').scrollIntoView({block:'start'});
+const matchWide=matchMedia('(min-width: 1024px)');
+matchWide.addEventListener('change',()=>{if(selectedMatch)renderMatch(selectedMatch);});
+const matchBack = $('matchBack');
+matchBack.insertAdjacentHTML('afterbegin',NoNamePresentation.icon('back'));
+function updateMatchLayout(){
+ $('matchesTab').classList.toggle('match-open',matchOpen);
 }
+function showUnavailableMatch(){
+ $('matchTitle').textContent='Матч недоступен';
+ $('matchDetails').innerHTML=NoNamePresentation.empty('ball','Матч недоступен','Этот матч не опубликован или ссылка устарела.');
+}
+function goToMatchStart(){
+ matchBack.focus({preventScroll:true});
+ $('matchesTab').scrollIntoView({block:'start'});
+}
+function openMatchFromViewer(id,fromComparison=false){
+ if(!matches.some(match=>match.id===id&&match.is_published))return;
+ const url=new URL(location.href);
+ const fromList=url.searchParams.get('tab')==='matches' && !matchOpen;
+ if(fromList)matchListScroll=scrollY;
+ history.replaceState({...history.state,returnScroll:scrollY},'',url);
+ if(id===selectedMatch && matchOpen && url.searchParams.get('tab')==='matches')return;
+ url.searchParams.set('tab','matches');
+ url.searchParams.set('season',$('seasonSelect').value);
+ url.searchParams.set('match',id);
+ url.searchParams.delete('player');url.searchParams.delete('view');url.hash='';
+ history.pushState({returnToMatchList:fromList,returnToComparison:fromComparison},'',url);
+ matchOpen=true;matchSection='overview';selectedMatch=id;matchFilters.expanded=null;
+ updateMatchLayout();
+ showTab('matches');
+ renderMatches();renderMatch(id);
+ goToMatchStart();
+}
+matchBack.addEventListener('click',()=>{
+ if(history.state?.returnToMatchList){history.back();return;}
+ const url=new URL(location.href);
+ url.searchParams.set('tab','matches');url.searchParams.delete('match');url.searchParams.delete('view');url.hash='';
+ history.replaceState(null,'',url);
+ matchOpen=false;updateMatchLayout();
+ $('matchesHeading').focus({preventScroll:true});
+ scrollTo(0,matchListScroll);
+});
 function openPlayerFromViewer(id,tab){
  document.querySelector('[data-tab="players"]').click();
  nprViewer?.openProfile(id,tab);
@@ -365,7 +419,7 @@ function refreshNPR(){
 }
 function renderMatch(id){
  const m=matches.find(x=>x.id===id);if(!m)return;
- $('matchTitle').innerHTML=`<span class="sfl-identity">${sflCrest(m)}<span>${matchNumber(m)}NoName — ${esc(m.opponent)} · ${num(m.home_score)}:${num(m.away_score)}</span></span>`;
+ $('matchTitle').textContent='NoName — '+m.opponent+' · '+m.home_score+':'+m.away_score;
  const roster=window._mp.filter(x=>x.match_id===id);
  const byPlayer=new Map(players.map(p=>[p.id,p.name]));
  const rows=roster.map(r=>{
@@ -375,8 +429,6 @@ function renderMatch(id){
 
  const gs=goals.filter(x=>x.match_id===id);
  const cs=cards.filter(x=>x.match_id===id);
- const goalsHtml=gs.length?gs.map(g=>`<span class="pill">${g.minute}' ${(['noname','home','no_name'].includes(String(g.team||'').toLowerCase()))?'NoName':esc(m.opponent)}</span>`).join(' '):'Нет данных о голах';
- const cardsHtml=cs.length?cs.map(c=>`<span class="pill">${c.minute??'—'}' ${esc(({yellow:'Жёлтая карточка',red:'Красная карточка',yellow_card:'Жёлтая карточка',red_card:'Красная карточка'}[String(c.card_type||'').toLowerCase()]||c.card_type||'Карточка'))} · ${esc(c.player_name_snapshot||c.player_name||'')}</span>`).join(' '):'Нет карточек';
  const {seasonStatColumns,seasonStatGroups,statText,statValue}=NoNamePlayerStats;
  const columns=seasonStatColumns.filter(column=>column.group!=='all');
  const matchRecord=analysisSource?.matches.find(record=>record.match.id===id);
@@ -388,18 +440,29 @@ function renderMatch(id){
   const summary=summaries.get(row.player_id);
   return summary?statText(column,statValue(column,summary)):'—';
  };
- const statRow=r=>`<tr><th scope="row"><span class="match-player-identity">${sflPortrait(r.player_id)}<span><span class="position-marker ${posClass(r.position)}" aria-hidden="true"></span>${esc(r.name)}</span></span></th><td class="${posClass(r.position)}">${posLabel(r.position)}</td><td>${grade(r)}</td>${columns.map(column=>`<td data-match-stat-group="${column.group}">${playerStat(r,column)}</td>`).join('')}</tr>`;
  const positionOrder={gk:0,def:1,mid:2,att:3};
- const allRows=[...rows].sort((a,b)=>(positionOrder[posClass(a.position)]??4)-(positionOrder[posClass(b.position)]??4));
+ const positionGroups={gk:'Вратари',def:'Оборона',mid:'Полузащита',att:'Атака'};
+ const allRows=[...rows].sort((a,b)=>positionOrder[posClass(a.position)]-positionOrder[posClass(b.position)]);
  if(matchFilters.player==='rating')allRows.sort((a,b)=>(score(b)??-1)-(score(a)??-1));
+ const portrait=id=>'<span class="roster-photo">'+(sflPortrait(id)||NoNamePresentation.icon('person'))+'</span>';
+ const statRow=r=>`<tr data-roster-position="${posClass(r.position)}"><th scope="row"><span class="match-player-identity">${portrait(r.player_id)}<span>${esc(r.name)}</span></span></th><td class="${posClass(r.position)}">${posLabel(r.position)}</td><td>${grade(r)}</td>${columns.map(column=>`<td data-match-stat-group="${column.group}">${playerStat(r,column)}</td>`).join('')}</tr>`;
  const headers=['Игрок','Позиция','Рейтинг'].map(label=>`<th scope="col">${label}</th>`).join('')+
   columns.map(column=>`<th scope="col" data-match-stat-group="${column.group}">${esc(column.label)}</th>`).join('');
- const allTable=allRows.length?`<div class="tablewrap stats-table-wrap" tabindex="0" role="region" aria-label="Полная таблица матча"><table class="stats-table"><thead><tr>${headers}</tr></thead><tbody>${allRows.map(statRow).join('')}</tbody></table></div>`:'';
+ const allTable=()=>allRows.length?`<div class="tablewrap stats-table-wrap" tabindex="0" role="region" aria-label="Полная таблица матча"><table class="stats-table"><thead><tr>${headers}</tr></thead><tbody>${allRows.map(statRow).join('')}</tbody></table></div>`:'';
+ const dribbling=['successful_dribbles','beaten'];
+ const rosterMetrics=[...seasonStatGroups.filter(({key})=>key!=='all'),{key:'dribbling',label:'Дриблинг'}];
+ const rosterGroup=column=>dribbling.includes(column.key)?'dribbling':column.group;
  const playerCard=row=>{
-  const keeper=posClass(row.position)==='gk';
-  const quick=keeper?[['passAccuracy','Точность передач'],['saves','Сейвы'],['errors','ГО']]:[['goals','Голы'],['assists','ГП'],['errors','ГО']];
-  return `<details class="player-card"><summary><div class="player-card-head"><div class="player-card-identity">${sflPortrait(row.player_id)}<div><b>${esc(row.name)}</b><small class="${posClass(row.position)}">${posLabel(row.position)}</small>${grade(row)}</div></div><div class="player-card-quick">${quick.map(([key,label])=>`<span><b>${playerStat(row,columns.find(column=>column.key===key))}</b><small>${label}</small></span>`).join('')}</div></div><span class="player-card-open">Все показатели <span>＋</span></span></summary><div class="player-card-stats">${columns.map(column=>`<div class="player-stat"><span>${esc(column.label)}</span><b>${playerStat(row,column)}</b></div>`).join('')}</div></details>`;
+  const position=posClass(row.position);
+  return `<details class="player-card" name="match-roster" data-roster-position="${position}" data-roster-id="${esc(row.player_id)}"${matchFilters.expanded===row.player_id?' open':''}>
+   <summary class="player-card-head">${portrait(row.player_id)}<span class="roster-name"><b>${esc(row.name)}</b><small class="${position}">${posLabel(row.position)}</small></span><span class="roster-grade" aria-label="Рейтинг">${grade(row)}</span>${NoNamePresentation.icon('down')}</summary>
+   <div class="player-card-stats">${rosterMetrics.map(({key,label})=>`<section class="roster-metrics"><h4>${esc(label)}</h4>${columns.filter(column=>rosterGroup(column)===key).map(column=>statistic(column.label,playerStat(row,column))).join('')}</section>`).join('')}
+   ${nprViewer?.matchHTML(id,'breakdown',row.player_id)??''}<button class="player-profile-link" type="button" data-npr-player="${esc(row.player_id)}">Открыть профиль игрока ${NoNamePresentation.icon('next')}</button></div></details>`;
  };
+ const playerCards=()=>matchFilters.player==='rating'?allRows.map(playerCard).join(''):Object.entries(positionGroups).map(([key,label])=>{
+  const group=allRows.filter(row=>posClass(row.position)===key);
+  return group.length?`<section class="roster-group" data-roster-position="${key}"><h4 class="${key}">${label}</h4>${group.map(playerCard).join('')}</section>`:'';
+ }).join('');
  const team = teamStats.find(row=>row.match_id===id) ?? {};
  const uniqueRows=[...new Map(rows.map(row=>[row.player_id,row])).values()];
  const missedChances=uniqueRows.reduce((sum,row)=>sum+num(row.missed_chances),0);
@@ -407,28 +470,29 @@ function renderMatch(id){
  const ratio=(made, attempts, bar)=>({value:attempts ? fmtPct(made,attempts) : '—',color:attempts ? made/attempts >= bar ? 'var(--green)' : 'var(--red)' : 'var(--muted)'});
  const pass=ratio(num(team.accurate_passes),num(team.passes),.8), shot=ratio(num(team.shots_on_target),num(team.shots),.5);
  const discipline=(type)=>cs.filter(c=>c.team==='noname'&&c.card_type===type).length;
- const kpis=[['Точность передач',pass.value,pass.color],['Точность ударов',shot.value,shot.color],['Удары / в створ',num(team.shots)+' / '+num(team.shots_on_target)],['Сейвы',keeperSaves],['Голевые ошибки',num(team.errors)],['ЖК',discipline('yellow')]];
+ const hasTeam=teamStats.some(row=>row.match_id===id);
+ const kpis=[['Точность передач',pass.value,pass.color],['Точность ударов',shot.value,shot.color],['Удары / в створ',hasTeam?num(team.shots)+' / '+num(team.shots_on_target):'—'],['Сейвы',rows.length?keeperSaves:'—'],['Голевые ошибки',hasTeam?num(team.errors):'—'],['Жёлтые карточки',discipline('yellow')]];
  if(discipline('red'))kpis.push(['КК',discipline('red')]);
  const kpi=(label,value,color='inherit')=>`<div class="kpi"><b style="color:${color}">${esc(value)}</b><span>${label}</span></div>`;
- const tabs=[['overview','Обзор'],['players','Игроки'],['stats','Статистика'],['events','События']];
- const award=nprViewer?.matchHTML(id,'award')??'';
- const topRatings=nprViewer?.matchHTML(id,'top')??'';
  const timeline=NoNameNPR.matchTimeline(gs,cs,[m.home_score,m.away_score]);
  const eventList=events=>events.length?events.map(event=>{
    const {kind,record,score,sharedMinute}=event;
    const goal=kind==='goal', own=record.team==='noname', red=record.card_type==='red';
-   const label=goal?'Гол':red?'Красная карточка':'Жёлтая карточка';
+   const label=goal?(own?'Гол NoName':'Гол соперника'):red?'Красная карточка':'Жёлтая карточка';
    const tone=goal?own?'home-goal':'away-goal':red?'red-card':'yellow-card';
    const name=goal?byPlayer.get(record.scorer_id):record.player_name_snapshot??record.player_name??byPlayer.get(record.player_id);
    const assist=goal&&byPlayer.get(record.assist_id);
-   return `<div class="clean-event" data-event-kind="${kind}" data-event-id="${esc(record.id)}" data-minute="${Number.isInteger(record.minute)?record.minute:101}"><b>${Number.isInteger(record.minute)&&record.minute>=0?record.minute+'′':'—'}</b>
-    <span><strong class="${tone}"><span aria-hidden="true">${goal?'●':'▮'} </span>${label} · ${own?'NoName':esc(m.opponent)}</strong>
+   return `<div class="clean-event ${tone}" data-event-kind="${kind}" data-event-id="${esc(record.id)}" data-minute="${Number.isInteger(record.minute)?record.minute:101}">
+    <b class="event-minute">${Number.isInteger(record.minute)&&record.minute>=0?record.minute+'′':'—'}</b>
+    <div class="event-body"><strong>${NoNamePresentation.icon(goal?'ball':'card')}${label}</strong>
+    ${!own||!goal?'<small>'+esc(own?'NoName':m.opponent)+'</small>':''}
     ${name?'<small>'+esc(name)+'</small>':''}${assist?'<small>ГП · '+esc(assist)+'</small>':''}
-    ${sharedMinute?'<small>Порядок голов на этой минуте не указан.</small>':''}</span><b>${score??''}</b></div>`;
- }).join(''):'<p class="muted">Нет событий в журнале.</p>';
+    ${sharedMinute?'<small>Порядок голов на этой минуте не указан.</small>':''}</div>
+    <div class="event-actions"><b class="event-score">${score??''}</b></div></div>`;
+ }).join(''):'<p class="muted timeline-empty">Нет событий в журнале.</p>';
  const timelineHTML=`${timeline.complete?'':'<p class="muted">Голевой журнал неполный. Промежуточный счёт недоступен.</p>'}
-  <div data-highlight-filters></div><h3>Первый тайм</h3><div data-highlight-group="first">${eventList(timeline.first)}</div><div class="timeline-break"><b>Перерыв</b><b>${timeline.halftime??'—'}</b></div>
-  <h3>Второй тайм</h3><div data-highlight-group="second">${eventList(timeline.second)}</div>${timeline.undated.length?'<h3>Без указанной минуты</h3><div data-highlight-group="undated">'+eventList(timeline.undated)+'</div>':''}
+  <div data-highlight-filters></div><h3 class="timeline-half-title">Первый тайм</h3><div data-highlight-group="first">${eventList(timeline.first)}</div><div class="timeline-break"><b>Перерыв</b><b>${timeline.halftime??'—'}</b></div>
+  <h3 class="timeline-half-title">Второй тайм</h3><div data-highlight-group="second">${eventList(timeline.second)}</div><section class="timeline-undated"${timeline.undated.length?'':' hidden'}><h3 class="timeline-half-title">Без указанной минуты</h3><div data-highlight-group="undated">${eventList(timeline.undated)}</div></section>
   <div class="timeline-break"><b>${result(m)} · итог матча</b><b class="${m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw'}">${timeline.final}</b></div>`;
  const sections=[
   ['Основные показатели',[['Итоговый счёт',m.home_score+':'+m.away_score],['Результат',result(m)]]],
@@ -439,27 +503,45 @@ function renderMatch(id){
   ['Вратари',[kpis[3]]],
  ];
  const matchMetrics=sections.map(([title,values])=>`<section class="panel match-metric-group"><h3>${title}</h3><div class="clean-match-kpis">${values.map(args=>kpi(...args)).join('')}</div></section>`).join('');
+ const tone=m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw';
+ const timestamp=Date.parse(m.match_date??'');
+ const date=Number.isFinite(timestamp)?new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeZone:'UTC'}).format(timestamp):'';
+ const header=`<header class="match-hero panel"><div class="match-hero-meta">${date?'<time datetime="'+esc(m.match_date)+'">'+esc(date)+'</time>':''}<span>Завершён</span><b class="${tone}">${result(m)}</b></div>
+  <div class="clean-score"><div><span class="match-crest"><img src="./icons/noname-mark.png" alt="" width="44" height="44"></span><b>NoName</b></div>
+  <strong class="${tone}">${m.home_score}:${m.away_score}</strong><div><span class="match-crest">${sflCrest(m)||NoNamePresentation.icon('ball')}</span><b>${esc(m.opponent)}</b></div></div></header>`;
  const panels={
-   overview:`<div class="clean-score"><div><img src="./icons/noname-mark.png" alt="" width="48" height="48"><b>NoName</b></div>
-   <div><strong class="${m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw'}">${m.home_score}:${m.away_score}</strong><b>${result(m)}</b><small>Завершён</small></div>
-   <div>${sflCrest(m)||'<span class="crest-fallback">◇</span>'}<b>${esc(m.opponent)}</b></div></div>
-   ${award}<div class="clean-match-kpis">${kpis.map(args=>kpi(...args)).join('')}</div>${goalChart(gs,m,byPlayer)}${topRatings}<section data-highlight-rail hidden></section>
-   <div class="clean-filters"><button data-match-section="stats">Полная статистика</button>${m.is_published?'<button id="shareMatch">Поделиться ссылкой</button>':''}</div>`,
-   players:`${nprViewer?.matchHTML(id,'players')??''}<details class="panel"><summary>Индивидуальная статистика</summary>
-   <div class="match-player-controls"><label>Порядок <select id="matchPlayerSort" aria-label="Порядок игроков"><option value="position">По позиции</option><option value="rating">По рейтингу</option></select></label>
+   overview:()=>`${nprViewer?.matchHTML(id,'award')??''}<section class="panel match-key"><h3>Ключевые показатели</h3><div class="clean-match-kpis">${kpis.map(args=>kpi(...args)).join('')}</div></section>
+   ${goalChart(gs,m,byPlayer)}${nprViewer?.matchHTML(id,'top')??''}<section class="panel" data-highlight-rail hidden></section>
+   <div class="match-actions"><button type="button" data-match-section="stats">${NoNamePresentation.icon('chart')}Полная статистика</button>${m.is_published?'<button type="button" id="shareMatch">'+NoNamePresentation.icon('share')+'Поделиться ссылкой</button>':''}</div>`,
+   players:()=>`<section class="panel match-roster"><h3>Индивидуальная статистика</h3>
+   <div class="match-player-controls"><label>Игроки <select id="matchRosterFilter"><option value="all">Все</option><option value="gk">Вратари</option><option value="field">Полевые</option></select></label>
+   <label>Порядок <select id="matchPlayerSort" aria-label="Порядок игроков"><option value="position">По позиции</option><option value="rating">По рейтингу</option></select></label>
    <label class="match-group-control" hidden>Показатели <select id="matchPlayerGroup">${seasonStatGroups.map(({key,label})=>`<option value="${key}">${label}</option>`).join('')}</select></label></div>
-   <div class="stats-view-toggle"><button type="button" class="stats-view-btn active" data-stats-view="cards">Карточки</button><button type="button" class="stats-view-btn" data-stats-view="table">Полная таблица</button></div>
-   <div class="table-view view-hidden"><div class="match-scroll-hint"><span aria-hidden="true">↔</span><span class="sr-only">Таблица прокручивается по горизонтали</span></div>${allTable}</div><div class="player-cards">${allRows.map(playerCard).join('')}</div></details>`,
-   stats:`<details class="match-rating-details" open><summary>Рейтинг игроков за матч</summary>${nprViewer?.matchHTML(id,'table')??''}</details>${matchMetrics}${relativeMatchHTML(id)}${groupStats(rows,fives.filter(row=>row.match_id===id),byPlayer,stats.filter(row=>row.match_id===id))}`,
-   events:timelineHTML,
+   <div class="stats-view-toggle"><button type="button" class="stats-view-btn" data-stats-view="cards">Карточки</button><button type="button" class="stats-view-btn" data-stats-view="table">Полная таблица</button></div>
+   <div class="table-view view-hidden"><div class="match-scroll-hint"><span aria-hidden="true">↔</span><span class="sr-only">Таблица прокручивается по горизонтали</span></div>${allTable()}</div><div class="player-cards">${playerCards()}</div><p class="roster-empty muted" hidden>В этой группе нет игроков.</p></section>`,
+   stats:()=>`<details class="match-rating-details panel" open><summary>Рейтинг игроков за матч</summary>${nprViewer?.matchHTML(id,'table')??''}</details>${matchMetrics}${relativeMatchHTML(id)}${groupStats(rows,fives.filter(row=>row.match_id===id),byPlayer,stats.filter(row=>row.match_id===id))}`,
+   events:()=>`<section class="panel match-timeline" aria-label="Хронология матча">${timelineHTML}</section>`,
  };
  const details=$('matchDetails');
- details.innerHTML=`<nav class="polish-tabs" aria-label="Разделы матча">${tabs.map(([key,label])=>`<button data-match-section="${key}" aria-pressed="${matchSection===key}">${label}</button>`).join('')}</nav>${panels[matchSection]}`;
- void highlights.loadMatch(details,m);
- details.querySelectorAll('[data-match-section]').forEach(button=>button.addEventListener('click',()=>{matchSection=button.dataset.matchSection;renderMatch(id);
-   const active=details.querySelector(`nav [data-match-section="${matchSection}"]`);
-   active?.scrollIntoView({block:'nearest',inline:'nearest'});
-   active?.focus({preventScroll:true});}));
+ details.innerHTML=`${header}<nav class="polish-tabs match-tabs" aria-label="Разделы матча">${matchTabs.map(([key,label])=>`<button type="button" data-match-section="${key}" aria-pressed="${matchSection===key}">${label}</button>`).join('')}</nav><div class="match-content">${panels[matchSection]()}</div>`;
+ if(history.state?.returnToComparison && matchOpen){
+  const back=document.createElement('button');
+  back.type='button';back.className='match-back';back.textContent='К сравнению';
+  back.addEventListener('click',()=>history.back());
+  details.append(back);
+ }
+ if(matchOpen || matchWide.matches)void highlights.loadMatch(details,m);
+ details.querySelectorAll('[data-match-section]').forEach(button=>button.addEventListener('click',()=>{
+   matchSection=button.dataset.matchSection;
+   const url=new URL(location.href);
+   if(matchOpen){url.searchParams.set('view',matchSection);history.replaceState(history.state,'',url);}
+   renderMatch(id);
+   const tabs=details.querySelector('.match-tabs');
+   const content=details.querySelector('.match-content');
+   const safeTop=parseFloat(getComputedStyle(tabs).top)||0;
+   scrollTo(0,scrollY+content.getBoundingClientRect().top-tabs.offsetHeight-safeTop-8);
+   tabs.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+ }));
  details.querySelector('#shareMatch')?.addEventListener('click',async()=>{
    const link=new URL(location.href);link.search='';link.searchParams.set('season',m.season_id);link.searchParams.set('match',id);link.hash='matchDetails';
    try{if(navigator.share)await navigator.share({url:link.href,title:'NoName — '+m.opponent});else {await navigator.clipboard.writeText(link.href);status('Ссылка скопирована.');}}
@@ -478,13 +560,18 @@ function renderMatch(id){
   playerOrder.addEventListener('change',event=>{
     matchFilters.player=event.target.value;renderMatch(id);
     const replacement=$('matchDetails').querySelector('#matchPlayerSort');
-    replacement.closest('details').open=true;replacement.focus();
+    replacement.focus({preventScroll:true});
   });
  }
  const playerGroup=details.querySelector('#matchPlayerGroup');
  if(playerGroup){
   const views=details.querySelectorAll('[data-stats-view]');
+  const rosterFilter=details.querySelector('#matchRosterFilter');
+  rosterFilter.value=matchFilters.roster;
+  const includesPlayer=position=>matchFilters.roster==='all'||(matchFilters.roster==='gk')===(position==='gk');
   const updateView=()=>{
+   for(const node of details.querySelectorAll('[data-roster-position]'))node.hidden=!includesPlayer(node.dataset.rosterPosition);
+   details.querySelector('.roster-empty').hidden=allRows.some(row=>includesPlayer(posClass(row.position)));
    const showTable=matchFilters.playerView==='table';
    details.querySelector('.match-group-control').hidden=!showTable;
    details.querySelector('.table-view').classList.toggle('view-hidden',!showTable);
@@ -497,6 +584,23 @@ function renderMatch(id){
    for(const cell of details.querySelectorAll('[data-match-stat-group]'))
     cell.hidden=matchFilters.playerGroup!=='all'&&matchFilters.playerGroup!==cell.dataset.matchStatGroup;
   };
+  rosterFilter.addEventListener('change',()=>{matchFilters.roster=rosterFilter.value;updateView();});
+  for(const card of details.querySelectorAll('[data-roster-id]')){
+   card.addEventListener('toggle',()=>{
+    if(!card.isConnected)return;
+    if(card.open)matchFilters.expanded=card.dataset.rosterId;
+    else if(matchFilters.expanded===card.dataset.rosterId)matchFilters.expanded=null;
+   });
+   const summary=card.firstElementChild;
+   summary.addEventListener('click',()=>{
+    const previous=details.querySelector('.player-card[open]');
+    if(!previous || !(previous.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING))return;
+    const top=summary.getBoundingClientRect().top;
+    requestAnimationFrame(()=>{
+     if(card.isConnected && card.open)scrollBy(0,summary.getBoundingClientRect().top-top);
+    });
+   });
+  }
   playerGroup.value=matchFilters.playerGroup;
   playerGroup.addEventListener('change',()=>{matchFilters.playerGroup=playerGroup.value;updateView();});
   views.forEach(button=>button.addEventListener('click',()=>{matchFilters.playerView=button.dataset.statsView;updateView();}));
@@ -526,6 +630,7 @@ function groupStats(players,groups,names,reported) {
   '<details class="panel"><summary>Пятёрки</summary>'+(groupHTML||'<p>Пятёрки не назначены.</p>')+groupComparison+'</details>';
 }
 function goalChart(rows,match,names) {
+ rows=rows.filter(row=>Number.isInteger(row.minute)&&row.minute>=0);
  if(!rows.length)return '<section class="panel"><h3>Динамика голов</h3><p>'+((match.home_score+match.away_score)?'Минуты голов в протоколе отсутствуют.':'В этом матче голов не было.')+'</p></section>';
  const teams=['noname','opponent'].map(side=>rows.filter(row=>row.team===side).sort((a,b)=>a.minute-b.minute));
  const maxMinute=Math.max(50,Math.ceil(Math.max(...rows.map(row=>row.minute))/10)*10);
@@ -544,7 +649,7 @@ function goalChart(rows,match,names) {
  const events=rows.map(row=>{const description=row.minute+'′ · '+(row.team==='noname'?'NoName':match.opponent)+(names.has(row.scorer_id)?' · '+names.get(row.scorer_id):'');
   return '<button data-goal-info="'+esc(description)+'" aria-label="'+esc(description)+'">'+row.minute+'′</button>';}).join('');
  const incomplete=teams[0].length!==match.home_score||teams[1].length!==match.away_score;
- return '<section class="panel"><h3>Динамика голов</h3><small>NoName · красная линия / '+esc(match.opponent)+' · синяя</small>'+
+ return '<section class="panel"><h3>Динамика голов</h3><div class="goal-legend timing-legend"><span class="timing-home">NoName</span><span class="timing-away">'+esc(match.opponent)+'</span></div>'+
    (incomplete?'<p>В протоколе указаны минуты части голов.</p>':'')+
    '<svg class="goal-chart" viewBox="0 0 332 158" role="img" aria-label="Голы по минутам">'+grid+horizontal+series+'</svg><div id="goalInfo" aria-live="polite"></div>'+
    '<details><summary>Минуты голов</summary><div class="clean-filters">'+events+'</div></details></section>';
@@ -568,7 +673,7 @@ function statistic(label,value){return '<div class="analytical-row"><span>'+esc(
 function statsGroup(title,rows){return '<section class="panel analytics-group"><h3>'+esc(title)+'</h3>'+rows.map(args=>statistic(...args)).join('')+'</section>'}
 function targetHTML(label,value,target){
  const tone=value==null?'neutral':value>=target?'positive':'negative';
- return statistic(label,value==null?'—':NoNameNPR.formatPercent(value))+'<div class="accuracy-target" aria-label="Цель '+target+'%">'
+ return statistic(label,displayPct(value))+'<div class="accuracy-target" aria-label="Цель '+target+'%">'
   +(value==null?'':'<i class="'+tone+'" style="width:'+Math.max(0,Math.min(100,value))+'%"></i>')
   +'<i class="mark" style="left:'+target+'%"></i></div>';
 }
@@ -657,7 +762,7 @@ function renderClubCompare(root){
  if(right?.count)html+='<p class="npr-note">'+esc(n.comparisonLegend)+'</p>';
  if(!matchMode&&seasonB&&right){
    const desc=stats=>stats.count+' матч. · '+stats.wins+' / '+stats.draws+' / '+stats.losses+' · голы '+stats.scored+':'+stats.conceded+
-     (stats.winRate==null?'':' · '+n.formatPercent(stats.winRate)+' побед');
+     (stats.winRate==null?'':' · '+displayPct(stats.winRate)+' побед');
    html+=compareCards([[current.title,desc(analysis)],[seasonB.title,desc(right)]]);
    html+=analysis.count&&right.count?compareSelect('amount','Способ расчёта',[['average','За матч'],['total','Сумма']],state.amount)+view+group+
      chart(n.seasonComparisonRows(analysis,right,state.amount),current.title,seasonB.title):NoNamePresentation.empty('ball','В одном из сезонов ещё нет завершённых матчей');
@@ -700,13 +805,7 @@ function renderClubCompare(root){
  root.querySelectorAll('[data-compare-match]').forEach(link=>link.addEventListener('click',event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!matches.some(match=>match.id===link.dataset.compareMatch))return;
    event.preventDefault();
-   const oldScroll=scrollY;
-   document.querySelector('[data-tab="matches"]').click();
-   renderMatch(link.dataset.compareMatch);
-   const back=document.createElement('button');back.type='button';back.textContent='К сравнению';
-   back.onclick=()=>{back.remove();document.querySelector('[data-tab="team"]').click();scrollTo({top:oldScroll});};
-   $('matchDetails').prepend(back);
-   back.scrollIntoView();
+   openMatchFromViewer(link.dataset.compareMatch,true);
  }));
  root.querySelector('#compareRetry')?.addEventListener('click',()=>readComparisonSeason(state.season));
  root.querySelectorAll('[data-club-compare]').forEach(select=>select.addEventListener('change',()=>{
@@ -717,12 +816,12 @@ function renderClubCompare(root){
 }
 function renderTeam(){
  const root=$('teamSummary');
- $('analysisIcon').textContent=analysisIcons[analysisSection];
- $('analysisSeason').textContent=seasons.find(row=>row.id===$('seasonSelect').value)?.title??'';
+ $('analysisIcon').innerHTML=NoNamePresentation.icon(analysisIcons[analysisSection]);
+ document.querySelector('.analytics-caret').innerHTML=NoNamePresentation.icon('down');
  if(!analysisData?.count){root.innerHTML=NoNamePresentation.empty('ball','Нет завершённых матчей за сезон');return;}
  if(analysisSection==='matchCompare'||analysisSection==='seasonCompare'){renderClubCompare(root);return;}
  const a=analysisData, t=a.totals, ratio=NoNameNPR.deriveStats(t);
- const pct=value=>value==null?'—':NoNameNPR.formatPercent(value);
+ const pct=displayPct;
  if(analysisSection==='team'){
   root.innerHTML=statsGroup('Итоги сезона', [['Матчи',a.count],['Процент побед',pct(a.winRate)],['Победы / ничьи / поражения',a.wins+' / '+a.draws+' / '+a.losses],
    ['Забито / пропущено',a.scored+' : '+a.conceded],['Разница голов',a.difference]])+
@@ -731,24 +830,37 @@ function renderTeam(){
    statsGroup('Атака',[['Удары',t.shots],['Удары в створ',t.shots_on_target],['Удары мимо',ratio.shotsWide],['Удары заблокированы соперником',t.shots_blocked]])+
    statsGroup('Оборона',[['Перехваты',t.interceptions],['Отборы',t.tackles],['Блок удара',t.blocked_actions],['Сейвы',t.saves],['Голевые ошибки',t.errors]])+'</details>';
  }else if(analysisSection==='lines'){
-  root.innerHTML=NoNameNPR.POSITIONS.filter(position=>a.lineAppearances[position]).map(position=>{
-   const t=a.lines[position], r=NoNameNPR.deriveStats(t);
-   if(position==='gk'){
-    const k=NoNameNPR.keeperLineMetrics(a), per=value=>value==null?'—':NoNameNPR.formatNumber(value,2);
-    return statsGroup('Вратари',[['Выступления в воротах',k.count],['Передачи',k.passes??'—'],['Точные передачи',k.accurate??'—'],
-     ['Передачи за участие',per(k.passesPer)],['Доля командных передач',pct(k.share)],['Сейвы',k.saves??'—'],['Сейвы за участие',per(k.savesPer)],
-     ['Голевые ошибки',k.errors??'—'],['Голевые ошибки за участие',per(k.errorsPer)]])+'<section class="panel">'+targetHTML('Точность передач',k.passAccuracy,80)+'</section>';
-   }
-   return statsGroup(posLabel(position),[['Передачи',t.passes],['Точность передач',pct(r.passAccuracy)],['Удары',t.shots],['Точность ударов',pct(r.shotAccuracy)],['Отборы',t.tackles],['Перехваты',t.interceptions],...(position==='gk'?[['Сейвы',t.saves]]:[])]);
-  }).join('')||'<p>Данных по позициям пока нет.</p>';
+  const lineName=position=>position==='def'?'Оборона':posLabel(position);
+  const units=NoNameNPR.POSITIONS.filter(position=>position!=='gk'&&a.lineAppearances[position]).map(position=>({
+   position, totals:a.lines[position], rates:NoNameNPR.deriveStats(a.lines[position])
+  }));
+  const meters=[['Точность передач','passAccuracy'],['Точность ударов','shotAccuracy']].map(([label,key])=>
+   '<section class="line-metric"><h4>'+label+'</h4>'+units.map(({position,rates})=>{
+    const value=rates[key];
+    return '<div class="line-meter '+position+'"><span>'+lineName(position)+'</span><b>'+pct(value)+'</b>'+
+     '<span class="timing-rail" aria-hidden="true"><i style="width:'+(value??0)+'%"></i></span></div>';
+   }).join('')+'</section>').join('');
+  const summary=units.length?'<section class="panel"><h3>Эффективность линий</h3><div class="line-meters">'+meters+'</div></section>':'';
+  const unitPanels=units.map(({position,totals:t,rates:r})=>
+   '<section class="panel analytics-group"><h3 class="'+position+'">'+lineName(position)+'</h3>'+
+   [['Передачи',t.passes],['Точность передач',pct(r.passAccuracy)],['Удары',t.shots],['Точность ударов',pct(r.shotAccuracy)],
+    ['Отборы',t.tackles],['Перехваты',t.interceptions]].map(row=>statistic(...row)).join('')+'</section>').join('');
+  let keeper='';
+  if(a.lineAppearances.gk){
+   const k=NoNameNPR.keeperLineMetrics(a), per=value=>value==null?'—':NoNameNPR.formatNumber(value,2);
+   const main=[['Сейвы',k.saves],['Голевые ошибки',k.errors],['Точность передач',pct(k.passAccuracy)],['Передачи',k.passes]];
+   const more=[['Выступления в воротах',k.count],['Точные передачи',k.accurate],['Передачи за участие',per(k.passesPer)],
+    ['Доля командных передач',pct(k.share)],['Сейвы за участие',per(k.savesPer)],['Голевые ошибки за участие',per(k.errorsPer)]];
+   keeper='<section class="panel analytics-group"><h3 class="gk">Вратари</h3><div class="scenario-kpis">'+
+    main.map(([label,value])=>'<div class="kpi"><b>'+esc(value??'—')+'</b><span>'+label+'</span></div>').join('')+
+    '</div><details><summary>Подробная статистика вратарей</summary>'+more.map(([label,value])=>statistic(label,value??'—')).join('')+'</details></section>';
+  }
+  root.innerHTML=summary+keeper+unitPanels||NoNamePresentation.empty('team','Данных по позициям пока нет');
  }else if(analysisSection==='timing'){
   root.innerHTML=NoNamePresentation.timing(a,timingMode);
   $('timingMode')?.addEventListener('change',event=>{timingMode=event.target.value;renderTeam();$('timingMode')?.focus({preventScroll:true});});
  }else if(analysisSection==='scenarios'){
-  const s=a.scenarios;
-  root.innerHTML=s.complete?statsGroup('Сценарии матчей',[['Победы после первого гола NoName',s.winAfterFirst],['Победы после первого гола соперника',s.winAfterConcedingFirst],
-   ['Камбэки',s.comebacks],['Спасённые ничьи',s.rescuedDraws],['Упущенные победы',s.droppedWins],['Удержание преимущества',pct(s.holdLeadRate)]])+
-   (s.complete<a.count?'<p class="muted">Сценарии доступны для '+s.complete+' из '+a.count+' матчей.</p>':''):'<p>Для сценариев нужны полные данные о минутах голов.</p>';
+  root.innerHTML=NoNamePresentation.scenarios(a);
  }else if(analysisSection==='awards'){
   const displayed=NoNameNPR.clubAchievements(analysisSource);
   root.innerHTML=displayed.length?displayed.map(({label,value,winners})=>
@@ -777,14 +889,26 @@ tabButtons.forEach(button=>button.addEventListener('click',event=>{
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   return;
  }
- showTab(button.dataset.tab);
  const url=new URL(location.href);
+ if(button.dataset.tab!=='matches' && url.searchParams.has('match')){
+  url.searchParams.delete('match');url.searchParams.delete('view');url.hash='';
+  matchOpen=false;updateMatchLayout();
+ }
+ showTab(button.dataset.tab);
  url.searchParams.set('tab',button.dataset.tab);
  history.replaceState(history.state,'',url);
  if(event.isTrusted)scrollTo(0,0);
  if(event.isTrusted&&button.dataset.tab!=='more')refreshPublic();
 }));
-document.addEventListener('click',event=>{const profile=event.target.closest('[data-npr-player]');if(profile)nprViewer?.openProfile(profile.dataset.nprPlayer)});
+document.addEventListener('click',event=>{
+ const profile=event.target.closest('[data-npr-player]');
+ if(!profile)return;
+ if(profile.closest('#matchDetails') && matchOpen){
+  history.replaceState({...history.state,matchPosition:scrollY},'',location.href);
+  history.pushState(null,'',location.href);
+ }
+ nprViewer?.openProfile(profile.dataset.nprPlayer);
+});
 $('seasonSelect').addEventListener('change',event=>{void selectSeason(event.target.value);});
 let lastPublicRead=0, publicReads=0;
 async function trackedPublicRead(read){
@@ -804,10 +928,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPub
 async function boot(){
  try{
   await trackedPublicRead(()=>loadSeasons());
+  if(matchOpen && selectedMatch){
+   goToMatchStart();
+   if(linkedView==='videos')highlights.openLibrary({match:selectedMatch});
+  }
   if((!requestedTab||requestedTab.dataset.tab==='players')&&typeof linkedPlayer==='string' && /^[\w-]{1,100}$/.test(linkedPlayer)&&players.some(player=>player.id===linkedPlayer)){
    document.querySelector('[data-tab="players"]').click();
-   nprViewer?.openProfile(linkedPlayer);
-   if(linkedView==='awards'||linkedView==='video')document.querySelector('[data-profile-tab="'+linkedView+'"]')?.click();
+   nprViewer?.openProfile(linkedPlayer,linkedView==='rating'?undefined:linkedView);
    if(linkedView==='rating'){
     const chart=$('nprTab').querySelector('[data-npr-field=chart]');
     if(chart){chart.value='rank';chart.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -832,14 +959,48 @@ function fromMore(tab, callback) {
  scrollTo(0,0);
  callback();
 }
-window.addEventListener('popstate',()=>{
- const next=new URL(location.href).searchParams.get('tab')||'home';
+window.addEventListener('popstate',async()=>{
+ const url=new URL(location.href);
+ const id=url.searchParams.get('match');
+ const next=url.searchParams.get('tab')||(id?'matches':'home');
  if(!tabButtons.some(item=>item.dataset.tab===next))return;
  const prev=document.querySelector('.club-main-nav [aria-current=page]')?.dataset.tab;
- if(prev===next)return;
+ if(prev==='matches'&&next===prev&&matchOpen&&id===selectedMatch&&matchTab(url.searchParams.get('view'))===matchSection)return;
+ const wasOpen=matchOpen;
+ matchOpen=next==='matches'&&Boolean(id);
+ updateMatchLayout();
+ const previousSeason=url.searchParams.get('season');
+ if(previousSeason && previousSeason!==$('seasonSelect').value && seasons.some(row=>row.is_published&&row.id===previousSeason)){
+  $('seasonSelect').value=previousSeason;
+  try{await trackedPublicRead(()=>loadSeason(previousSeason));}
+  catch{showLoadFailure(()=>selectSeason(previousSeason));}
+  if(url.href!==location.href)return;
+ }
+ if(matchOpen){
+  if(selectedMatch!==id)matchFilters.expanded=null;
+  selectedMatch=matches.find(row=>row.id===id)?.id??null;
+  matchSection=matchTab(url.searchParams.get('view'));
+  renderMatches();
+  if(selectedMatch)renderMatch(selectedMatch);
+  else showUnavailableMatch();
+ }
+ if(prev===next && next!=='matches')return;
  showTab(next);
  if(next==='more')requestAnimationFrame(()=>scrollTo(0,moreScroll));
+ else if(matchOpen){
+  const position=history.state?.matchPosition;
+  requestAnimationFrame(()=>position==null?goToMatchStart():scrollTo(0,position));
+ }else if(next==='matches'&&wasOpen){
+  requestAnimationFrame(()=>{
+   const row=$('matchList').querySelector('.selected');
+   (row??$('matchesHeading')).focus({preventScroll:true});
+   scrollTo(0,history.state?.returnScroll??matchListScroll);
+  });
+ }else if(wasOpen&&history.state?.returnScroll!=null)requestAnimationFrame(()=>scrollTo(0,history.state.returnScroll));
 });
+matchOpen=matchOpen&&(!requestedTab||requestedTab.dataset.tab==='matches');
+matchSection=matchOpen?matchTab(initialView):'overview';
+updateMatchLayout();
 showTab(requestedTab?.dataset.tab??(linkedMatch?'matches':'home'));
 void boot();
 clubAccount=NoNameClubAccount.mount({base:SUPABASE_URL, key:SUPABASE_KEY, openProfile:openPlayerFromViewer,

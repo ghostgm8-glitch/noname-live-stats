@@ -11,7 +11,7 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const number = value => n.formatNPR(value ?? null);
   const signed = value => (value > 0 && number(value) !== '0,00' ? '+' : '') + number(value);
-  const percent = value => value == null ? '—' : number(value) + '%';
+  const percent = value => value == null ? '—' : n.formatPercent(value).replace(/,00%$/, '%');
   const emphasis = value => value > 0 ? 'npr-positive' : value < 0 ? 'npr-negative' : '';
   const metric = (label, value, small = '', className = '', valueColor = '') => (
     '<div class="npr-metric"><span>' + escape(label) + '</span><div><b class="' + className + '"' + (valueColor ? ' style="color:' + valueColor + '"' : '') + '>' + escape(value) +
@@ -83,7 +83,7 @@
   function statText(column, value) {
     if (!Number.isFinite(value)) return '—';
     if (column.source === 'rating') return number(value);
-    if (column.source === 'percent') return n.formatPercent(value);
+    if (column.source === 'percent') return percent(value);
     return n.formatNumber(value);
   }
 
@@ -195,7 +195,7 @@
       render(); showFavorite();
     }
 
-    function ratingCard(row) {
+    function ratingCard(row, compact = false) {
       if (!row.breakdown) return note('Оценка недоступна');
       const match = row.match;
       const score = row.breakdown;
@@ -217,24 +217,28 @@
         metric('До ограничения', number(score.raw)) + ratingMetric('Итоговый рейтинг', score.rating) +
         metric('Точность передач', percent(score.passAccuracy)) + metric('Точность ударов', percent(score.shotAccuracy)) +
         metric('Реализация ударов', percent(score.conversion)) + parts + '</details></details>' +
-        button('npr-player', row.playerId, 'Рейтинг игрока') + '</article>';
+        (compact ? '' : button('npr-player', row.playerId, 'Рейтинг игрока')) + '</article>';
     }
 
-    function matchHTML(matchId, area = 'both') {
+    function matchHTML(matchId, area = 'both', playerId) {
       const roster = season?.byMatch.get(matchId);
       if (!roster?.length) return '';
+      if (area === 'breakdown') {
+        const player = roster.find(row=>row.playerId===playerId);
+        return player ? '<details class="roster-breakdown"><summary>Расшифровка рейтинга NPR</summary>' + ratingCard(player,true) + '</details>' : '';
+      }
       const ratings = n.calculateMatchRatingTable(roster.map(row => ({ id: row.playerId, name: season.players.get(row.playerId) })), roster);
       const table = panel('Рейтинг игроков за матч', ratingTable(ratings));
       if (area === 'table') return '<section class="npr-theme npr-match">' + table + '</section>';
       const winners = season.winners.get(matchId) ?? [];
       const award = winners.length ? panel('Игрок матча', winners.map(row =>
-        '<div class="npr-match-winner">' + assets.portrait(row.playerId) + '<div>' +
+        '<div class="npr-match-winner"><span class="roster-photo">' + (assets.portrait(row.playerId) || global.NoNamePresentation.icon('person')) + '</span><div>' +
         button('npr-player',row.playerId,season.players.get(row.playerId)) + '<small>' + n.NPR_LABELS[row.position] + '</small></div>' +
         '<strong style="color:' + n.getNPRColor(row.breakdown.rating) + '">' + number(row.breakdown.rating) + '</strong></div>').join('')) : '';
       const top = (ratings.some(row => row.value !== null) ?
         panel('Три лучшие оценки', ratingTable(ratings.filter(row => row.value !== null).slice(0,3))) : '');
       const full = table +
-        '<details class="npr-panel"><summary>Расшифровка оценок</summary>' + roster.map(ratingCard).join('') + '</details>';
+        '<details class="npr-panel"><summary>Расшифровка оценок</summary>' + roster.map(player=>ratingCard(player)).join('') + '</details>';
       return '<section class="npr-theme npr-match">' +
         (area === 'award' ? award : area === 'top' ? top : area === 'players' ? full : award + top + full) + '</section>';
     }

@@ -35,7 +35,7 @@
       return httpsUrl((await request('/functions/v1/highlights-media', { id, action, filename })).url);
     };
     const closeOnBack = new Set();
-    function modal(title) {
+    function modal(title, trackHistory = false) {
       const dialog = make('dialog', '', 'hl-dialog');
       const body = make('div', '', 'hl-dialog-body');
       const header = make('div', '', 'hl-heading');
@@ -46,15 +46,20 @@
       body.append(header);
       dialog.append(body);
       document.body.append(dialog);
-      dialog.addEventListener('close', () => { closeOnBack.delete(dialog); dialog.remove(); }, { once: true });
+      if (trackHistory) history.pushState({...history.state,highlightPlaying:true},'',location.href);
+      dialog.addEventListener('close', () => {
+        closeOnBack.delete(dialog);
+        dialog.remove();
+        if (trackHistory && history.state?.highlightPlaying) history.back();
+      }, { once: true });
       closeOnBack.add(dialog);
       dialog.showModal();
       return { dialog, body };
     }
     let playing;
-    async function openClip(clip, sequence = []) {
+    async function openClip(clip, sequence = [], trackHistory = false) {
       playing?.close();
-      const { dialog, body } = modal(clip.title || 'Видео момента');
+      const { dialog, body } = modal(clip.title || 'Видео момента', trackHistory);
       playing = dialog;
       const video = make('video', '', 'hl-video');
       video.controls = true;
@@ -92,6 +97,15 @@
           } catch (error) { if (error.name !== 'AbortError') notice.textContent = 'Скопировать ссылку не удалось.'; }
         }),
       );
+      if (uuid.test(clip.match_id)) {
+        const url = new URL(location.pathname, location.origin);
+        url.searchParams.set('match',clip.match_id);
+        url.searchParams.set('view','events');
+        if (/^[\w-]{1,100}$/.test(clip.season_id??'')) url.searchParams.set('season',clip.season_id);
+        const link=make('a','К событиям матча','hl-match-link');
+        link.href=url.href;
+        actionRow.append(link);
+      }
       const current = sequence.findIndex(item => item.id === clip.id);
       if (current > 0) actionRow.append(button('Предыдущее видео', () => { void openClip(sequence[current - 1], sequence); }));
       if (current >= 0 && current + 1 < sequence.length) actionRow.append(button('Следующее видео', () => { void openClip(sequence[current + 1], sequence); }));
@@ -239,53 +253,90 @@
       const rail = root.querySelector('[data-highlight-rail]');
       const groups = [...root.querySelectorAll('[data-highlight-group]')];
       if (!rail && !groups.length) return;
-      try {
-        const videos = catalogue({ p_match: match.id, p_sort: 'minute' });
-        if (rail) {
-          const rows = await videos;
+      if (rail) {
+        try {
+          const rows = await catalogue({ p_match: match.id, p_sort: 'minute' });
           if (!rail.isConnected || !rows.length) return;
           const list = make('div', '', 'hl-rail');
           list.append(...rows.slice(0, 6).map(item => card(item, () => rows)));
           rail.replaceChildren(make('h3', 'Видео моментов'), list, button('Все видео матча', () => openLibrary({ match: match.id })));
           rail.hidden = false;
-          return;
-        }
-        const [clips, chances] = await Promise.all([videos, request('/rest/v1/rpc/highlights_match_chances', { p_match_id: match.id })]);
-        if (!groups[0].isConnected) return;
-        const byEvent = new Map(clips.map(clip => [clip.goal_id ?? clip.chance_id ?? clip.card_id, clip]));
-        const eventFilter = select('События', [['all','Все события'], ['goal','Голы'], ['chance','Нереализованные моменты'], ['card','Карточки'], ['video','С видео']]);
-        eventFilter.field.value = state.get(match.id) || 'all';
-        root.querySelector('[data-highlight-filters]')?.replaceChildren(eventFilter.wrapper);
-        for (const group of groups) {
-          const expected = group.dataset.highlightGroup;
-          const oldRows = [...group.querySelectorAll('[data-event-kind]')];
-          const newRows = expected === 'undated' ? [] : chances.filter(chance => (chance.minute <= 25 ? 'first' : 'second') === expected).map(chance => {
-            const row = make('div', '', 'clean-event');
-            row.dataset.eventKind = 'chance'; row.dataset.eventId = chance.id; row.dataset.minute = chance.minute;
-            const detail = make('span');
-            detail.append(make('strong','◇ Нереализованный момент','hl-missed'), make('small',chance.player_name));
-            row.append(make('b',chance.minute + '′'), detail);
-            return row;
-          });
-          const rows = [...oldRows, ...newRows].sort((a,b) => Number(a.dataset.minute) - Number(b.dataset.minute));
-          const empty = make('p','Событий выбранного типа нет.','muted');
-          for (const row of rows) {
-            const clip = byEvent.get(row.dataset.eventId);
-            if (clip) row.querySelector('span')?.append(button('▶ Смотреть видео', () => { void openClip(clip); }));
+        } catch {
+          if (rail.isConnected) {
+            rail.replaceChildren(make('h3','Видео моментов'),make('p','Видео пока недоступны.','muted'));
+            rail.hidden=false;
           }
-          group.replaceChildren(...rows, empty);
-          const update = () => {
-            const picked = eventFilter.field.value;
-            state.set(match.id, picked);
-            rows.forEach(row => { row.hidden = !(picked === 'all' || picked === row.dataset.eventKind || picked === 'video' && byEvent.has(row.dataset.eventId)); });
-            empty.hidden = rows.some(row => !row.hidden);
-          };
-          eventFilter.field.addEventListener('change', update);
-          update();
         }
-      } catch {
-        // Keep the existing match chronology usable during rollout or a connection failure.
+        return;
       }
+
+      const filters = root.querySelector('[data-highlight-filters]');
+      const eventFilter = select('События', [['all','Все события'], ['goal','Голы'], ['chance','Нереализованные моменты'], ['card','Карточки'], ['video','С видео']]);
+      eventFilter.field.value = state.get(match.id) || 'all';
+      filters?.replaceChildren(eventFilter.wrapper);
+      const update = () => {
+        const picked = eventFilter.field.value;
+        state.set(match.id, picked);
+        for (const group of groups) {
+          const rows = [...group.querySelectorAll('[data-event-kind]')];
+          for (const row of rows) row.hidden = !(picked === 'all' || picked === row.dataset.eventKind || picked === 'video' && row.hasAttribute('data-event-video'));
+          let empty = group.querySelector('.events-empty');
+          if (!empty) {
+            empty = make('p', 'Событий выбранного типа нет.', 'muted events-empty');
+            group.append(empty);
+          }
+          empty.hidden = rows.some(row => !row.hidden);
+          if (group.dataset.highlightGroup === 'undated' && group.parentElement.matches('.timeline-undated')) group.parentElement.hidden = rows.length === 0;
+        }
+      };
+      for (const group of groups) group.querySelector('.timeline-empty')?.remove();
+      eventFilter.field.addEventListener('change', update);
+      update();
+      const [videos, chances] = await Promise.allSettled([
+        catalogue({ p_match: match.id, p_sort: 'minute' }),
+        request('/rest/v1/rpc/highlights_match_chances', { p_match_id: match.id }),
+      ]);
+      if (!groups[0].isConnected) return;
+      const clips = videos.status === 'fulfilled' ? videos.value : [];
+      const byEvent = new Map(clips.map(clip => [clip.goal_id ?? clip.chance_id ?? clip.card_id, clip]));
+      if (chances.status === 'fulfilled') for (const chance of chances.value) {
+        const known = Number.isInteger(chance.minute) && chance.minute >= 0;
+        const half = known ? chance.minute <= 25 ? 'first' : 'second' : 'undated';
+        const group = groups.find(node => node.dataset.highlightGroup === half);
+        if (!group) continue;
+        const row = make('div', '', 'clean-event hl-missed');
+        row.dataset.eventKind = 'chance'; row.dataset.eventId = chance.id; row.dataset.minute = known ? chance.minute : 101;
+        const detail = make('div', '', 'event-body');
+        const title = make('strong', 'Нереализованный момент');
+        if (global.NoNamePresentation) title.insertAdjacentHTML('afterbegin', global.NoNamePresentation.icon('chart'));
+        detail.append(title);
+        if (chance.player_name) detail.append(make('small',chance.player_name));
+        row.append(make('b', known ? chance.minute + '′' : '—', 'event-minute'), detail);
+        group.append(row);
+      }
+      for (const group of groups) {
+        const rows = [...group.querySelectorAll('[data-event-kind]')].sort((a,b) => Number(a.dataset.minute) - Number(b.dataset.minute));
+        for (const row of rows) {
+          const clip = byEvent.get(row.dataset.eventId);
+          if (clip) {
+            row.setAttribute('data-event-video','');
+            let actions = row.querySelector('.event-actions');
+            if (!actions) {
+              actions = make('div', '', 'event-actions');
+              row.append(actions);
+            }
+            const play = button('', () => { void openClip(clip, [], true); });
+            play.className='event-play';
+            play.setAttribute('aria-label','Смотреть видео');
+            play.innerHTML=global.NoNamePresentation?.icon('play') ?? '<span aria-hidden="true">▶</span>';
+            actions.append(play);
+          }
+        }
+        const empty = group.querySelector('.events-empty');
+        group.replaceChildren(...rows, empty);
+      }
+      if (videos.status === 'rejected' || chances.status === 'rejected') filters?.append(make('p','Часть событий или видео пока недоступна.','muted'));
+      update();
     }
 
     document.addEventListener('noname-player-videos', event => {
