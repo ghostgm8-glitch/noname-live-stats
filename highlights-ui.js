@@ -69,12 +69,13 @@
       const notice = make('p', '', 'muted');
       notice.setAttribute('role','status');
       const actionRow = make('div', '', 'clean-filters');
+      const material = clip.kind === 'review' || clip.kind === 'player';
       let revision = 0;
       const setMedia = async () => {
         const generation = ++revision;
         notice.textContent = 'Загрузка видео…';
         try {
-          const url = await media(clip.id, 'play');
+          const url = await media(clip.id, material ? 'studio_material_play' : 'play');
           if (!dialog.open || generation !== revision) return;
           video.src = url;
           notice.textContent = '';
@@ -84,20 +85,20 @@
         button('Повторить загрузку', () => { void setMedia(); }),
         button('Скачать', async () => {
           try {
-            const url = await media(clip.id, 'download', ['NoName', clip.opponent, labels[clip.kind], clip.minute == null ? null : clip.minute + 'мин'].filter(Boolean).join('-'));
+            const url = await media(clip.id, material ? 'studio_material_download' : 'download', ['NoName', clip.opponent, labels[clip.kind], clip.minute == null ? null : clip.minute + 'мин'].filter(Boolean).join('-'));
             if (dialog.open) { const anchor = make('a'); anchor.href = url; anchor.download = ''; anchor.click(); }
           } catch (error) { notice.textContent = error.message; }
         }),
-        button('Поделиться ссылкой', async () => {
+      );
+      if (!material) actionRow.append(button('Поделиться ссылкой', async () => {
           const url = new URL(location.pathname, location.origin);
           url.searchParams.set('video', clip.id);
           try {
             if (navigator.share) await navigator.share({ title: clip.title, url: url.href });
             else { await navigator.clipboard.writeText(url.href); notice.textContent = 'Ссылка скопирована.'; }
           } catch (error) { if (error.name !== 'AbortError') notice.textContent = 'Скопировать ссылку не удалось.'; }
-        }),
-      );
-      if (uuid.test(clip.match_id)) {
+        }));
+      if (!material && uuid.test(clip.match_id)) {
         const url = new URL(location.pathname, location.origin);
         url.searchParams.set('match',clip.match_id);
         url.searchParams.set('view','events');
@@ -248,9 +249,26 @@
       }
     }
 
+    async function loadStudioMaterials(root, filter, season) {
+      if (!root) return;
+      try {
+        const response = await request('/rest/v1/rpc/studio_media_list', filter);
+        const rows = Array.isArray(response) ? response.filter(row => !season || row.season_id === season) : [];
+        if (!root.isConnected || !rows.length) return;
+        const list = make('div', '', 'clean-filters');
+        rows.forEach(row => list.append(button(row.title + ' · ' + Math.round(row.duration_ms / 1000) + ' с',
+          () => { void openClip(row, [], true); })));
+        root.replaceChildren(make('h3', filter.p_match ? 'Видеообзор' : 'Персональные подборки'), list);
+        root.hidden = false;
+      } catch {
+        // A temporary catalogue error must not block existing videos.
+      }
+    }
+
     async function loadMatch(root, match) {
       if (!root || !uuid.test(match.id)) return;
       const rail = root.querySelector('[data-highlight-rail]');
+      void loadStudioMaterials(root.querySelector('[data-studio-materials]'), { p_match:match.id });
       const groups = [...root.querySelectorAll('[data-highlight-group]')];
       if (!rail && !groups.length) return;
       if (rail) {
@@ -341,7 +359,14 @@
 
     document.addEventListener('noname-player-videos', event => {
       const root = event.detail.root;
-      if (root?.isConnected) library(root, { player: event.detail.player, season: getContext().season });
+      if (root?.isConnected) {
+        const season = getContext().season;
+        library(root, { player: event.detail.player, season });
+        const materials = make('section', '', 'panel');
+        materials.hidden = true;
+        root.prepend(materials);
+        void loadStudioMaterials(materials, {p_player:event.detail.player}, season);
+      }
     });
     global.addEventListener('popstate', () => { for (const dialog of closeOnBack) dialog.close(); });
     return { loadMatch, loadLatest, openLibrary, openById: async id => {
