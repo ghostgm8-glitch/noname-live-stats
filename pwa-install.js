@@ -16,9 +16,15 @@
     installButtons.forEach(button=>{
       button.classList.toggle('hidden',installed||standalone()||!canInstall());
       button.disabled=installing;
+      const label=installPrompt?'Установить приложение':'Как установить приложение';
+      button.setAttribute('aria-label',label);
+      button.title=label;
+      const caption=button.querySelector('.site-label');
+      if(caption)caption.textContent=label;
     });
     if(installHelp){
       installHelp.action.classList.toggle('hidden',!installPrompt||installing);
+      installHelp.status.textContent=installPrompt?'Системная установка доступна.':!window.isSecureContext?'Для установки необходимо защищённое HTTPS-соединение.':!('serviceWorker' in navigator)?'Браузер не поддерживает Service Worker.':!navigator.serviceWorker.controller?'Приложение ещё не готово к автономной работе. После загрузки обнови страницу.':'Браузер пока не предоставил системное окно установки. Используй меню браузера.';
       if(installed||standalone())installHelp.dialog.close();
     }
   }
@@ -60,10 +66,12 @@
     close.type='button';
     close.textContent='Закрыть';
     close.addEventListener('click',()=>dialog.close());
-    body.append(title,copy,action,close);
+    const status=document.createElement('p');
+    status.setAttribute('role','status');
+    body.append(title,copy,status,action,close);
     dialog.append(body);
     document.body.append(dialog);
-    installHelp={dialog,action};
+    installHelp={dialog,action,status};
     dialog.addEventListener('close',()=>{
       if(installHelp?.dialog===dialog)installHelp=undefined;
       dialog.remove();
@@ -95,6 +103,7 @@
     installButtons=document.querySelectorAll('[data-pwa-install]');
     installButtons.forEach(button=>button.addEventListener('click',install));
     displayMode.addEventListener?.('change',syncInstallControls);
+    navigator.serviceWorker?.addEventListener('controllerchange',syncInstallControls);
     syncInstallControls();
     const update=document.getElementById('pwaUpdateBtn');
     const check=document.getElementById('pwaMoreCheck');
