@@ -35,7 +35,7 @@ const server=createServer((req,res)=>{
   await context.route('https://**.supabase.co/**',async route=>{
    const request=route.request();
    const url=new URL(request.url());
-   if(['/rest/v1/rpc/highlights_videos','/rest/v1/rpc/highlights_match_chances'].includes(url.pathname)){
+   if(['/rest/v1/rpc/highlights_videos','/rest/v1/rpc/highlights_match_chances','/rest/v1/rpc/studio_media_list'].includes(url.pathname)){
     assert.equal(request.method(),'POST');
     assert.equal(request.headers().authorization,undefined);
     return route.fulfill({json:[]});
