@@ -190,7 +190,7 @@ async function run() {
     await capture('08-awards');
     if(!baseline){
       await selectAnalysis('lines');
-      assert.deepEqual(await page.locator('.line-meter b').allTextContents(),['76,19%','85,71%','78,68%','50%','51,85%','61,90%']);
+      assert.deepEqual(await page.locator('.line-meter b').allTextContents(),['76,19%','85,71%','78,68%','50%','51,85%','61,9%']);
       await capture('12-lines');
       await selectAnalysis('scenarios');
       assert.deepEqual(await page.locator('.scenario-kpis .kpi b').allTextContents(),['2','0','0','100%']);

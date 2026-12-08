@@ -28,6 +28,23 @@
     row.append(make('span', label), number);
     return row;
   }
+  function seasonTiles(analysis){
+    const tiles = make('div', null, 'grid kpis home-kpis');
+    for (const [label, value] of [
+      ['Матчи',analysis.count], ['Процент побед',global.NoNamePresentation.percent(analysis.winRate)],
+      ['Забито / пропущено',analysis.scored+':'+analysis.conceded],
+      ['Разница голов',(analysis.difference>0?'+':analysis.difference<0?'−':'')+Math.abs(analysis.difference)],
+      ['В / Н / П',analysis.wins+' / '+analysis.draws+' / '+analysis.losses],
+      ['Передачи',analysis.teamMatches===analysis.count?analysis.totals.passes:'—'],
+    ]) {
+      const tile = make('div', null, 'kpi');
+      if(label==='Разница голов')tile.classList.add(analysis.difference>0?'win':analysis.difference<0?'loss':'draw');
+      if(label==='В / Н / П')tile.setAttribute('aria-label','Победы / ничьи / поражения · '+value);
+      tile.append(make('b', value), make('span', label));
+      tiles.append(tile);
+    }
+    return tiles;
+  }
   function connect(root, {openMatch, openPlayer, openAnalytics, crest, portrait, loadVideos}) {
     const n = global.NoNameNPR;
     const ui = global.NoNamePresentation;
@@ -145,21 +162,8 @@
             }
           }
         } else if (id === 'season') {
-          const tiles = make('div', null, 'grid kpis home-kpis');
-          tiles.id = 'seasonKpis';
-          for (const [label, value] of [
-            ['Матчи',analysis.count], ['Процент побед',ui.percent(analysis.winRate)],
-            ['Забито / пропущено',analysis.scored+':'+analysis.conceded],
-            ['Разница голов',(analysis.difference>0?'+':'')+analysis.difference],
-            ['В / Н / П',analysis.wins+' / '+analysis.draws+' / '+analysis.losses],
-            ['Передачи',analysis.teamMatches===analysis.count?analysis.totals.passes:'—'],
-          ]) {
-            const tile = make('div', null, 'kpi');
-            if(label==='Разница голов')tile.classList.add(analysis.difference>0?'win':analysis.difference<0?'loss':'draw');
-            if(label==='В / Н / П')tile.setAttribute('aria-label','Победы / ничьи / поражения · '+value);
-            tile.append(make('b', value), make('span', label));
-            tiles.append(tile);
-          }
+          const tiles=seasonTiles(analysis);
+          tiles.id='seasonKpis';
           panel(id).append(tiles);
         } else if (id === 'ratings' || id === 'ratingLeader') {
           const block = panel(id);
@@ -240,5 +244,5 @@
     }
     return {render};
   }
-  global.NoNameHome = {defaults, blocks, connect};
+  global.NoNameHome = {defaults, blocks, connect, seasonTiles};
 })(globalThis);

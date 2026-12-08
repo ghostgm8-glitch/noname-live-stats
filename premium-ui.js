@@ -1,6 +1,8 @@
 (function (global) {
   'use strict';
   const paths = {
+    eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff:'<path d="m3 3 18 18M10 5c6-1 10 4 12 7l-3 4M6 6l-4 6s4 7 10 7c2 0 4-1 5-2"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 5h.01m4 0h.01m4 0h.01"/>',
     film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14m10-14v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/>',
     team:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m0-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2"/>',
@@ -38,7 +40,7 @@
     (detail?'<p>'+escape(detail)+'</p>':'')+'</div></div>';
   const skeleton = (label,kind='rows') => '<div class="premium-loading" role="status" aria-label="'+escape(label)+'"><div class="skeleton-'+kind+'" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   const signed = value => value == null ? '—' : (value>0?'+':'')+value;
-  const percent = value => value == null ? '—' : global.NoNameNPR.formatPercent(value).replace(/,00%$/, '%');
+  const percent = value => value == null ? '—' : global.NoNameNPR.formatPercent(value).replace(/,(\d)0%$/, ',$1%').replace(/,0%$/, '%');
   const goalLegend = '<div class="timing-legend"><span class="timing-home">NoName</span><span class="timing-away">Соперники</span></div>';
 
   function timing(analysis, mode) {

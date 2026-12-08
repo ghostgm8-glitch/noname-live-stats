@@ -59,3 +59,21 @@
   .club-cabinet > .club-dialog-content { padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); }
   .club-cabinet .club-dialog-top { position: sticky; top: 0; z-index: 1; background: #0c0c0e; padding: 2px 0; }
 }
+
+html:has(.club-dialog[open]) { overflow:hidden; }
+.club-dialog-content > .status:empty,.club-form > .status:empty { display:none; }
+.club-dialog-top { position:sticky; top:0; z-index:2; background:#19191d; padding-block:4px; }
+.club-dialog h2 .premium-icon { vertical-align:middle; margin-right:8px; color:#e6bd71; }
+.club-field-row { position:relative; }
+.club-field-row input { width:100%; box-sizing:border-box; }
+.club-field-row:has(.password-eye) input { padding-inline-end:48px; }
+.club-field-row .password-eye { position:absolute; inset-inline-end:0; width:44px; padding:0; display:grid; place-items:center; background:transparent; border:0; }
+.auth-dialog .club-form .primary,.auth-dialog button.primary { background:#c91e33; width:100%; color:white; }
+.auth-dialog .club-links { display:grid; gap:0; border-top:1px solid #303037; }
+.auth-dialog .club-links button { text-align:left; background:transparent; border:0; padding-inline:4px; }
+.settings-row { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; align-items:center; gap:4px; border-bottom:1px solid #303037; }
+.settings-row label { display:flex; align-items:center; gap:10px; min-height:46px; }
+.settings-row input { accent-color:#c91e33; width:19px; height:19px; flex:none; }
+.settings-row button { padding:0; background:transparent; border:0; }
+.settings-row button:disabled { opacity:.28; }
+.settings-row svg,.password-eye svg { width:20px; height:20px; }

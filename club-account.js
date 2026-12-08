@@ -165,38 +165,62 @@
       }finally{if(shared===current)saving.delete(name);}
     }
     function showHomeSettings(){
-      const body=dialog('Настройки главной');
-      const items=make('div');body.append(items);
-      const note=make('p','','status');note.setAttribute('role','status');body.append(note);
+      if(!own?.account.player_id){openLogin();return;}
+      const body=dialog('Настройки главной','home-settings');
+      const count=make('p','','muted'), items=make('div','','settings-rows');
+      const note=make('p','','status');note.setAttribute('role','status');
+      const retry=button('Повторить сохранение',()=>save(...pending));
+      const orderKey='noname.club.home.order.'+own.account.player_id;
+      let order=[];
+      try{const saved=JSON.parse(localStorage.getItem(orderKey));if(Array.isArray(saved))order=saved;}catch{}
+      let pending=null;
+      retry.hidden=true;
+      const restore=button('Восстановить стандартные настройки',()=>{
+        if(window.confirm('Восстановить стандартный порядок и видимость блоков?'))save([...global.NoNameHome.defaults],[...global.NoNameHome.defaults,...global.NoNameHome.blocks.map(([id])=>id)]);
+      });
+      body.append(count,items,note,retry,restore);
       function render(){
         const blocks=shared.home?.value??global.NoNameHome.defaults;
-        const order=[...global.NoNameHome.blocks].sort(([left],[right])=>{
-          const pos=name=>blocks.includes(name)?blocks.indexOf(name):blocks.length;
-          return pos(left)-pos(right);
-        });
-        items.replaceChildren(...order.map(([name,label])=>{
-          const row=make('div','','club-links');
+        const labels=new Map(global.NoNameHome.blocks);
+        const all=[...new Set([...order,...blocks,...labels.keys()])].filter(key=>labels.has(key)||blocks.includes(key));
+        let activeIndex=0;
+        order=all.map(key=>blocks.includes(key)?blocks[activeIndex++]:key);
+        count.textContent='Включено блоков · '+blocks.length+' из '+order.length;
+        items.replaceChildren(...order.map((name,index)=>{
+          const label=labels.get(name)??name;
+          const row=make('div','','settings-row');
           const enabled=blocks.includes(name);
-          const visible=order.map(([key])=>key).filter(key=>blocks.includes(key));
-          const neighbor=visible[visible.indexOf(name)-1];
-          const chooser=button((enabled?'✓ ':'')+label,()=>save(enabled?blocks.filter(key=>key!==name):[...blocks,name]));
-          chooser.setAttribute('aria-pressed',String(enabled));
-          row.append(chooser);
-          if(enabled&&neighbor){
-            const move=button('Поднять',()=>save(blocks.map(key=>key===name?neighbor:key===neighbor?name:key)));
-            move.setAttribute('aria-label','Поднять блок «'+label+'»');
+          const chooser=make('input');
+          chooser.type='checkbox';chooser.checked=enabled;
+          chooser.addEventListener('change',()=>save(order.filter(key=>key===name?!enabled:blocks.includes(key)),order));
+          const caption=make('label');
+          caption.append(chooser,make('span',label));row.append(caption);
+          for(const [offset,icon,verb] of [[-1,'up','Поднять'],[1,'down','Опустить']]){
+            const target=index+offset;
+            const move=button('',()=>{
+              const next=[...order];
+              [next[index],next[target]]=[next[target],next[index]];
+              save(next.filter(key=>blocks.includes(key)),next);
+            });
+            move.innerHTML=NoNamePresentation.icon(icon);
+            move.setAttribute('aria-label',verb+' блок «'+label+'»');
+            move.disabled=target<0||target>=order.length;
             row.append(move);
           }
           return row;
         }));
       }
-      const restore=button('Восстановить стандартные настройки',()=>save([...global.NoNameHome.defaults]));
-      body.append(restore);
-      async function save(next){
-        restore.disabled=true;
-        items.querySelectorAll('button').forEach(button=>{button.disabled=true;});
-        try{await writeShared('home',next);note.textContent='Сохранено.';}
-        catch(error){note.textContent=error.message;}
+      async function save(next,nextOrder){
+        if(!next)return;
+        restore.disabled=true;retry.hidden=true;note.textContent='Сохранение…';
+        items.querySelectorAll('button,input').forEach(control=>{control.disabled=true;});
+        try{
+          await writeShared('home',next);
+          order=[...new Set(nextOrder)];
+          localStorage.setItem(orderKey,JSON.stringify(order));
+          pending=null;note.textContent='Сохранено.';
+        }
+        catch(error){pending=[next,nextOrder];note.textContent=error.message;retry.hidden=false;}
         finally{restore.disabled=false;render();}
       }
       void readShared().then(render);
@@ -230,13 +254,15 @@
       input.setAttribute('aria-label',label);
       row.append(input);
       if(type==='password') {
-        const toggle=button('Показать',()=>{
+        const toggle=button('',()=>{
           const show=input.type==='password';
           input.type=show?'text':'password';
-          toggle.textContent=show?'Скрыть':'Показать';
+          toggle.innerHTML=NoNamePresentation.icon(show?'eyeOff':'eye');
+          toggle.setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль');
           toggle.setAttribute('aria-pressed',String(show));
         });
-        toggle.setAttribute('aria-label','Показать или скрыть '+label.toLowerCase());
+        toggle.className='password-eye';toggle.innerHTML=NoNamePresentation.icon('eye');
+        toggle.setAttribute('aria-label','Показать пароль'); toggle.setAttribute('aria-pressed','false');
         row.append(toggle);
       }
       wrap.append(row);
@@ -265,7 +291,7 @@
     }
     function openLogin(mode='signin'){
       const titles={signin:'Вход',signup:'Регистрация футболиста',recover:'Восстановление пароля',resend:'Подтверждение e-mail'};
-      const body=dialog(titles[mode]);
+      const body=dialog(titles[mode],'auth-dialog');
       const email=field('email','E-mail','email','email');
       const pass=field('password','Пароль','password',mode==='signin'?'current-password':'new-password');
       const repeat=field('repeat','Подтверждение пароля','password','new-password');
@@ -305,7 +331,7 @@
         });
       }
       const links=make('div','','club-links');
-      for(const [key,label] of [['signin','Вход'],['signup','Зарегистрироваться'],['recover','Восстановить пароль'],['resend','Отправить подтверждение ещё раз']]){
+      for(const [key,label] of [['signin','Вход'],['signup','Зарегистрироваться'],['recover','Забыли пароль?'],['resend','Отправить подтверждение повторно']]){
         if(key!==mode)links.append(button(label,()=>openLogin(key)));
       }
       body.append(links);
@@ -640,25 +666,43 @@
     const url=new URL(location.href);
     const noticeId=url.searchParams.get('notice');
     const type=url.searchParams.get('account'), code=url.searchParams.get('code');
-    const authError=url.searchParams.has('error')||url.hash.includes('access_token=');
-    for (const k of ['account','code','error','error_code','error_description']) url.searchParams.delete(k);
-    if(url.hash.includes('access_token=')||url.hash.includes('error='))url.hash='';
-    if(url.href!==location.href)history.replaceState(null,'',url.href);
-    if(code&&['confirm','recovery','email'].includes(type)){
+    const fragment=new URLSearchParams(url.hash.slice(1));
+    const errorCode=url.searchParams.get('error_code')||fragment.get('error_code');
+    const sensitive=['account','code','error','error_code','error_description','access_token','refresh_token','token_hash','token_type','expires_in','expires_at'];
+    const callback=sensitive.some(key=>url.searchParams.has(key)||fragment.has(key));
+    for(const key of sensitive)url.searchParams.delete(key);
+    if(sensitive.some(key=>fragment.has(key)))url.hash='';
+    if(url.href!==location.href)history.replaceState(history.state,'',url.href);
+    function linkFailure(message){
+      const body=dialog('Ссылка не принята','auth-dialog');
+      body.querySelector('h2').insertAdjacentHTML('afterbegin',NoNamePresentation.icon('info'));
+      body.append(make('p',message));
+      if(type==='confirm'||type==='recovery'){
+        const request=button('Запросить новую ссылку',()=>openLogin(type==='recovery'?'recover':'resend'));
+        request.className='primary';body.append(request);
+      }else{
+        body.append(button('Восстановить пароль',()=>openLogin('recover')),button('Повторить подтверждение почты',()=>openLogin('resend')));
+      }
+      body.append(button('Вернуться ко входу',()=>openLogin()));
+    }
+    const unknownLink='Не удалось подтвердить ссылку. Открой последнее письмо в браузере, где оформлялся запрос.';
+    if(!errorCode&&code&&['confirm','recovery','email'].includes(type)){
       void (async()=>{
         try{
           const storage='noname.club.code.'+type;
-          const proof=JSON.parse(localStorage.getItem(storage));
-          localStorage.removeItem(storage);
+          const saved=localStorage.getItem(storage),proof=JSON.parse(saved);
           if(!proof||Date.now()-proof.at>86400000)throw new Error(errors.flow_state_not_found);
-          adopt({...await fetchAction('exchange',{type,code,verifier:proof.verifier}),logicalId:crypto.randomUUID()});
+          const signed=await fetchAction('exchange',{type,code,verifier:proof.verifier});
+          if(localStorage.getItem(storage)===saved)localStorage.removeItem(storage);
+          adopt({...signed,logicalId:crypto.randomUUID()});
           if(type==='recovery')accountSettings(true);
           else await loadCabinet(true);
-        }catch(error){dialog('Ссылка не принята').append(make('p',error.message),button('Вернуться ко входу',()=>openLogin()));}
+        }catch(error){linkFailure(error.code&&errors[error.code]||(
+          error.message===errors.flow_state_not_found?error.message:
+          !navigator.onLine||error instanceof TypeError||error.status>=500?'Сервис временно недоступен. Проверь соединение и открой письмо снова.':unknownLink));}
       })();
-    }else if(authError){
-      dialog('Ссылка не принята').append(make('p','Запроси новую ссылку для входа или восстановления пароля.'),
-        button('Вернуться ко входу',()=>openLogin()));
+    }else if(callback){
+      linkFailure(errorCode==='otp_expired'?'Ссылка истекла или уже использована. Запроси новое письмо.':unknownLink);
     }else if(noticeId&&uuid.test(noticeId)){
       void (async()=>{if(session)await loadCabinet();await inbox(noticeId);})();
     }else void loadCabinet();

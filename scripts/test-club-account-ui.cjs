@@ -41,6 +41,7 @@ async function main(){
     let showSeason=false;
     let accountStatus='active';
     let accountDebt=2000;
+    let failExchange=false;
     await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
@@ -49,6 +50,10 @@ async function main(){
       if(uri.pathname.endsWith('/club-web-account')){
         const body=request.postDataJSON();
         requests.push(body);
+        if(body.action==='exchange'){
+          return route.fulfill(failExchange?{status:503,json:{code:'unavailable'},headers}:
+            {json:{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600},headers});
+        }
         if(body.action==='player_preference'){
           if(body.key!=='home')return route.fulfill({json:{result:{value:null,revision:0}},headers});
           if(body.revision!==undefined){
@@ -125,7 +130,7 @@ async function main(){
     const activeBlocks=()=>page.locator('#homeTab [data-home-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.homeBlock));
     assert.deepEqual(await activeBlocks(),['last','myProfile','season','form']);
     await page.getByRole('button',{name:'Настройки главной',exact:true}).click();
-    await page.getByRole('button',{name:'✓ Итоги сезона',exact:true}).click();
+    await page.getByRole('checkbox',{name:'Итоги сезона',exact:true}).click();
     await page.getByText('Сохранено.',{exact:true}).waitFor();
     assert.deepEqual(homePreference,{value:['last','myProfile','form'],revision:3});
     assert.deepEqual(await activeBlocks(),['last','myProfile','form']);
@@ -233,6 +238,28 @@ async function main(){
     });
     assert.ok(cachedPaths.some(url=>new URL(url).pathname==='/index.html'));
     assert.ok(cachedPaths.every(url=>url.startsWith(home+'/')&&!url.includes('/functions/')&&!url.includes('notice=')));
+    const proofKey='noname.club.code.recovery';
+    const callback=home+'/?account=recovery&code=test-callback';
+    await page.goto(callback);
+    await page.getByText('Запроси новую ссылку и открой её в том же браузере.').waitFor();
+    assert.equal(new URL(page.url()).search,'');
+    await page.getByRole('button',{name:'Запросить новую ссылку'}).click();
+    await page.getByRole('heading',{name:'Восстановление пароля'}).waitFor();
+    await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({verifier:'test-proof',at:Date.now()})),proofKey);
+    failExchange=true;
+    await page.goto(callback);
+    await page.getByText(/Сервис временно недоступен/).waitFor();
+    assert.ok(await page.evaluate(key=>localStorage.getItem(key),proofKey));
+    failExchange=false;
+    await page.goto(callback);
+    await page.waitForFunction(key=>localStorage.getItem(key)===null,proofKey);
+    assert.ok(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')));
+    await page.goto(home+'/?account=confirm#error=access_denied&error_code=otp_expired');
+    await page.getByText(/Ссылка истекла или уже использована/).waitFor();
+    assert.equal(new URL(page.url()).hash,'');
+    await page.getByRole('button',{name:'Запросить новую ссылку'}).click();
+    await page.getByRole('heading',{name:'Подтверждение e-mail'}).waitFor();
+    await page.evaluate(()=>localStorage.removeItem('noname.club.session.v1'));
     await context.setOffline(true);
     await page.goto(home+'/');
     await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();

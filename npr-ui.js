@@ -11,7 +11,7 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const number = value => n.formatNPR(value ?? null);
   const signed = value => (value > 0 && number(value) !== '0,00' ? '+' : '') + number(value);
-  const percent = value => value == null ? '—' : n.formatPercent(value).replace(/,00%$/, '%');
+  const percent = value => value == null ? '—' : n.formatPercent(value).replace(/,(\d)0%$/, ',$1%').replace(/,0%$/, '%');
   const emphasis = value => value > 0 ? 'npr-positive' : value < 0 ? 'npr-negative' : '';
   const metric = (label, value, small = '', className = '', valueColor = '') => (
     '<div class="npr-metric"><span>' + escape(label) + '</span><div><b class="' + className + '"' + (valueColor ? ' style="color:' + valueColor + '"' : '') + '>' + escape(value) +
@@ -64,7 +64,7 @@
     ['defence', 'beaten', 'Обыгран соперником'],
     ['defence', 'errors', 'Голевые ошибки'],
     ['defence', 'defensiveActions', 'Оборонительные действия', 'calculated'],
-    ['discipline', 'fouls_committed', 'Фолы'],
+    ['discipline', 'fouls_committed', 'Совершённые фолы'],
     ['discipline', 'fouls_won', 'Заработанные фолы'],
     ['discipline', 'yellows', 'Жёлтые карточки', 'summary'],
     ['discipline', 'reds', 'Красные карточки', 'summary'],
@@ -225,7 +225,7 @@
       if (!roster?.length) return '';
       if (area === 'breakdown') {
         const player = roster.find(row=>row.playerId===playerId);
-        return player ? '<details class="roster-breakdown"><summary>Расшифровка рейтинга NPR</summary>' + ratingCard(player,true) + '</details>' : '';
+        return player ? '<details class="roster-breakdown"><summary>'+global.NoNamePresentation.icon('chart')+'Расшифровка рейтинга NPR</summary>' + ratingCard(player,true) + '</details>' : '';
       }
       const ratings = n.calculateMatchRatingTable(roster.map(row => ({ id: row.playerId, name: season.players.get(row.playerId) })), roster);
       const table = panel('Рейтинг игроков за матч', ratingTable(ratings));
@@ -484,8 +484,8 @@
         const player = histories.find(row=>row.id===state.player);
         const records = player ? n.personalRecords(n.summarizePlayer(player,state.scope)) : [];
         return section(panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + bestAndWorst(summary))+
-          (records.length?panel('Персональные рекорды',records.map(record=>'<details><summary>'+
-            escape(record.label)+' · '+(record.percentage?percent(record.value):n.formatNumber(record.value))+
+          (records.length?panel('Персональные рекорды',records.map(record=>'<details class="personal-record"><summary>'+
+            '<span>'+escape(record.label)+'</span><b>'+(record.percentage?percent(record.value):n.formatNumber(record.value))+'</b>'+
             '</summary>'+record.matches.map(match=>button('npr-match',match.id,match.opponent)).join('')+'</details>').join('')):''));
       }
       const profileStatsSelect = select('profileStats','Показатели',statisticViews,state.profileStats);
