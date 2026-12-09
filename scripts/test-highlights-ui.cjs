@@ -81,7 +81,7 @@ async function main() {
       await page.locator('#match').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Timeline.png') });
     }
     await page.getByRole('heading', { name:'Видеообзор', exact:true }).waitFor();
-    await page.getByRole('button', { name:'Видеообзор матча · 75 с' }).click();
+    await page.getByRole('button', { name:'Видеообзор матча · 01:15' }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog h2').textContent(),'Видеообзор матча');
     assert.equal(await page.locator('dialog').getByRole('button',{name:'Скачать'}).count(),1);
