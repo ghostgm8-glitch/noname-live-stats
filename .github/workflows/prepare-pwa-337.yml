@@ -1,0 +1,24 @@
+name: Prepare PWA 3.3.7
+on:
+  push:
+    branches: [codex/analytics-background-3.3.7]
+    paths: [.github/workflows/prepare-pwa-337.yml]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/release-pwa.cjs 3.3.7 --rebuild
+          node scripts/release-pwa.cjs --check
+          node scripts/package-pages.cjs public
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html manifest.webmanifest sw.js
+          git commit -m "Generate verified PWA 3.3.7 release fingerprints"
+          git push origin HEAD:codex/analytics-background-3.3.7
