@@ -502,18 +502,18 @@ body { background: #0c0c0e; }
 .roster-photo:has(img[hidden])::after { content: '•'; color: var(--muted); }
 
 /* Shared match and analytics disclosures use native keyboard and screen-reader behavior. */
-:is(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel) > summary {
+:where(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel) > summary {
  display:flex; align-items:center; gap:8px; min-height:44px; margin:0; padding-block:4px;
  box-sizing:border-box; list-style:none; color:var(--text,#fff); cursor:pointer;
 }
 :is(.roster-breakdown,.personal-record,#teamSummary details,#matchDetails details.panel) > summary::-webkit-details-marker { display:none; }
-:is(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel) > summary::after {
+:where(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel) > summary::after {
  content:''; width:8px; height:8px; flex:none; margin-inline: auto 5px;
  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
 }
-:is(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel)[open] > summary::after { transform:rotate(225deg); }
-#playersTab .personal-record > summary b { color:#e6bd71; margin:0; text-align:end; white-space:nowrap; font-variant-numeric:tabular-nums; }
-#playersTab .personal-record > summary::after { margin:0; justify-self:center; }
+:where(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel)[open] > summary::after { transform:rotate(225deg); }
+.app .personal-record.personal-record > summary b { color:#e6bd71; margin:0; text-align:end; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.app .personal-record.personal-record > summary::after { margin:0; justify-self:center; }
 .app .personal-record { border-bottom:1px solid #303037; padding:0; }
 .app #teamSummary > details.panel:not([open]),.app #matchDetails details.panel:not([open]) { padding-block:0; }
 .app .roster-metrics h4 { display:flex; align-items:center; gap:7px; color:#fff; font-size:.86rem; padding-block:6px; border-bottom:1px solid #303037; }
@@ -537,8 +537,8 @@ body { background: #0c0c0e; }
 @media(max-width:350px){.app .home-kpis,.app .keeper-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }}
 .app .compact-lines thead th { position:sticky; top:calc(52px + env(safe-area-inset-top,0px)); z-index:1; background:#19191d; }
 #homeTab > .home-block { min-width:0; }
-#playersTab .personal-record > summary { display:grid; grid-template-columns:minmax(0,1fr) max-content 20px; align-items:center; gap:12px; width:100%; }
-#playersTab .personal-record > summary > span { min-width:0; overflow-wrap:anywhere; }
+.app .personal-record.personal-record > summary { display:grid; grid-template-columns:minmax(0,1fr) max-content 20px; align-items:center; gap:12px; width:100%; }
+.app .personal-record.personal-record > summary > span { min-width:0; overflow-wrap:anywhere; }
 .app .personal-record:last-child { border-bottom:0; }
 
 /* Best and worst match ratings retain a stable right edge on narrow screens. */
