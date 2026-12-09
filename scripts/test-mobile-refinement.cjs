@@ -289,7 +289,7 @@ async function run() {
         return {right:value.right, edge:bounds.right, separated:label.right<=value.left+1, grid:getComputedStyle(node).display};
       }));
       assert.ok(rows.length>0);
-      assert.ok(rows.every(row=>row.grid==='grid'&&row.separated&&row.right<row.edge));
+      assert.ok(rows.every(row=>row.grid==='grid'&&row.separated&&row.right<row.edge), 'Record geometry at '+width+': '+JSON.stringify(rows));
       assert.ok(Math.max(...rows.map(row=>row.right))-Math.min(...rows.map(row=>row.right))<1,'Personal record values align at '+width);
     }
     await page.setViewportSize({width:390,height:844});
