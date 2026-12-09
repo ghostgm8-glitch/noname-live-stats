@@ -256,7 +256,7 @@
         const rows = Array.isArray(response) ? response.filter(row => !season || row.season_id === season) : [];
         if (!root.isConnected || !rows.length) return;
         const list = make('div', '', 'clean-filters');
-        rows.forEach(row => list.append(button(row.title + ' · ' + Math.round(row.duration_ms / 1000) + ' с',
+        rows.forEach(row => list.append(button(row.title + ' · ' + String(Math.floor(row.duration_ms / 60000)).padStart(2,'0') + ':' + String(Math.floor(row.duration_ms / 1000) % 60).padStart(2,'0'),
           () => { void openClip(row, [], true); })));
         root.replaceChildren(make('h3', filter.p_match ? 'Видеообзор' : 'Персональные подборки'), list);
         root.hidden = false;
