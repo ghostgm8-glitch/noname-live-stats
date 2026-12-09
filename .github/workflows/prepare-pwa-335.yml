@@ -22,3 +22,5 @@ jobs:
           git add index.html manifest.webmanifest sw.js
           git commit -m "Generate verified PWA 3.3.6 release fingerprints"
           git push origin HEAD:codex/pwa-alignment-3.3.5
+
+# Rebuild after record selector correction.
