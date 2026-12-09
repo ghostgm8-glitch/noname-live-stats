@@ -903,14 +903,15 @@ function deviationIndicator(row) {
 }
 function keeperLineMetrics(analysis) {
     const stats = analysis.lines.gk, count = analysis.lineAppearances.gk, reported = analysis.lineReported.gk;
+    const matchCount = analysis.matches.filter(record => record.lineup.some(row => row.position === 'gk')).length;
     const known = count > 0 && count === reported;
     return {
-        count, passes: known ? stats.passes : null, accurate: known ? stats.accurate_passes : null,
+        count, matchCount, passes: known ? stats.passes : null, accurate: known ? stats.accurate_passes : null,
         passAccuracy: known ? percent(stats.accurate_passes, stats.passes) : null,
-        passesPer: known ? average(stats.passes, count) : null,
+        passesPer: known ? average(stats.passes, matchCount) : null,
         share: known && analysis.teamMatches === analysis.count && !analysis.mismatchedMatches ? percent(stats.passes, analysis.totals.passes) : null,
-        saves: known ? stats.saves : null, savesPer: known ? average(stats.saves, count) : null,
-        errors: known ? stats.errors : null, errorsPer: known ? average(stats.errors, count) : null,
+        saves: known ? stats.saves : null, savesPer: known ? average(stats.saves, matchCount) : null,
+        errors: known ? stats.errors : null, errorsPer: known ? average(stats.errors, matchCount) : null,
     };
 }
 function goalCoverage(analysis) {
