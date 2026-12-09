@@ -277,6 +277,27 @@ async function run() {
     const field = sources[1].matches.flatMap(row=>row.lineup).filter(row=>row.position!=='gk');
     const [first,second] = [...new Set(field.map(row=>row.player_id))];
     await filter('player').selectOption(first);
+    await page.locator('[data-profile-tab="awards"]').click();
+    await page.locator('.personal-record > summary').first().waitFor();
+    for (const [width,height] of mobileSizes) {
+      await page.setViewportSize({width,height});
+      await fits(width);
+      const rows=await page.locator('.personal-record > summary').evaluateAll(nodes=>nodes.map(node=>{
+        const value=node.querySelector('b').getBoundingClientRect();
+        const label=node.querySelector('span').getBoundingClientRect();
+        const bounds=node.getBoundingClientRect();
+        return {right:value.right, edge:bounds.right, separated:label.right<=value.left+1, grid:getComputedStyle(node).display};
+      }));
+      assert.ok(rows.length>0);
+      assert.ok(rows.every(row=>row.grid==='grid'&&row.separated&&row.right<row.edge), 'Record geometry at '+width+': '+JSON.stringify(rows));
+      assert.ok(Math.max(...rows.map(row=>row.right))-Math.min(...rows.map(row=>row.right))<1,'Personal record values align at '+width);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await scrollTo(page.locator('.personal-record').first(),85);
+    await shot('12-personal-record-alignment');
+    await page.locator('.personal-record > summary').first().click();
+    assert.equal(await page.locator('.personal-record').first().getAttribute('open'),'');
+    await page.locator('[data-profile-tab="overview"]').click();
     await page.locator('[data-compare-open]').click();
     await filter('other').selectOption(second);
     for (const [width,height] of mobileSizes) {
@@ -344,3 +365,5 @@ async function run() {
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());
+
+// Verify regenerated release after CSS cascade correction.
