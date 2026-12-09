@@ -512,8 +512,8 @@ body { background: #0c0c0e; }
  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
 }
 :is(.app .roster-breakdown,.app .personal-record,#teamSummary details,#matchDetails details.panel)[open] > summary::after { transform:rotate(225deg); }
-.app .personal-record > summary b { color:#e6bd71; margin-left:auto; }
-.app .personal-record > summary::after { margin-left:3px; }
+.app .personal-record > summary b { color:#e6bd71; margin:0; text-align:end; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.app .personal-record > summary::after { margin:0; justify-self:center; }
 .app .personal-record { border-bottom:1px solid #303037; padding:0; }
 .app #teamSummary > details.panel:not([open]),.app #matchDetails details.panel:not([open]) { padding-block:0; }
 .app .roster-metrics h4 { display:flex; align-items:center; gap:7px; color:#fff; font-size:.86rem; padding-block:6px; border-bottom:1px solid #303037; }
@@ -537,4 +537,6 @@ body { background: #0c0c0e; }
 @media(max-width:350px){.app .home-kpis,.app .keeper-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }}
 .app .compact-lines thead th { position:sticky; top:calc(52px + env(safe-area-inset-top,0px)); z-index:1; background:#19191d; }
 #homeTab > .home-block { min-width:0; }
-.app .personal-record > summary { justify-content:flex-start; }
+.app .personal-record > summary { display:grid; grid-template-columns:minmax(0,1fr) max-content 20px; align-items:center; gap:12px; width:100%; }
+.app .personal-record > summary > span { min-width:0; overflow-wrap:anywhere; }
+.app .personal-record:last-child { border-bottom:0; }
