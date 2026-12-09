@@ -147,7 +147,7 @@ const server=createServer((req,res)=>{
   await page.locator('#analysisSection').selectOption('lines');
   const keeper=page.locator('.analytics-group').filter({has:page.getByRole('heading',{name:'Вратари',exact:true})});
   await keeper.locator('summary').click();
-  assert.match(await keeper.innerText(),/Сейвы за участие/);
+  assert.match(await keeper.innerText(),/Сейвы в среднем за матч/);
   await page.locator('#analysisSection').selectOption('timing');
   assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
   assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['47','39','+8']);
