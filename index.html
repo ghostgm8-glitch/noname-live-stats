@@ -842,14 +842,14 @@ function renderTeam(){
   const summary=units.length?'<section class="panel"><h3>Эффективность линий</h3><div class="line-meters">'+meters+'</div></section>':'';
   const unitPanels=units.map(({position,totals:t,rates:r})=>
    '<section class="panel analytics-group"><h3 class="'+position+'">'+lineName(position)+'</h3>'+
-   [['Передачи',t.passes],['Точность передач',pct(r.passAccuracy)],['Удары',t.shots],['Точность ударов',pct(r.shotAccuracy)],
-    ].map(row=>statistic(...row)).join('')+'<details><summary>Подробная статистика</summary>'+statistic('Отборы',t.tackles)+statistic('Перехваты',t.interceptions)+'</details></section>').join('');
+   [['Голы',t.goals],['Голевые передачи',t.assists],['Передачи',t.passes],['Точность передач',pct(r.passAccuracy)],['Удары',t.shots],['Точность ударов',pct(r.shotAccuracy)],
+    ].map(row=>statistic(...row)).join('')+'<details><summary>Подробная статистика</summary>'+statistic('Отборы',t.tackles)+statistic('Перехваты',t.interceptions)+statistic('Голевые ошибки',t.errors)+'</details></section>').join('');
   let keeper='';
   if(a.lineAppearances.gk){
    const k=NoNameNPR.keeperLineMetrics(a), per=value=>value==null?'—':NoNameNPR.formatNumber(value,2);
    const main=[['Сейвы',k.saves],['Голевые ошибки',k.errors],['Точность передач',pct(k.passAccuracy)],['Передачи',k.passes]];
-   const more=[['Выступления в воротах',k.count],['Точные передачи',k.accurate],['Передачи за участие',per(k.passesPer)],
-    ['Доля командных передач',pct(k.share)],['Сейвы за участие',per(k.savesPer)],['Голевые ошибки за участие',per(k.errorsPer)]];
+   const more=[['Точные передачи',k.accurate],['Передачи в среднем за матч',per(k.passesPer)],
+    ['Доля командных передач',pct(k.share)],['Сейвы в среднем за матч',per(k.savesPer)],['Голевые ошибки в среднем за матч',per(k.errorsPer)]];
    keeper='<section class="panel analytics-group"><h3 class="gk">Вратари</h3><div class="scenario-kpis">'+
     main.map(([label,value])=>'<div class="kpi"><b style="color:'+(label==='Голевые ошибки'&&k.errors?'#FF858D':label==='Точность передач'&&k.passAccuracy!=null?(k.passAccuracy>=80?'#59D99B':'#FF858D'):'inherit')+'">'+esc(value??'—')+'</b><span>'+label+'</span></div>').join('')+
     '</div><details><summary>Подробная статистика вратарей</summary>'+more.map(([label,value])=>statistic(label,value??'—')).join('')+'</details></section>';
