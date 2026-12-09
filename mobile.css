@@ -540,3 +540,8 @@ body { background: #0c0c0e; }
 .app .personal-record > summary { display:grid; grid-template-columns:minmax(0,1fr) max-content 20px; align-items:center; gap:12px; width:100%; }
 .app .personal-record > summary > span { min-width:0; overflow-wrap:anywhere; }
 .app .personal-record:last-child { border-bottom:0; }
+
+/* Best and worst match ratings retain a stable right edge on narrow screens. */
+.app .npr-list-row > .npr-metric { grid-template-columns:minmax(0,1fr) max-content; align-items:center; gap:12px; }
+.app .npr-list-row > .npr-metric > span { min-width:0; overflow-wrap:anywhere; }
+.app .npr-list-row > .npr-metric > div { white-space:nowrap; font-variant-numeric:tabular-nums; text-align:end; }
