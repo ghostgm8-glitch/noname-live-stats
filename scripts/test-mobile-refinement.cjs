@@ -365,3 +365,5 @@ async function run() {
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());
+
+// Verify regenerated release after CSS cascade correction.
