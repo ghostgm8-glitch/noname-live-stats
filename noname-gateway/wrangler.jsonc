@@ -1,0 +1,12 @@
+{
+  "name": "noname-gateway",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": {"enabled":false},
+  "ratelimits": [
+    {"name":"API_LIMIT","namespace_id":"35101","simple":{"limit":2400,"period":60}},
+    {"name":"HEALTH_LIMIT","namespace_id":"35102","simple":{"limit":120,"period":60}}
+  ]
+}
