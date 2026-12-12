@@ -53,3 +53,11 @@ test('phone check is isolated and rate limited',async()=>{
   const limited=await handle(req('/check'),{HEALTH_LIMIT:{limit:async()=>({success:false})}});
   assert.equal(limited.status,429);
 });
+test('official diagnostics can read check HTML, unrelated origins cannot',async()=>{
+  for(const origin of ['https://noname-stats.ru','https://example.org']){
+    const r=await handle(req('/check',{headers:{origin}}),env,()=>assert.fail());
+    const allowed=origin==='https://noname-stats.ru';
+    assert.equal(r.status,allowed?200:403);
+    assert.equal(r.headers.get('access-control-allow-origin'),allowed?origin:null);
+  }
+});
