@@ -11,7 +11,11 @@ const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const season = data.matches[0].match.season_id;
 const photoSource = process.env.NONAME_VISUAL_PORTRAITS ? JSON.parse(fs.readFileSync(process.env.NONAME_VISUAL_PORTRAITS,'utf8')).matches : [];
 const assetMap = process.env.NONAME_VISUAL_ASSETS ? JSON.parse(fs.readFileSync(process.env.NONAME_VISUAL_ASSETS,'utf8')) : {};
-const rows = data.matches.filter(row => row.match.is_published && row.match.status === 'completed');
+// The checks below target the original 13:7 pair. Full-season network
+// tests use every published match, including later additions.
+const rows = data.matches.filter(({match})=>match.is_published && match.status==='completed' &&
+  ['Пантеон','Атланты Северной Пальмиры'].includes(match.opponent));
+assert.equal(rows.length,2,'Expected both historical Winter Cup fixtures');
 const contentTypes = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
 const server = http.createServer((request, response) => {
   const name = new URL(request.url, 'http://localhost').pathname.replace(/^\/$/, '/index.html');

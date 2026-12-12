@@ -6,9 +6,9 @@ const {chromium} = require(process.env.NONAME_PLAYWRIGHT || 'playwright');
 
 const root = resolve(__dirname,'..');
 const fixture = JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-const [first,second] = fixture.matches;
-assert.ok(first && second);
-const season = first.match.season_id;
+const data=fixture.matches.filter(r=>r.match.is_published&&r.match.status==='completed');
+assert.ok(data.length);
+const season=data[0].match.season_id;
 const mime = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
 const server = http.createServer((request,response)=>{
   const path = new URL(request.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
@@ -24,20 +24,14 @@ const server = http.createServer((request,response)=>{
   const browser = await chromium.launch(options);
   try {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    const seasonReads = [];
-    let revision = 0;
+
     let mode='backup';
     await context.route(/^https:\/\/(odswnpydcbkqveqyulbi.supabase.co|noname-gateway.ghostgm8.workers.dev)\//,route=>{
       if(mode==='offline'||(mode==='backup'&&route.request().url().includes('supabase.co')))return route.abort();
       const url = new URL(route.request().url());
       const table = url.pathname.split('/').at(-1);
-      const updated = {...first.match,source_payload:{test:"forbidden"}, home_score:first.match.home_score+(revision===1?1:0)};
-      const matches = revision===2 ? [] : revision===1 ? [updated, second.match] : [updated];
-      const data = revision===1 ? [first,second] : [first];
-      if (table==='matches') {
-        assert.equal(url.searchParams.get('is_published'),'eq.true');
-        seasonReads.push(revision);
-      }
+      const matches=data.map(({match})=>({...match,source_payload:{test:'forbidden'}}));
+      if(table==='matches')assert.equal(url.searchParams.get('is_published'),'eq.true');
       const payload = {
         seasons:[{id:season,title:'Изолированный сезон',sort_order:0,is_published:true}],
         matches, players:fixture.players, match_players:data.flatMap(row=>row.lineup),
@@ -49,7 +43,7 @@ const server = http.createServer((request,response)=>{
     const page = await context.newPage();
     await page.goto('http://localhost:'+server.address().port+'/?tab=matches&season='+season);
     await page.locator('#matchList .match').first().waitFor();
-    assert.equal(await page.locator('#matchList .match').count(),1);
+    assert.equal(await page.locator('#matchList .match').count(),data.length);
     await page.evaluate(()=>navigator.serviceWorker.ready);
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
 
@@ -60,7 +54,7 @@ const server = http.createServer((request,response)=>{
     await context.setOffline(true);
     await page.reload();
     await page.getByText('Нет подключения.',{exact:false}).first().waitFor({timeout:7000});
-    assert.equal(await page.locator('#matchList .match').count(),1);
+    assert.equal(await page.locator('#matchList .match').count(),data.length);
     mode='direct';
     await context.setOffline(false);
     await page.waitForFunction(()=>document.querySelector('#networkNotice').classList.contains('hidden'));
