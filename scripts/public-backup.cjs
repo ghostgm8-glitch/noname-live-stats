@@ -17,15 +17,16 @@ const schema={
  match_cards:['id match_id team player_id player_name_snapshot card_type minute player_name','minute,match_id,id'],
  match_fives:['match_id five_name player_id','match_id,five_name,player_id']
 };
-async function read(table,filters){
+async function read(table,filters,media=false){
  const [fields,order]=schema[table],keys=fields.split(' '),rows=[];
  for(;;){
-  const q=new URLSearchParams({select:keys.join(','),order,...filters,limit:500,offset:rows.length});
+  const q=new URLSearchParams({select:media?'id,source_payload':keys.join(','),order,...filters,limit:500,offset:rows.length});
   const response=await fetch(base+'/rest/v1/'+table+'?'+q,{headers:{apikey},signal:AbortSignal.timeout(25000),redirect:'error'});
   assert.ok(response.ok,table+' HTTP '+response.status);
   const batch=await response.json();
   assert.ok(Array.isArray(batch));
-  for(const row of batch)rows.push(Object.fromEntries(keys.map(k=>{
+  if(media)rows.push(...batch);
+  else for(const row of batch)rows.push(Object.fromEntries(keys.map(k=>{
    const value=row[k];
    assert.ok(value===null||['number','string','boolean'].includes(typeof value),table+'.'+k);
    return [k,value];
@@ -56,8 +57,11 @@ async function exportBackup(){
  }
  const participants=new Set(data.match_players.map(r=>r.player_id));
  data.players=(await read('players',{})).filter(p=>participants.has(p.id));
+ const {collectImages,mirror}=require('./backup-images.cjs');
+ const images=await collectImages(data,()=>read('matches',{is_published:'eq.true',status:'eq.completed'},true));
+ await mirror(images,require('node:path').dirname(process.argv[2]));
  assert.deepEqual(await published(),{seasons:data.seasons,matches:data.matches});
- const output=JSON.stringify({schema:1,generatedAt:new Date().toISOString(),data});
+ const output=JSON.stringify({schema:1,generatedAt:new Date().toISOString(),data,images});
  fs.writeFileSync(process.argv[2],output);
  console.log('Published backup:',data.seasons.length,'seasons,',ids.length,'matches,',Buffer.byteLength(output),'bytes');
 }

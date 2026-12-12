@@ -9,8 +9,9 @@ const mime = {html:'text/html',js:'application/javascript',css:'text/css',png:'i
 const server = http.createServer((request,response)=>{
   const path = new URL(request.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
   try {
-    const body=fs.readFileSync(join(root,path));
-    response.writeHead(200,{'Content-Type':mime[path.split('.').at(-1)]||'application/octet-stream'});
+    const media=path.startsWith('/public-sfl/');
+    const body=fs.readFileSync(join(media?require('node:path').dirname(process.argv[2]):root,path));
+    response.writeHead(200,{'Content-Type':media?'image/jpeg':mime[path.split('.').at(-1)]||'application/octet-stream'});
     response.end(body);
   } catch { response.writeHead(404).end(); }
 });
@@ -26,6 +27,7 @@ const server = http.createServer((request,response)=>{
     const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true});
     const page=await context.newPage();
     page.setDefaultTimeout(15000);
+    await page.clock.install();
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     let offline=false;
@@ -52,16 +54,30 @@ const server = http.createServer((request,response)=>{
     await notice.waitFor({timeout:22000});
     assert.equal(await page.locator('#matchList .match').count(),winter.length);
     assert.ok((await page.locator('#matchList').innerText()).includes('Факел'));
+    await page.setViewportSize({width:320,height:740});
+    assert.ok((await notice.boundingBox()).height<=48);
+    assert.ok((await page.locator('#backupRetry').boundingBox()).width>=44);
     const snapshot=()=>page.evaluate(()=>JSON.stringify([analysisData,nprViewer.getSeason()]));
     const before=await snapshot();
     await page.selectOption('#seasonSelect','autumn_2026');
     await page.waitForFunction(()=>document.querySelectorAll('#matchList .match').length===11);
+    const crest=page.locator('#matchList img.sfl-crest[src*="/team/723/"]').first();
+    await crest.scrollIntoViewIfNeeded();
+    assert.match(await crest.getAttribute('src'),/^\.\/public-sfl\//);
+    await page.waitForFunction(()=>document.querySelector('#matchList img.sfl-crest[src*="/team/723/"]')?.naturalWidth>0);
+    await page.locator('.club-main-nav [data-tab=home]').click();
+    await page.waitForFunction(()=>document.querySelector('#homeTab img.sfl-portrait[src*="public-sfl/"]')?.naturalWidth>0);
+    if(process.env.BACKUP_SCREEN)await page.screenshot({path:process.env.BACKUP_SCREEN});
+    await page.locator('.club-main-nav [data-tab=matches]').click();
     await page.selectOption('#seasonSelect','winter_cup_2026');
     await page.waitForFunction(()=>document.querySelectorAll('#matchList .match').length>=3);
     await page.evaluate(()=>navigator.serviceWorker.ready);
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
-    state='online';
     await page.click('#backupRetry');
+    await page.waitForFunction(()=>!document.querySelector('#backupRetry').disabled);
+    assert.equal(await page.locator('#matchList .match').count(),winter.length);
+    state='online';
+    await page.clock.fastForward(31000);
     await notice.waitFor({state:'hidden'});
     assert.deepEqual(JSON.parse(await snapshot()),JSON.parse(before));
     console.log('PASS first visit, both seasons, reconnect and identical analytics / NPR');
@@ -71,8 +87,10 @@ const server = http.createServer((request,response)=>{
     await page.reload();
     await notice.waitFor();
     assert.equal(await page.locator('#matchList .match').count(),winter.length);
+    state='online';
     offline=false;
     await context.setOffline(false);
+    await notice.waitFor({state:'hidden'});
     state='partial';
     await page.reload();
     await notice.waitFor();

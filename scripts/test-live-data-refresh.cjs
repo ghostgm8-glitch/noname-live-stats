@@ -13,8 +13,9 @@ const mime = {html:'text/html',js:'application/javascript',css:'text/css',png:'i
 const server = http.createServer((request,response)=>{
   const path = new URL(request.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
   try {
+    const body=fs.readFileSync(join(root,path));
     response.writeHead(200,{'Content-Type':mime[path.split('.').at(-1)]||'application/octet-stream'});
-    response.end(fs.readFileSync(join(root,path)));
+    response.end(body);
   } catch { response.writeHead(404).end(); }
 });
 

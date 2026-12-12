@@ -685,3 +685,21 @@ body:has(dialog[open],:fullscreen,[aria-modal=true]) #pageUp:not([hidden]){displ
 @media(min-width:48rem){#teamSummary:has(.award-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#teamSummary .award-card{margin:0}}
 
 body.long-page::after{content:"";display:block;height:54px}
+
+#backupNotice:not(.hidden) {
+ display:flex; align-items:center; gap:6px; justify-content:space-between;
+ padding:0 2px 0 12px; color:var(--gold,#E6BD71);
+ background:var(--panel,#19191D); border:1px solid var(--line,#303037);
+ border-radius:12px; font-size:.875rem; line-height:1.35;
+}
+#backupNotice span { min-width:0; overflow-wrap:anywhere; }
+#backupRetry {
+ display:grid; place-items:center; padding:0; flex:0 0 44px;
+ width:44px; min-height:44px; height:44px; border:0; background:transparent; color:inherit;
+}
+#backupRetry svg { width:20px; height:20px; }
+#backupRetry:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+@media (prefers-reduced-motion:no-preference) {
+ #backupRetry:disabled svg { animation:backup-turn 1.4s linear infinite; }
+}
+@keyframes backup-turn { to { transform:rotate(360deg); } }

@@ -1,7 +1,7 @@
-const RELEASE = '3.3.12';
+const RELEASE = '3.3.13';
 const CACHE_PREFIX = 'noname-public-shell-';
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"6bf72a9b813aa121ccf48a7f4bc119839c378629a6c4761c208024e890a4128e","./npr-engine.js?v=3.3.12":"f67c9b4fb2f5c06258215a2738ce35096fb91790674967f9c2841887decface6","./npr-ui.js?v=3.3.12":"46c8ab94e3597074a80d9bc3dad32f1c2772157a6318128bd34d77884486c3e3","./npr.css?v=3.3.12":"ceae960a098d5481e6e2ce6824ca7b5356aa8e78e69f2736a7c98d5ffde5692c","./home-ui.js?v=3.3.12":"97ca18829169b20fcb30a9c717faf661b7eab0bb893fd2cb5d0093464b7bb875","./premium-ui.js?v=3.3.12":"70ae7adfe19567c44b343c2d20828e93dedb01f42ca267a4a1004154d47aabfc","./highlights-ui.js?v=3.3.12":"c7e627eef217adafa90d1048e8126a529d02006b4221a785ac15e6106dc729c1","./highlights.css?v=3.3.12":"fe1f37f4a5ce35ffee99f0a9d3bf6e18deca8e73b600a624d38261b2347ffb3d","./club-account.js?v=3.3.12":"84c32da99f3daa3f0e0a878bdff9381e6b5541cc33de110c762727ac421448c3","./club-account.css?v=3.3.12":"e262d0c05a0c01ea8eb8226da596103ea0d8629c8ef45346087e76b0ac2e8180","./club-web-push.js?v=3.3.12":"5d25235f047975469374ae5f15311ed3ef5d579d326088c75dab6363d99d6ce3","./pwa-install.js?v=3.3.12":"5dc6cd4172d5972b3feafca4424fd01401f352044fda80002767ec96cdddf204","./mobile.css?v=3.3.12":"dc1f9cbdb20341ee00a177392ad1b382f4a3e1722505f4759bbcc7b48985dd75","./personal-center.js?v=3.3.12":"5cf4e57be13b2c903c3aaba8e467f83980e17523ea3e6a23eded39e8139f4458","./personal-center.css?v=3.3.12":"6343ee364a4cfa66061d40829939b4698c2dc76906f8d39c9b961e9d5d8c3e4c","./releases.json?v=3.3.12":"103545f695fff1a0dd509c1366595c3dca023d5e228696405e611b0311fd012f","./manifest.webmanifest?v=3.3.12":"978f4f37b0993a9b3dc7b010b70f4162eff056c9d187921635f382d6ed59f5d1","./icons/icon-192.png?v=3.3.12":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.3.12":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.3.12":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.3.12":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.3.12":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
+const INTEGRITY = {"./index.html":"d63e11299ad4f443500ee90ebc3e15ecce25dccebd4a30ac4f5cf881b08ce5da","./npr-engine.js?v=3.3.13":"f67c9b4fb2f5c06258215a2738ce35096fb91790674967f9c2841887decface6","./npr-ui.js?v=3.3.13":"46c8ab94e3597074a80d9bc3dad32f1c2772157a6318128bd34d77884486c3e3","./npr.css?v=3.3.13":"ceae960a098d5481e6e2ce6824ca7b5356aa8e78e69f2736a7c98d5ffde5692c","./home-ui.js?v=3.3.13":"97ca18829169b20fcb30a9c717faf661b7eab0bb893fd2cb5d0093464b7bb875","./premium-ui.js?v=3.3.13":"70ae7adfe19567c44b343c2d20828e93dedb01f42ca267a4a1004154d47aabfc","./highlights-ui.js?v=3.3.13":"c7e627eef217adafa90d1048e8126a529d02006b4221a785ac15e6106dc729c1","./highlights.css?v=3.3.13":"fe1f37f4a5ce35ffee99f0a9d3bf6e18deca8e73b600a624d38261b2347ffb3d","./club-account.js?v=3.3.13":"84c32da99f3daa3f0e0a878bdff9381e6b5541cc33de110c762727ac421448c3","./club-account.css?v=3.3.13":"e262d0c05a0c01ea8eb8226da596103ea0d8629c8ef45346087e76b0ac2e8180","./club-web-push.js?v=3.3.13":"5d25235f047975469374ae5f15311ed3ef5d579d326088c75dab6363d99d6ce3","./pwa-install.js?v=3.3.13":"5dc6cd4172d5972b3feafca4424fd01401f352044fda80002767ec96cdddf204","./mobile.css?v=3.3.13":"6fdc8ff9cf74ad81800d49b0ef8cfdb8411973b5ce3d8f841773f33475697f0c","./personal-center.js?v=3.3.13":"5cf4e57be13b2c903c3aaba8e467f83980e17523ea3e6a23eded39e8139f4458","./personal-center.css?v=3.3.13":"6343ee364a4cfa66061d40829939b4698c2dc76906f8d39c9b961e9d5d8c3e4c","./releases.json?v=3.3.13":"e54d0998b2f526c141541d0e507fb50980c9bc17e6a65955fc89eac3e00f87f6","./manifest.webmanifest?v=3.3.13":"9d1949aa1094e9b42fbca25bd418f541db52946a258bece37c25cd449c4f4cd6","./icons/icon-192.png?v=3.3.13":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.3.13":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.3.13":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.3.13":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.3.13":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
 const STATIC = ['./icons/noname-mark.png', './icons/notification-badge.png'];
 const CACHE_NAME = CACHE_PREFIX + RELEASE + '-' + INTEGRITY[SHELL].slice(0, 12);
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
@@ -51,6 +51,22 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   const scope = new URL(self.registration.scope);
+  // Only immutable public SFL thumbnails. Never intercept private or signed media.
+  const relative=url.pathname.slice(scope.pathname.length);
+  if(request.destination==='image'&&!url.search&&url.pathname.startsWith(scope.pathname)&&
+     /^public-sfl\/(?:team\/\d+\/logo|player\/\d+\/photo)\/[a-f0-9]{8,}(?:_\d+x\d+)?\.(?:jpg|jpeg|png|webp)$/.test(relative)){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const cached=await cache.match(request);
+      if(cached)return cached;
+      const response=await fetch(url,{credentials:'omit',redirect:'error'});
+      if(response.ok&&/^image\/(jpeg|png|webp)\b/i.test(response.headers.get('Content-Type')||'')){
+        try{await cache.put(request,response.clone());}catch{}
+      }
+      return response;
+    })());
+    return;
+  }
   const indexURL = new URL(SHELL, scope);
   const shell = url.pathname === scope.pathname || url.pathname === indexURL.pathname;
   const navigation = shell && request.mode === 'navigate';
