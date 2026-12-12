@@ -59,6 +59,31 @@ async function checkUpdate() {
     });
     await context.route('https://*.supabase.co/**', route => route.fulfill({ json: [] }));
 
+    const earlyPage = await context.newPage();
+    let resumeScript;
+    const parserBlocked = new Promise(resolve => { resumeScript = resolve; });
+    await earlyPage.route('**/npr-ui.js?*', async route => {
+      await parserBlocked;
+      await route.continue();
+    });
+    try {
+      await earlyPage.goto(host, { waitUntil: 'commit' });
+      await earlyPage.waitForFunction(() => document.querySelector('script[src*="npr-ui.js"]'));
+      assert.equal(await earlyPage.evaluate(() => document.readyState), 'loading');
+      assert.equal(await earlyPage.evaluate(offerInstallation), true, 'Keep a browser prompt delivered before DOMContentLoaded');
+    } finally {
+      resumeScript();
+    }
+    const earlyInstall = earlyPage.locator('header [data-pwa-install]');
+    await earlyInstall.click();
+    await earlyInstall.waitFor({ state: 'hidden' });
+    assert.equal(await earlyPage.evaluate(() => window.installPromptCalls), 1);
+    assert.equal(await earlyPage.evaluate(() => window.installPromptHadUserActivation), true);
+    assert.equal(await earlyPage.getByRole('dialog').count(), 0);
+    await earlyPage.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await earlyPage.close();
+
+    // Run after the uncached parser test so a warm service worker cannot bypass its route.
     const smart=await context.newPage();
     await smart.setViewportSize({width:320,height:740});
     await smart.goto(host);
@@ -90,29 +115,7 @@ async function checkUpdate() {
     assert.equal(await smart.locator('[data-pwa-install]:not(.hidden)').count(),0);
     await smart.close();
     console.log('PASS navigator.install simulation, cancellation, unavailable API, More and compact Samsung help');
-    const earlyPage = await context.newPage();
-    let resumeScript;
-    const parserBlocked = new Promise(resolve => { resumeScript = resolve; });
-    await earlyPage.route('**/npr-ui.js?*', async route => {
-      await parserBlocked;
-      await route.continue();
-    });
-    try {
-      await earlyPage.goto(host, { waitUntil: 'commit' });
-      await earlyPage.waitForFunction(() => document.querySelector('script[src*="npr-ui.js"]'));
-      assert.equal(await earlyPage.evaluate(() => document.readyState), 'loading');
-      assert.equal(await earlyPage.evaluate(offerInstallation), true, 'Keep a browser prompt delivered before DOMContentLoaded');
-    } finally {
-      resumeScript();
-    }
-    const earlyInstall = earlyPage.locator('header [data-pwa-install]');
-    await earlyInstall.click();
-    await earlyInstall.waitFor({ state: 'hidden' });
-    assert.equal(await earlyPage.evaluate(() => window.installPromptCalls), 1);
-    assert.equal(await earlyPage.evaluate(() => window.installPromptHadUserActivation), true);
-    assert.equal(await earlyPage.getByRole('dialog').count(), 0);
-    await earlyPage.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await earlyPage.close();
+
 
     const page = await context.newPage();
     const errors = [];
