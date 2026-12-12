@@ -52,12 +52,44 @@ async function checkUpdate() {
       userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/136.0 Mobile Safari/537.36',
     });
     await context.addInitScript(()=>{
+      Object.defineProperty(navigator,'install',{configurable:true,value:undefined});
       window.addEventListener('beforeinstallprompt',event=>{
         if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}
       },true);
     });
     await context.route('https://*.supabase.co/**', route => route.fulfill({ json: [] }));
 
+    const smart=await context.newPage();
+    await smart.setViewportSize({width:320,height:740});
+    await smart.goto(host);
+    await smart.evaluate(()=>{
+      window.calls=[];
+      Object.defineProperty(navigator,'install',{value:async function(...args){
+        window.calls.push([navigator.userActivation.isActive,this===navigator,args.length]);
+        if(window.calls.length===1)throw new DOMException('Cancelled','AbortError');
+        if(window.calls.length===2)throw new DOMException('Unavailable','NotSupportedError');
+        return {};
+      }});
+    });
+    const direct=smart.locator('header [data-pwa-install]');
+    await direct.click();
+    assert.equal(await smart.locator('dialog[open]').count(),0);
+    assert.equal(await direct.isEnabled(),true);
+    await direct.click();
+    const tip=smart.locator('dialog.install-help');
+    await tip.waitFor();
+    assert.match(await tip.innerText(),/Samsung Internet.*Главный экран/);
+    assert.ok((await tip.boundingBox()).height<200);
+    assert.ok(await tip.evaluate(el=>el.scrollWidth===el.clientWidth));
+    if(process.env.INSTALL_SCREEN)await tip.screenshot({path:process.env.INSTALL_SCREEN});
+    await tip.getByRole('button',{name:'Закрыть'}).click();
+    await smart.locator('[data-tab=more]').click();
+    await smart.locator('#pwaInstallBtn').click();
+    await smart.locator('#pwaInstallBtn').waitFor({state:'hidden'});
+    assert.deepEqual(await smart.evaluate(()=>window.calls),Array(3).fill([true,true,0]));
+    assert.equal(await smart.locator('[data-pwa-install]:not(.hidden)').count(),0);
+    await smart.close();
+    console.log('PASS navigator.install simulation, cancellation, unavailable API, More and compact Samsung help');
     const earlyPage = await context.newPage();
     let resumeScript;
     const parserBlocked = new Promise(resolve => { resumeScript = resolve; });
@@ -99,7 +131,7 @@ async function checkUpdate() {
     const topInstall = page.locator('header [data-pwa-install]');
     await topInstall.waitFor({state:'visible'});
     await topInstall.click();
-    const help = page.getByRole('dialog',{name:'Добавить NoName на главный экран'});
+    const help = page.getByRole('dialog',{name:'Установка NoName'});
     assert.match(await help.innerText(),/Samsung Internet.*Главный экран/);
     await help.getByRole('button',{name:'Закрыть'}).click();
 

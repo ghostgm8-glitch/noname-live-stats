@@ -9,28 +9,33 @@
   const standalone=()=>displayMode.matches||navigator.standalone===true;
 
   const onIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const canInstall=()=>!!installPrompt||(onIOS()&&/Safari\//.test(navigator.userAgent))||
-    /(?:Chrome|Chromium|Edg|SamsungBrowser)\//.test(navigator.userAgent)||
+  // Only request installation from the user's click, in the top-level page.
+  const nativeInstall=()=>window.isSecureContext&&window.top===window&&typeof navigator.install==='function';
+  const direct=()=>!!installPrompt||nativeInstall();
+  const canInstall=()=>direct()||onIOS()||
+    /(?:Chrome|Chromium|Edg|SamsungBrowser|YaBrowser)\//.test(navigator.userAgent)||
     /Android.*Firefox\//.test(navigator.userAgent);
   function syncInstallControls(){
+    const hidden=installed||standalone();
+    const label=direct()?'Установить приложение':'Как установить приложение';
     installButtons.forEach(button=>{
-      button.classList.toggle('hidden',installed||standalone()||!canInstall());
+      button.classList.toggle('hidden',hidden||!canInstall());
       button.disabled=installing;
-      const label=installPrompt?'Установить приложение':'Как установить приложение';
       button.setAttribute('aria-label',label);
       button.title=label;
-      const caption=button.querySelector('.site-label');
+      const caption=button.querySelector('.site-label, .pc-entry-text strong');
       if(caption)caption.textContent=label;
     });
     if(installHelp){
-      installHelp.action.classList.toggle('hidden',!installPrompt||installing);
-      installHelp.status.textContent=installPrompt?'Системная установка доступна.':!window.isSecureContext?'Для установки необходимо защищённое HTTPS-соединение.':!('serviceWorker' in navigator)?'Браузер не поддерживает Service Worker.':!navigator.serviceWorker.controller?'Приложение ещё не готово к автономной работе. После загрузки обнови страницу.':'Браузер пока не предоставил системное окно установки. Используй меню браузера.';
-      if(installed||standalone())installHelp.dialog.close();
+      if(hidden){installHelp.dialog.close();return;}
+      // A late browser offer still needs a fresh user gesture.
+      installHelp.action.classList.toggle('hidden',!installPrompt);
+      installHelp.copy.hidden=!!installPrompt;
     }
   }
 
-  // The prompt can arrive before DOMContentLoaded.
   window.addEventListener('beforeinstallprompt',event=>{
+    if(typeof event.prompt!=='function')return;
     event.preventDefault();
     installPrompt=event;
     syncInstallControls();
@@ -41,22 +46,26 @@
     syncInstallControls();
   });
 
+  function installHint(){
+    const ua=navigator.userAgent;
+    if(onIOS())return 'В Safari нажми «Поделиться» → «На экран Домой» → «Добавить».';
+    if(/SamsungBrowser\//.test(ua))return 'Samsung Internet → Меню → «Добавить страницу в» → «Главный экран».';
+    if(/; wv\)|Instagram|FBAN|FBAV/.test(ua))return 'Открой noname-stats.ru в Chrome и выбери «Установить приложение» в меню.';
+    if(/Android/.test(ua))return 'Меню браузера → «Установить приложение» или «Добавить на главный экран».';
+    return 'Нажми значок установки в адресной строке или выбери установку в меню браузера.';
+  }
   function showInstallHelp(){
-    if(installHelp?.dialog.open)return;
+    if(installed||standalone()||installHelp?.dialog.open)return;
     const dialog=document.createElement('dialog');
-    dialog.className='club-dialog';
+    dialog.className='club-dialog install-help';
     const body=document.createElement('div');
     body.className='club-dialog-content';
     const title=document.createElement('h2');
-    title.textContent='Добавить NoName на главный экран';
+    title.textContent='Установка NoName';
     title.id='pwaInstallHelpTitle';
     dialog.setAttribute('aria-labelledby',title.id);
     const copy=document.createElement('p');
-    const ios=onIOS();
-    copy.textContent=ios?'В Safari нажми «Поделиться», затем «На экран Домой». Открой приложение со значка, чтобы включить уведомления.'
-      :/SamsungBrowser\//.test(navigator.userAgent)
-        ?'Если в адресной строке Samsung Internet есть значок установки, нажми его. Через меню можно выбрать «Добавить страницу в» → «Главный экран».'
-        :'В меню браузера выбери «Установить приложение» или «Добавить на главный экран». На компьютере кнопка установки может быть в адресной строке.';
+    copy.textContent=installHint();
     const action=document.createElement('button');
     action.type='button';
     action.className='primary hidden';
@@ -64,14 +73,14 @@
     action.addEventListener('click',install);
     const close=document.createElement('button');
     close.type='button';
-    close.textContent='Закрыть';
+    close.className='club-dialog-close';
+    close.setAttribute('aria-label','Закрыть');
+    close.innerHTML=NoNamePresentation.icon('close');
     close.addEventListener('click',()=>dialog.close());
-    const status=document.createElement('p');
-    status.setAttribute('role','status');
-    body.append(title,copy,status,action,close);
+    body.append(title,close,copy,action);
     dialog.append(body);
     document.body.append(dialog);
-    installHelp={dialog,action,status};
+    installHelp={dialog,action,copy};
     dialog.addEventListener('close',()=>{
       if(installHelp?.dialog===dialog)installHelp=undefined;
       dialog.remove();
@@ -82,16 +91,23 @@
 
   async function install(){
     if(installed||standalone()||installing)return;
-    if(!installPrompt){showInstallHelp();return;}
-    const prompt=installPrompt;
+    if(!direct()){showInstallHelp();return;}
+    const offer=installPrompt;
     installPrompt=undefined;
+    installHelp?.dialog.close();
     installing=true;
     syncInstallControls();
     try{
-      await prompt.prompt();
-      installed=(await prompt.userChoice).outcome==='accepted'||installed;
-    }catch{
-      if(!installed)showInstallHelp();
+      if(offer){
+        const result=await offer.prompt();
+        const choice=result??await offer.userChoice;
+        if(choice?.outcome==='accepted')installed=true;
+      }else{
+        await navigator.install();
+        installed=true;
+      }
+    }catch(error){
+      if(error?.name!=='AbortError')showInstallHelp();
     }finally{
       installing=false;
       syncInstallControls();
