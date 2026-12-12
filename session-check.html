@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0C0C0E">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://noname-gateway.ghostgm8.workers.dev https://odswnpydcbkqveqyulbi.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Проверка сессии · NoName LIVE STATS</title>
+<link rel="stylesheet" href="connection.css">
+<main>
+<header>NoName LIVE STATS</header>
+<h1>Проверка сессии</h1>
+<p>По кнопке сайт прочитает настройку избранного футболиста напрямую и через NoName Gateway в Cloudflare. Оба запроса используют текущую сессию PWA. Значение настройки не показывается.</p>
+<section aria-live="polite">
+<h2>Напрямую в Supabase</h2><output id="direct">Ожидание</output>
+<h2>Через NoName Gateway</h2><output id="gateway">Ожидание</output>
+</section>
+<p id="status" role="status">Входить заново не нужно. Проверка не меняет настройки и не продлевает сессию.</p>
+<button type="button" disabled>Проверить сессию</button>
+<a href="/">На главную</a>
+</main><script src="session-check.js"></script></html>
