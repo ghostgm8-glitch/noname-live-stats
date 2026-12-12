@@ -3,16 +3,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0C0C0E">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://noname-gateway.ghostgm8.workers.dev https://odswnpydcbkqveqyulbi.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://noname-gateway.ghostgm8.workers.dev https://odswnpydcbkqveqyulbi.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Подключение · NoName LIVE STATS</title>
 <link rel="stylesheet" href="connection.css">
 <main>
 <header>NoName LIVE STATS</header>
 <h1>Проверка подключения</h1>
-<p>Сравним загрузку опубликованных матчей по двум маршрутам. Вход не требуется.</p>
+<p>Проверим два подключения к API и резервную копию опубликованных матчей. Вход не требуется.</p>
 <section aria-live="polite">
 <h2>Напрямую в Supabase</h2><output id="direct">Ожидание</output>
 <h2>Через NoName Gateway</h2><output id="gateway">Ожидание</output>
+<h2>Резервная копия на сайте</h2><output id="backup">Ожидание</output>
 <h2>Ответ шлюза · /health</h2><output id="health">Ожидание</output>
 <h2>Страница шлюза · /check</h2><output id="page">Ожидание</output>
 </section>
@@ -20,4 +21,4 @@
 <button disabled>Проверить ещё раз</button>
 <noscript>Для проверки включите JavaScript.</noscript>
 <a href="/">На главную</a>
-</main><script src="connection.js"></script></html>
+</main><script src="connection.js?v=3.3.11"></script></html>

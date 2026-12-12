@@ -15,7 +15,12 @@
       if(!response.ok)throw Error('HTTP '+response.status);
       const text=await response.text();
       let message, data;
-      if(api){
+      if(id==='backup'){
+        const copy=JSON.parse(text),age=Date.now()-Date.parse(copy.generatedAt);
+        if(copy.schema!==1||!Array.isArray(copy.data?.matches)||!Number.isFinite(age)||age>86400000||age< -300000)throw Error('Ответ не подтверждён');
+        data=copy.data.matches;
+        message='Матчей '+data.length+' · '+new Date(copy.generatedAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
+      }else if(api){
         data=JSON.parse(text);
         if(!Array.isArray(data)||!data.length||!data.every(m=>m.id!=null&&Number.isInteger(m.home_score)&&Number.isInteger(m.away_score)))throw Error('Нет подтверждённых данных');
         message='Матчей '+data.length;
@@ -38,9 +43,9 @@
   async function run(){
     button.disabled=true;
     status.textContent='Проверяем оба маршрута, до 15 секунд…';
-    const [a,b]=await Promise.all([probe('direct',direct+path,true),probe('gateway',gateway+path,true),probe('health',gateway+'/health'),probe('page',gateway+'/check')]);
+    const [a,b,backup]=await Promise.all([probe('direct',direct+path,true),probe('gateway',gateway+path,true),probe('backup','./public-v1.json'),probe('health',gateway+'/health'),probe('page',gateway+'/check')]);
     const scores=list=>JSON.stringify(list.map(m=>[m.id,m.home_score,m.away_score]));
-    const result=a&&b?(scores(a)===scores(b)?'Матчи и счета совпадают.':'Результаты различаются.') : a?'Матчи получены только напрямую.':b?'Матчи получены только через шлюз.':'Получить матчи не удалось.';
+    const result=a&&b?(scores(a)===scores(b)?'Матчи и счета совпадают.':'Результаты различаются.') : a?'Матчи получены только напрямую.':b?'Матчи получены только через шлюз.':backup?'API недоступен. Копия на сайте получена.':'Получить матчи не удалось.';
     status.textContent=new Date().toLocaleTimeString('ru-RU')+' · '+result;
     button.disabled=false;
   }

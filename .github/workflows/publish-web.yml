@@ -2,6 +2,8 @@ name: Publish NoName web
 run-name: NoName web · ${{ inputs.request_id || github.sha }}
 
 on:
+  schedule:
+    - cron: "23 */2 * * *"
   push:
     branches: [main]
     paths: [sw.js]
@@ -37,6 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node scripts/package-pages.cjs public
+      - run: node scripts/public-backup.cjs public/public-v1.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
