@@ -11,7 +11,8 @@ const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const season = data.matches[0].match.season_id;
 const photoSource = process.env.NONAME_VISUAL_PORTRAITS ? JSON.parse(fs.readFileSync(process.env.NONAME_VISUAL_PORTRAITS,'utf8')).matches : [];
 const assetMap = process.env.NONAME_VISUAL_ASSETS ? JSON.parse(fs.readFileSync(process.env.NONAME_VISUAL_ASSETS,'utf8')) : {};
-const rows = data.matches.filter(row => row.match.is_published && row.match.status === 'completed');
+// Keep the original two-game baseline independent of later tournament results.
+const rows = data.matches.filter(row => ['Пантеон','Атланты Северной Пальмиры'].includes(row.match.opponent) && row.match.is_published && row.match.status === 'completed');
 const contentTypes = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
 const server = http.createServer((request, response) => {
   const name = new URL(request.url, 'http://localhost').pathname.replace(/^\/$/, '/index.html');
@@ -183,7 +184,7 @@ async function run() {
       assert.deepEqual(await page.locator('.timing-intervals li b').allTextContents(),['2','2','0','1','4','3','4','1','3','0']);
       for(const [name,values] of [['Первый тайм',['3','5','−2']],['Второй тайм',['10','2','+8']]]){
         const actual=await page.locator('.timing-half').filter({has:page.getByRole('heading',{name,exact:true})}).locator('dd').allTextContents();
-        assert.deepEqual(actual,values.map(v=>v.replace('−','-')));
+        assert.deepEqual(actual,values);
       }
     }
     await selectAnalysis('awards');
@@ -201,7 +202,7 @@ async function run() {
       assert.deepEqual(appearance,['rgb(89, 217, 155)','rgb(255, 133, 141)','rgb(114, 175, 255)','rgb(230, 189, 113)']
         .map(color=>[color,24,'1.7','rgb(255, 255, 255)']));
       assert.equal(await page.locator('.scenario-ring').evaluate(node=>node.style.getPropertyValue('--home-share')),'50%');
-      assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['Матчей · 1','Побед · 1','Матчей · 1','Побед · 1']);
+      assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['1 матч · 1 победа NoName','1 матч · 1 победа NoName']);
       await capture('13-scenarios');
     }
     if (baseline) return;

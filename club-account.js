@@ -54,7 +54,7 @@
     localStorage.setItem('noname.club.code.'+type,JSON.stringify({verifier,at:Date.now()}));
     return base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
   }
-  function mount({base,key,openProfile,applyPreferences}){
+  function mount({base,key,openProfile,getSummary,applyPreferences}){
     const profileButton=document.getElementById('clubAccountOpen');
     const bell=document.getElementById('clubBell');
     const badge=document.getElementById('clubUnread');
@@ -395,9 +395,17 @@
       };
       if(own){
         hero.append(debtElement(own.debt?.rubles??null));
+        const items=getSummary?.(profile.player_id)??[];
+        if(items.length){
+          const block=make('div','','personal-season');
+          for(const [label,value] of items){
+            const tile=make('div');tile.append(make('b',String(value??'—')),make('small',label));block.append(tile);
+          }
+          body.append(block);
+        }
         const links=make('div','','club-cabinet-grid');
-        for(const [tab,label,key] of [['stats','Моя статистика','chart'],['matches','Мои матчи','ball'],
-          ['awards','Мои достижения','trophy'],['video','Моя видеотека','video']]){
+        for(const [tab,label,key] of [['stats','Моя статистика','chart'],['matches','Мои матчи','calendar'],
+          ['awards','Мои достижения','trophy'],['video','Моя видеотека','film']]){
           links.append(sectionLink(label,key,()=>{
             activeDialog?.close();
             openProfile(profile.player_id,tab);

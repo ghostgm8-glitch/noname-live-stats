@@ -9,6 +9,9 @@ const root = path.join(__dirname, '..');
 const captures = path.resolve(process.env.NONAME_REFINEMENT_SCREENS || 'test-screens/refinement');
 const sources = process.argv.slice(2).map(file => JSON.parse(fs.readFileSync(file, 'utf8')));
 assert.equal(sources.length, 2, 'Pass the autumn and winter public season exports');
+// This fixture intentionally tests the original 13:7 snapshot.
+sources[1].matches=sources[1].matches.filter(row=>['Пантеон','Атланты Северной Пальмиры'].includes(row.match.opponent));
+assert.equal(sources[1].matches.length,2);
 const matches = sources.flatMap(source => source.matches);
 const players = [...new Map(sources.flatMap(source => source.players.map(player => [player.id, player]))).values()];
 const autumn = sources[0].matches[0].match.season_id;
@@ -246,6 +249,7 @@ async function run() {
     await section('matchCompare');
     await compare('a').selectOption(sources[1].matches[0].match.id);
     await compare('b').selectOption(sources[1].matches[1].match.id);
+    await page.getByRole('button',{name:'Развернуть все'}).click();
     const matchesCard = page.locator('#teamSummary .compare-cards');
     const differences = page.locator('.match-differences');
     for (const [width,height] of mobileSizes) {
@@ -256,7 +260,7 @@ async function run() {
       }
       const scores = await matchesCard.locator('.compare-score').allTextContents();
       assert.deepEqual(new Set(scores),new Set(['6:4','7:3']));
-      assert.ok(await page.locator('.dual-values').first().evaluate(node=>node.scrollWidth===node.clientWidth));
+      assert.ok(await page.locator('#teamSummary .dual-chart').first().evaluate(node=>node.clientWidth>0&&node.scrollWidth===node.clientWidth));
     }
     for (const mode of ['lines','lineup','fives','goals','team']) {
       await compare('mode').selectOption(mode);
@@ -335,12 +339,12 @@ async function run() {
     await tab('team').click();
     await section('awards');
     const awards = engine.clubAchievements(sources[1]);
-    const renderedWinners = await page.locator('.award-card').evaluateAll(cards=>cards.map(card=>[...card.querySelectorAll('li .analytical-row span')].map(node=>node.textContent)));
+    const renderedWinners = await page.locator('.award-card').evaluateAll(cards=>cards.map(card=>[...card.querySelectorAll('li button')].map(node=>node.textContent)));
     assert.deepEqual(renderedWinners,JSON.parse(JSON.stringify(awards.map(award=>award.winners.map(player=>player.name)))));
     await shot('09-hall-of-fame');
     await section('scenarios');
     assert.deepEqual(await page.locator('.scenario-kpis .kpi b').allTextContents(),['2','0','0','100%']);
-    assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['Матчей · 1','Побед · 1','Матчей · 1','Побед · 1']);
+    assert.deepEqual(await page.locator('.first-goal-row span').allTextContents(),['1 матч · 1 победа NoName','1 матч · 1 победа NoName']);
     await section('timing');
     assert.equal(await page.locator('.goal-coverage,.timing-warning').count(),0);
     assert.deepEqual(await page.locator('.timing-kpi b').allTextContents(),['13','7','+6']);

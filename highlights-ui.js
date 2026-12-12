@@ -125,30 +125,42 @@
 
     const observer = new IntersectionObserver(items => {
       for (const { target, isIntersecting } of items) {
+        if (!target.isConnected){observer.unobserve(target);continue;}
         if (!isIntersecting) continue;
         observer.unobserve(target);
         void media(target.dataset.clip, 'thumbnail').then(url => {
-          if (target.isConnected) { const image = target.querySelector('img'); image.src = url; image.hidden = false; }
+          if (target.isConnected) { const image = target.querySelector('img'); image.onload=()=>{image.hidden=false;}; image.src = url; }
         }).catch(() => {});
       }
     }, { rootMargin: '100px' });
     function card(clip, sequence = () => []) {
       const box = make('article', '', 'hl-card');
-      const thumbnail = make('div', '▶', 'hl-thumb');
+      const studio=clip.kind==='review'||clip.kind==='player';
+      const secs=Number.isFinite(clip.duration_ms)&&clip.duration_ms>0?Math.round(clip.duration_ms/1000):null;
+      const duration=secs==null?'':String(Math.floor(secs/60)).padStart(studio?2:1,'0')+':'+String(secs%60).padStart(2,'0');
+      const title=(clip.minute==null?'':clip.minute+'′ · ')+(labels[clip.kind]??clip.title??'Видео');
+      const thumbnail=button('',()=>void openClip(clip,sequence(),studio));
+      thumbnail.className='hl-thumb';
+      thumbnail.setAttribute('aria-label',(studio?'':'Смотреть видео · ')+title+(duration?' · '+duration:''));
+      thumbnail.innerHTML=NoNamePresentation.icon('play');
+      if(duration)thumbnail.append(make('span',duration,'hl-time'));
       if (clip.has_thumbnail) {
         const img = make('img');
         img.alt = '';
         img.hidden = true;
-        img.loading = 'lazy';
+        img.addEventListener('error',()=>{img.hidden=true;});
+        // The intersection observer requests the signed thumbnail only when visible.
+        img.loading = 'eager';
         thumbnail.dataset.clip = clip.id;
         thumbnail.append(img);
         observer.observe(thumbnail);
       }
-      box.append(thumbnail, make('strong', (clip.minute == null ? '' : clip.minute + '′ · ') + (labels[clip.kind] ?? clip.title)),
-        make('small', [clip.opponent, clip.match_date && new Date(clip.match_date).toLocaleDateString('ru-RU'),
-          Math.round(clip.duration_ms / 1000) + ' с'].filter(Boolean).join(' · ')),
-        make('small', [clip.player_name, clip.assist_name && 'ГП · ' + clip.assist_name].filter(Boolean).join(' · ')),
-        button('Смотреть видео', () => { void openClip(clip, sequence()); }));
+      box.append(thumbnail,make('strong',title));
+      for(const line of [[clip.player_name,clip.assist_name&&'ГП · '+clip.assist_name],
+        [clip.opponent,clip.match_date&&new Date(clip.match_date).toLocaleDateString('ru-RU')]]){
+        const text=line.filter(Boolean).join(' · ');
+        if(text)box.append(make('small',text));
+      }
       return box;
     }
 
@@ -189,12 +201,46 @@
       season.field.value = options.season ?? '';
       if (!options.match) filters.append(season.wrapper, match.wrapper);
       if (!options.player && !options.match) filters.append(player.wrapper);
-      filters.append(kind.wrapper, sort.wrapper, minute, term, button('Найти', () => { void read(); }));
+      const search=make('label','','hl-search');
+      search.innerHTML=NoNamePresentation.icon('search');search.append(term);
+      const details=make('details','','hl-options'),summary=make('summary');
+      details.append(summary,filters);
+      const quick=make('div','','hl-quick');
+      let category='',timer;
+      const choose=key=>{
+        category=key;
+        for(const item of quick.children)item.setAttribute('aria-pressed',String(item.dataset.key===key));
+      };
+      const visible=item=>!category||item.kind?.startsWith(category)||item.kind?.endsWith(category);
+      function filterCards(){
+        const selected=listed.filter(visible);
+        Array.from(cards.children).forEach((node,index)=>{node.hidden=!visible(listed[index]);});
+        feedback.innerHTML=selected.length?'':NoNamePresentation.empty('video',more.hidden?'Видео пока нет':'На этой странице совпадений нет',more.hidden?'Попробуй изменить фильтры.':'Загрузи следующие видео.');
+      }
+      for(const [key,text] of [['','Все'],['goal_','Голы'],['missed_chance','Моменты'],['_card','Карточки']]){
+        const control=button(text,()=>{choose(key);filterCards();});
+        control.dataset.key=key;quick.append(control);
+      }
+      choose('');
+      const reset=button('Сбросить',()=>{
+        for(const field of filters.querySelectorAll('select'))field.selectedIndex=0;
+        minute.value=term.value='';choose('');void read();
+      });
+      filters.append(kind.wrapper,sort.wrapper,minute,reset);
+      const debounce=()=>{clearTimeout(timer);generation.current++;timer=setTimeout(()=>void read(),350);};
+      for(const input of [minute,term]){
+        input.addEventListener('input',debounce);
+        input.addEventListener('keydown',e=>{if(e.key==='Enter')void read();});
+      }
       let cursor;
       let listed = [];
       const more = button('Загрузить ещё', () => { void read(cursor); });
       more.hidden = true;
       async function read(after) {
+        clearTimeout(timer);
+        if(!root.isConnected)return;
+        const count=[match.field.value,player.field.value,kind.field.value,sort.field.selectedIndex,minute.value].filter(Boolean).length;
+        summary.textContent='Фильтры · '+(season.field.selectedOptions[0]?.textContent||'Все сезоны')+(count?' · +'+count:'');
         const requestId = ++generation.current;
         if (!after) { cards.replaceChildren(); cursor = undefined; listed = []; }
         feedback.innerHTML = NoNamePresentation.skeleton('Загрузка видео');
@@ -212,10 +258,10 @@
           });
           if (requestId !== generation.current || !root.isConnected) return;
           listed = [...listed, ...result];
-          cards.append(...result.map(item => card(item, () => listed)));
+          cards.append(...result.map(item=>card(item,()=>listed.filter(visible))));
           cursor = result.at(-1);
           more.hidden = result.length !== 25;
-          feedback.innerHTML = cards.children.length ? '' : NoNamePresentation.empty('video','Видео пока нет','Попробуй изменить фильтры.');
+          filterCards();
         } catch (error) {
           if (root.isConnected && requestId === generation.current) {
             feedback.textContent = error.message;
@@ -224,9 +270,9 @@
         }
       }
       [season, match, player, kind, sort].forEach(control => control.field.addEventListener('change', () => { void read(); }));
-      root.replaceChildren(filters, feedback, cards, more);
+      root.replaceChildren(search,details,quick,feedback,cards,more);
       void read();
-      return () => { if(root.isConnected)void read(); };
+      return () => { if(root.isConnected&&!cards.children.length)void read(); };
     }
     const openLibrary = options => {
       const { body, dialog } = modal(options.match ? 'Все видео матча' : 'NoName Highlights');
@@ -255,9 +301,9 @@
         const response = await request('/rest/v1/rpc/studio_media_list', filter);
         const rows = Array.isArray(response) ? response.filter(row => !season || row.season_id === season) : [];
         if (!root.isConnected || !rows.length) return;
-        const list = make('div', '', 'clean-filters');
-        rows.forEach(row => list.append(button(row.title + ' · ' + String(Math.floor(row.duration_ms / 60000)).padStart(2,'0') + ':' + String(Math.floor(row.duration_ms / 1000) % 60).padStart(2,'0'),
-          () => { void openClip(row, [], true); })));
+        const list = make('div', '', 'hl-grid');
+        const match=getContext().matches?.find(m=>m.id===filter.p_match);
+        rows.forEach(row=>list.append(card({...row,opponent:row.opponent||match?.opponent,match_date:row.match_date||match?.match_date})));
         root.replaceChildren(make('h3', filter.p_match ? 'Видеообзор' : 'Персональные подборки'), list);
         root.hidden = false;
       } catch {
@@ -348,6 +394,7 @@
             play.setAttribute('aria-label','Смотреть видео');
             play.innerHTML=global.NoNamePresentation?.icon('play') ?? '<span aria-hidden="true">▶</span>';
             actions.append(play);
+            row.querySelector('.event-body')?.addEventListener('click',()=>play.click());
           }
         }
         const empty = group.querySelector('.events-empty');

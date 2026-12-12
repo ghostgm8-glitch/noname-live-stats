@@ -144,7 +144,7 @@ async function run(){
     }
     const shortcuts = [
       ['Моя статистика','stats','Статистика игрока'],
-      ['Мои матчи','matches','Фактические участия'],
+      ['Мои матчи','matches','Матчи игрока'],
       ['Мои достижения','awards','Достижения'],
     ];
     const cabinet = page.getByRole('dialog',{name:'Личный кабинет'});

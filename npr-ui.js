@@ -125,7 +125,7 @@
     const color = (row, side) => row[side] == null ? 'npr-missing' : row.winner === side ? 'npr-positive' : '';
     const deltaColor = row => row.winner === 'a' ? 'npr-positive' : row.winner === 'b' ? 'npr-negative' : '';
     const value = (row,side) => n.formatComparison(row[side], row.mode);
-    const delta = row => n.formatComparison(row.delta, row.mode, true);
+    const delta = row => n.formatComparison(row.delta, row.mode, true).replace(' п.п.',' п. п.').replace(/^-/, '−');
     const groups = selectedGroup === 'all' ? n.comparisonGroups : [selectedGroup];
     if(!rows.some(row=>groups.includes(row.group)))return global.NoNamePresentation.empty('chart','В группе нет показателей');
     return groups.map(group => {
@@ -442,18 +442,19 @@
       if (!rows.length) return panel(title, note('В выбранной категории нет участий.'));
       const keeper = rows.some(row => row.position === 'gk');
       const field = rows.some(row => row.position !== 'gk');
-      const columns = ['Соперник', keeper ? field ? 'Г / С' : 'С' : 'Г', keeper ? field ? 'ГП / ГО' : 'ГО' : 'ГП', 'Счёт'];
+      const columns = ['Соперник', keeper ? field ? 'Г / С' : 'С' : 'Г', keeper ? field ? 'ГП / ГО' : 'ГО' : 'ГП', 'Счёт','NPR'];
       const heading = '<thead><tr>' + columns.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead>';
       const body = rows.map(row => {
         const gk = row.position === 'gk';
         const stats = records.find(({match}) => match.id === row.match.id)?.stats.find(stat => stat.player_id === state.player);
         const value = row.breakdown?.rating;
         const match = button('npr-match', row.match.id, row.match.opponent);
-        return '<tr><th scope="row">' + match + '<small class="npr-position-' + row.position + '">' + escape(n.NPR_LABELS[row.position]) +
-          '</small><b style="color:' + n.getNPRColor(value) + '">Рейтинг&nbsp;' + number(value) + '</b></th>' +
-          '<td aria-label="' + (gk ? 'Сейвы' : 'Голы') + '">' + (stats ? (gk ? stats.saves : stats.goals) ?? 0 : '—') + '</td>' +
-          '<td aria-label="' + (gk ? 'Голевые ошибки' : 'Голевые передачи') + '">' + (stats ? (gk ? stats.errors : stats.assists) ?? 0 : '—') + '</td>' +
-          '<td>' + escape(row.match.home_score + ':' + row.match.away_score) + '</td></tr>';
+        const m=row.match,tone=m.home_score>m.away_score?'win':m.home_score<m.away_score?'loss':'draw';
+        return '<tr><th scope="row"><div class="history-team">'+(assets.crest(m)||NoNamePresentation.icon('ball'))+'<div>'+match+
+          '<small class="npr-position-'+row.position+'">'+escape(n.NPR_LABELS[row.position])+' · '+escape(m.match_date?.slice(0,10).split('-').reverse().join('.'))+'</small></div></div></th>'+
+          (gk?[['Сейвы',stats?.saves],['Голевые ошибки',stats?.errors]]:[['Голы',stats?.goals],['Голевые передачи',stats?.assists]])
+           .map(([label,count])=>'<td aria-label="'+label+'"><span>'+label+' </span>'+(count??'—')+'</td>').join('')+
+          '<td class="'+tone+'">'+escape(m.home_score+':'+m.away_score)+'</td><td><b style="color:'+n.getNPRColor(value)+'">'+number(value)+'</b></td></tr>';
       }).join('');
       return panel(title, '<table class="npr-appearances">' + heading + '<tbody>' + body + '</tbody></table>' +
         note([field && 'Г — голы, ГП — голевые передачи', keeper && 'С — сейвы, ГО — голевые ошибки'].filter(Boolean).join(' · ')));
@@ -479,13 +480,13 @@
       if (!all.length) return section(NoNamePresentation.empty('chart','В выбранном сезоне нет выступлений'));
       const newest = season.chronological ? [...rows].reverse() : rows;
       if (state.profileTab === 'video') return section('<section class="panel" data-profile-highlights></section>');
-      if (state.profileTab === 'matches') return section(appearances(newest, 'Фактические участия'));
+      if (state.profileTab === 'matches') return section(appearances(newest, 'Матчи игрока'));
       if (state.profileTab === 'awards') {
         const player = histories.find(row=>row.id===state.player);
         const records = player ? n.personalRecords(n.summarizePlayer(player,state.scope)) : [];
-        return section(panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + bestAndWorst(summary))+
+        return section(panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + '<div class="extremes">'+bestAndWorst(summary)+'</div>')+
           (records.length?panel('Персональные рекорды',records.map(record=>'<details class="personal-record"><summary>'+
-            '<span>'+escape(record.label)+'</span><b>'+(record.percentage?percent(record.value):n.formatNumber(record.value))+'</b>'+
+            '<span>'+escape(({'ГП':'Голевые передачи','Блок удара':'Блоки ударов'})[record.label]||record.label)+'</span><b>'+(record.percentage?percent(record.value):n.formatNumber(record.value))+'</b>'+
             '</summary>'+record.matches.map(match=>button('npr-match',match.id,match.opponent)).join('')+'</details>').join('')):''));
       }
       const profileStatsSelect = select('profileStats','Показатели',statisticViews,state.profileStats);
@@ -493,7 +494,8 @@
         const player = histories.find(row=>row.id===state.player);
         if (!player) return section();
         const summary = n.summarizePlayer(player,state.scope);
-        const totals = seasonStatGroups.slice(1).map(group=>panel(group.label,seasonStatColumns
+        const totals = seasonStatGroups.slice(1).filter(group=>group.key!=='keeper'||rows.some(row=>row.position==='gk')||summary.totals.saves>0)
+          .map(group=>NoNamePresentation.fold(group.key==='keeper'?'Вратарская статистика':group.label,seasonStatColumns
           .filter(column=>column.group===group.key).map(column=>metric(column.label,statText(column,statValue(column,summary)))).join(''))).join('');
         return section(panel('Статистика игрока',profileStatsSelect)+
           (state.profileStats==='traits'?characteristicsHTML([player]):totals));
@@ -544,6 +546,12 @@
       root.innerHTML = panel('Рейтинг игроков', note('Опубликованных завершённых матчей · ' + season.matches.length) + controls +
         '<details><summary>Как рассчитывается рейтинг</summary><p>База 6,00 меняется по зарегистрированным действиям и позиции. Итог ограничен шкалой от 1 до 10.</p><p>Игровое время не регистрируется. Оценка относится к матчу и не рассчитывается за минуту или за 90 минут.</p></details>') +
         (state.player ? profile(periodOf(state)) : leaderboard(periodOf(state)));
+      const activeTab=root.querySelector('[data-profile-tab][aria-pressed=true]');
+      if(activeTab){
+        const strip=activeTab.parentElement;
+        const minimum=activeTab.offsetLeft+activeTab.offsetWidth-strip.clientWidth+6;
+        strip.scrollLeft=[...strip.children].find(tab=>tab.offsetLeft>=minimum)?.offsetLeft??minimum;
+      }
       const videos = root.querySelector('[data-profile-highlights]');
       if (videos) document.dispatchEvent(new CustomEvent('noname-player-videos', { detail: { root: videos, player: state.player } }));
       const privateProfile = root.querySelector('[data-club-private]');

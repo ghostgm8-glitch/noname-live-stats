@@ -103,7 +103,9 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('circle.goal-point').count(),ladoga.goals.length);
   await tabs('stats').click();
   assert.equal(await page.locator('#matchDetails .npr-rating-table tbody tr').count(),ladoga.lineup.length);
-  assert.ok(await page.getByRole('heading',{name:'Относительно сезона'}).isVisible());
+  await page.locator('#matchDetails summary').filter({hasText:'Относительно сезона'}).click();
+  await page.locator('.match-rating-details > summary').click();
+  assert.equal(await page.locator('#matchDetails .fold[open]').count(),2);
   const lineTable=page.locator('#matchDetails .compact-lines');
   assert.equal(await lineTable.count(),1);
   assert.deepEqual(await lineTable.locator('thead th').allTextContents(),['Показатель','ОБР','ПЗ','АТК']);
@@ -154,6 +156,7 @@ const server=createServer((req,res)=>{
   await page.locator('#analysisSection').selectOption('matchCompare');
   await page.locator('[data-club-compare=a]').selectOption(ladoga.match.id);
   await page.locator('[data-club-compare=b]').selectOption(pub.find(row=>row.match.opponent==='Чисто пятая').match.id);
+  await page.getByRole('button',{name:'Развернуть все'}).click();
   const matchGoals=page.locator('.dual-chart[data-metric="Забито"]');
   assert.equal(await matchGoals.locator('.dual-values .npr-positive').innerText(),'7');
   assert.equal(await page.locator('.dual-chart[data-metric="Пропущено"] .dual-values .npr-positive').innerText(),'3');
@@ -205,7 +208,7 @@ const server=createServer((req,res)=>{
   assert.equal(await winner(passes).innerText(),'16,60');
   assert.equal(await winner(assists).innerText(),'0,40');
   assert.equal(await winner(losses).innerText(),'2,91');
-  assert.match(await passes.innerText(),/15,09.*16,60.*-1,51/s);
+  assert.match(await passes.innerText(),/15,09.*16,60.*−1,51/s);
   assert.equal(await page.locator('.metrics-table').count(),0);
   assert.equal(await page.locator('[data-npr-field=comparisonView]').inputValue(),'chart');
   assert.equal(await page.getByText('Вратарская статистика',{exact:true}).count(),0);
@@ -220,7 +223,7 @@ const server=createServer((req,res)=>{
   await page.locator('[data-npr-field=comparisonMode]').selectOption('percent');
   const accuracy=page.locator('.dual-chart[data-metric="Точность передач"]');
   assert.equal(await winner(accuracy).innerText(),'72,89%');
-  assert.match(await accuracy.innerText(),/\+4,22 п\.п\./);
+  assert.match(await accuracy.innerText(),/\+4,22 п\. п\./);
   await passage.screenshot({path:join(screenshotDir,'Player-Comparison-Percent.png')});
   await passage.locator('summary').click();
   assert.equal(await passage.getAttribute('open'),null);
@@ -370,10 +373,10 @@ const server=createServer((req,res)=>{
    assert.equal(await crest.getAttribute('src'),winterMatch.source_payload.sfl.crest);
    await crest.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>{const img=document.querySelector('.clean-score img.sfl-crest');return img?.complete&&img.naturalWidth>0&&!img.hidden;},null,{timeout:20000});
-   assert.equal(await page.locator('#matchList .pill').innerText(),winterMatch.source_payload.sfl.stage);
+   assert.equal(await page.locator('#matchList .pill').innerText(),winterMatch.match_date.slice(0,10).split('-').reverse().join('.')+' · '+winterMatch.source_payload.sfl.stage);
    assert.ok(!(await page.locator('#matchTitle').innerText()).includes('№'));
-   assert.equal(await page.locator('#matchList .selected').evaluate(n=>getComputedStyle(n).outlineColor),'rgb(255, 65, 77)');
-   console.log('PASS: winter crest loaded, stage label and red selection');
+   assert.equal(await page.locator('#matchList .selected').evaluate(n=>getComputedStyle(n).outlineColor),'rgb(165, 165, 176)');
+   console.log('PASS: winter crest loaded, stage label and independent selection');
    await page.locator('[data-tab=players]').click();
    await page.locator('[data-npr-field=player]').selectOption('sfl-player-8475');
    const photo=page.locator('#playersTab img.sfl-portrait[src*="698f79d571400_200x200.jpg"]').filter({visible:true}).first();

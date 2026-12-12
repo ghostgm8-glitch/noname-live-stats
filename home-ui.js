@@ -177,7 +177,7 @@
           if (!leaders.length) block.append(note('Подтверждённых достижений пока нет.'));
           for (const row of leaders) {
             const group=make('div',null,'home-leader');
-            group.append(metric(row.label,row.value));
+            group.innerHTML=ui.awardHeading(row.label,row.value);
             for(const player of row.winners){
               const entry=button(null,()=>openPlayer(player.id),'home-leader-player');
               entry.innerHTML=portrait(player.id)||ui.icon('person');
@@ -186,6 +186,7 @@
             }
             block.append(group);
           }
+          block.append(actionRow('Все лидеры сезона',()=>openAnalytics('awards')));
         } else if (id === 'awards') {
           const link=button(null,()=>openAnalytics('awards'),'home-awards-link');
           link.innerHTML=ui.icon('trophy');

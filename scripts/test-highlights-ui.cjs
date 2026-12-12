@@ -115,9 +115,9 @@ async function main() {
       document.dispatchEvent(new CustomEvent('noname-player-videos',
         { detail: { root: document.querySelector('#profile-videos'), player: 'fixture-player' } }));
     });
-    await page.locator('#profile .hl-card').waitFor();
+    await page.locator('#profile .hl-card:has(.hl-thumb[aria-label^="Смотреть"])').waitFor();
     await page.getByRole('heading',{name:'Персональные подборки'}).waitFor();
-    assert.match(await page.locator('#profile .hl-card').textContent(), /Ассистент/);
+    assert.match(await page.locator('#profile .hl-card:has(.hl-thumb[aria-label^="Смотреть"])').textContent(), /Ассистент/);
     if (screenshots) await page.locator('#profile').screenshot({ path: path.join(screenshots, 'Highlights-Mobile-Player.png') });
     await page.evaluate(id => hl.openById(id), hidden);
     assert.equal(await page.locator('dialog[open] h2').textContent(), 'Видео недоступно');

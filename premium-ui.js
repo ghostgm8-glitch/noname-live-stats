@@ -1,6 +1,14 @@
 (function (global) {
   'use strict';
   const paths = {
+    search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+    pass:'<path d="M3 19 20 4m-9 0h9v9M4 10l4-4m3 14 5-5"/>',
+    bolt:'<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>',
+    cut:'<path d="M4 6h6l4 12h6M4 18h4l2-4m4-4 2-4h5m-3-3 3 3-3 3"/>',
+    wall:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M2 15h20M12 4v5m-5 0v6m10-6v6m-5 0v5"/>',
+    dribble:'<path d="M3 20c0-7 18-3 18-10S5 10 5 4m-3 3 3-4 4 2"/><circle cx="17" cy="19" r="2"/>',
+    hand:'<path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-13 4l-4-7q1-3 5 1Z"/>',
+    flame:'<path d="M12 22C2 21 3 11 8 8l1 5c4-3 4-7 2-11 12 7 12 19 1 20Z"/>',
     eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff:'<path d="m3 3 18 18M10 5c6-1 10 4 12 7l-3 4M6 6l-4 6s4 7 10 7c2 0 4-1 5-2"/>',
     calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 5h.01m4 0h.01m4 0h.01"/>',
@@ -39,7 +47,7 @@
   const empty = (key,title,detail='') => '<div class="premium-empty">'+icon(key)+'<div><strong>'+escape(title)+'</strong>'+
     (detail?'<p>'+escape(detail)+'</p>':'')+'</div></div>';
   const skeleton = (label,kind='rows') => '<div class="premium-loading" role="status" aria-label="'+escape(label)+'"><div class="skeleton-'+kind+'" aria-hidden="true"><i></i><i></i><i></i></div></div>';
-  const signed = value => value == null ? '—' : (value>0?'+':'')+value;
+  const signed = value => value == null ? '—' : (value>0?'+':'')+String(value).replace('-','−');
   const percent = value => value == null ? '—' : global.NoNameNPR.formatPercent(value).replace(/,(\d)0%$/, ',$1%').replace(/,0%$/, '%');
   const goalLegend = '<div class="timing-legend"><span class="timing-home">NoName</span><span class="timing-away">Соперники</span></div>';
 
@@ -75,28 +83,50 @@
         '<div class="timing-away"><dt>Пропущено</dt><dd>'+(away??'—')+'</dd>'+rail(away,halfMax)+'</div>'+
         '<div><dt>Баланс</dt><dd class="'+(balance>0?'win':balance<0?'loss':'draw')+'">'+signed(balance)+'</dd></div></dl></section>';
     }).join('')+'</div>'+
-      (coverage.complete&&data.total.home>0?'<p class="muted timing-note">'+data.halves[1].home+' из '+data.total.home+' голов NoName забито во втором тайме.</p>':'')+'</section>';
+      (coverage.complete&&data.total.home>0?'<p class="muted timing-note"><strong>'+percent(100*data.halves[1].home/data.total.home)+' голов во втором тайме</strong><br>'+data.halves[1].home+' из '+data.total.home+' · '+n.gamesLabel(analysis.count)+'</p>':'')+'</section>';
     return hero+warning+chart+halves;
   }
 
   function scenarios(analysis) {
     const s=analysis.scenarios;
     if(!s.complete)return empty('chart','Сценарии пока недоступны','Для сценариев нужны полные данные о минутах голов.');
+    const records=analysis.matches.map(row=>({match:row.match,rule:global.NoNameNPR.analyseGoalScenarios(row)})).filter(row=>row.rule);
+    const leads=records.filter(row=>row.rule.led);
     const indicators=[
-      ['trending-up','Камбэки',s.comebacks],
-      ['trending-down','Упущенные победы',s.droppedWins],
-      ['handshake','Спасённые ничьи',s.rescuedDraws],
-      ['shield-check','Удержание преимущества',percent(s.holdLeadRate)],
+      ['trending-up','Камбэки',s.comebacks,'comeback','Уступали по ходу матча и победили'],
+      ['trending-down','Упущенные победы',s.droppedWins,'droppedWin','Вели в счёте, но не победили'],
+      ['handshake','Спасённые ничьи',s.rescuedDraws,'rescuedDraw','Уступали по ходу матча и сыграли вничью'],
+      ['shield-check','Удержание преимущества',percent(s.holdLeadRate),'led','Победы среди матчей, в которых NoName выходил вперёд'],
     ];
     const plotted=s.homeFirst+s.awayFirst;
     const ring=plotted?'<div class="scenario-ring" style="--home-share:'+s.homeFirst/plotted*100+'%" aria-hidden="true"><b>'+plotted+'</b></div>':'';
-    const side=(label,count,wins,tone)=>'<div class="first-goal-row"><b class="'+tone+'">'+label+'</b><span>Матчей · '+count+'</span><span>Побед · '+wins+'</span></div>';
+    const side=(label,count,wins,tone)=>'<div class="first-goal-row"><b class="'+tone+'">'+label+'</b><span>'+global.NoNameNPR.gamesLabel(count)+' · '+wins+' '+({one:'победа',few:'победы',many:'побед'}[new Intl.PluralRules('ru').select(wins)])+' NoName</span></div>';
+    const tiles=indicators.map(([key,label,value,rule,reason])=>{
+      const list=records.filter(row=>row.rule[rule]);
+      const fraction=rule==='led'&&leads.length?'<small>'+leads.filter(row=>row.rule.won).length+' из '+leads.length+'</small>':'';
+      return '<details class="kpi scenario-'+key+'"><summary>'+icon(key)+'<b>'+value+'</b><span>'+label+'</span>'+fraction+'</summary><p>'+reason+'</p>'+
+        list.map(({match,rule:result})=>'<button data-scenario="'+escape(match.id)+'">'+escape(match.opponent)+' · '+match.home_score+':'+match.away_score+'<small>'+escape(match.match_date?.slice(0,10).split('-').reverse().join('.'))+' · '+(rule==='led'?(result.won?'Удержали победу':'Не победили'):reason)+'</small></button>').join('')+'</details>';
+    }).join('');
     return '<section class="panel"><h3>Сценарии матчей</h3><div class="scenario-kpis">'+
-      indicators.map(([key,label,value])=>'<div class="kpi scenario-'+key+'">'+icon(key)+'<b>'+value+'</b><span>'+label+'</span></div>').join('')+'</div></section>'+
+      tiles+'</div></section>'+
       '<section class="panel"><h3>Кто забил первым</h3><div class="first-goal-layout">'+ring+'<div>'+
       side('NoName',s.homeFirst,s.winAfterFirst,'timing-home')+side('Соперники',s.awayFirst,s.winAfterConcedingFirst,'timing-away')+'</div></div>'+
       (s.unknownFirst?'<p class="muted timing-note">Матчи без голов или с неизвестным первым голом · '+s.unknownFirst+'</p>':'')+
       (s.complete<analysis.count?'<p class="timing-warning">Сценарии доступны для '+s.complete+' из '+analysis.count+' матчей.</p>':'')+'</section>';
   }
-  global.NoNamePresentation={icon,empty,skeleton,timing,scenarios,percent};
+  const awards={
+    'Лучший бомбардир':['ball','гол.'],'Лучший ассистент':['pass','ГП'],'Самый результативный':['bolt','Г + ГП'],
+    'Мастер отбора':['shield-check','отб.'],'Мастер перехвата':['cut','перехв.'],'Стена обороны':['wall','блок.'],
+    'Лучший дриблёр':['dribble','обв.'],'Лидер по сейвам':['hand','сейв.'],'Самый стабильный участник':['calendar','матч.'],
+    'Лучшая голевая серия':['flame','матч.'],'Лучшая результативная серия':['trending-up','матч.']
+  };
+  function awardHeading(label,value){
+    const [key,unit]=awards[label]||['trophy',''];
+    return '<h3 class="award-title">'+icon(key)+'<span>'+escape(label==='Самый стабильный участник'?'Лидер по участиям':label)+'</span><b>'+escape(value)+' <small>'+unit+'</small></b></h3>';
+  }
+  function fold(label,body,style='panel'){
+    const key=({'Передачи':'pass','Атака':'ball','Оборона':'shield-check','Дисциплина':'card','Вратари':'hand','Вратарская статистика':'hand'})[label]||'chart';
+    return '<details class="fold '+style+'"><summary>'+icon(key)+escape(label)+'</summary>'+body+'</details>';
+  }
+  global.NoNamePresentation={icon,fold,awardHeading,empty,skeleton,timing,scenarios,percent};
 })(globalThis);
