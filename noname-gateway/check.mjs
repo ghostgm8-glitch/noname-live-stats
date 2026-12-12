@@ -19,7 +19,7 @@ export function checkPage(method){
           const list=matches.filter(m=>m.season_id===s.id)
           const total=key=>list.reduce((sum,m)=>sum+m[key],0)
           if(list.some(m=>!Number.isInteger(m.home_score)||!Number.isInteger(m.away_score)))throw Error('Неполные данные')
-          return s.title+' · '+list.length+' игр · '+total('home_score')+':'+total('away_score')
+          return s.title+' · Матчей '+list.length+' · '+total('home_score')+':'+total('away_score')
         })
         out.textContent=['Статистика загружена',...rows,'Время загрузки · '+Math.round(performance.now()-start)+' мс'].join('\\n')
         out.style.color='#59D99B'
