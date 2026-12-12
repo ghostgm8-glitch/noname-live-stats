@@ -9,8 +9,9 @@ const mime = {html:'text/html',js:'application/javascript',css:'text/css',png:'i
 const server = http.createServer((request,response)=>{
   const path = new URL(request.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
   try {
+    const body=fs.readFileSync(join(root,path));
     response.writeHead(200,{'Content-Type':mime[path.split('.').at(-1)]||'application/octet-stream'});
-    response.end(fs.readFileSync(join(root,path)));
+    response.end(body);
   } catch { response.writeHead(404).end(); }
 });
 
@@ -38,16 +39,17 @@ const server = http.createServer((request,response)=>{
       if(rows[0]?.match_id)rows=rows.filter(r=>winter.some(m=>m.id===r.match_id));
       return route.fulfill({json:rows});
     });
-    if(!process.argv[3])await context.route('**/public-v1.json',route=>{
+    if(!process.argv[3])await context.route('**/public-v1.json',async route=>{
       if(offline)return route.abort();
       reads++;
+      if(reads===1)await new Promise(resolve=>setTimeout(resolve,7500));
       assert.ok(!route.request().headers().authorization&&!route.request().headers().apikey);
       return route.fulfill({json:backup});
     });
     const base=process.argv[3]||'http://localhost:'+server.address().port;
     await page.goto(base+'/?tab=matches&season=winter_cup_2026');
     const notice=page.locator('#backupNotice');
-    await notice.waitFor();
+    await notice.waitFor({timeout:22000});
     assert.equal(await page.locator('#matchList .match').count(),winter.length);
     assert.ok((await page.locator('#matchList').innerText()).includes('Факел'));
     const snapshot=()=>page.evaluate(()=>JSON.stringify([analysisData,nprViewer.getSeason()]));

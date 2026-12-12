@@ -20,7 +20,7 @@ const provisional=data.players.find(player=>player.name.endsWith('Юрьев'));
 const types={html:'text/html',js:'application/javascript',css:'text/css',webmanifest:'application/manifest+json',png:'image/png'};
 const server=createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html');
- try {res.writeHead(200,{'content-type':types[name.split('.').at(-1)]??'text/plain'}).end(readFileSync(resolve(repo,'.'+name)));}
+ try {const body=readFileSync(resolve(repo,'.'+name));res.writeHead(200,{'content-type':types[name.split('.').at(-1)]??'text/plain'}).end(body);}
  catch{res.writeHead(404).end();}
 });
 (async()=>{

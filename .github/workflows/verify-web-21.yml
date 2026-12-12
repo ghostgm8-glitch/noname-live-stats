@@ -27,6 +27,10 @@ jobs:
       - run: node scripts/export-public-season.cjs /tmp/winter.json 'Зимний кубок 2026'
       - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
       - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/public-backup.cjs /tmp/public-v1.json
+      - run: node scripts/test-public-backup.cjs /tmp/public-v1.json
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
       - run: node scripts/test-club-ui.cjs /tmp/public-season.json /tmp/winter.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright
