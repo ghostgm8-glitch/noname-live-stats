@@ -25,8 +25,9 @@ const server = http.createServer((request,response)=>{
   try {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 
-    let mode='backup';
+    let mode='hang';
     await context.route(/^https:\/\/(odswnpydcbkqveqyulbi.supabase.co|noname-gateway.ghostgm8.workers.dev)\//,route=>{
+      if(mode==='hang'||(mode==='slow-direct'&&route.request().url().includes('supabase.co')))return;
       if(mode==='offline'||(mode==='backup'&&route.request().url().includes('supabase.co')))return route.abort();
       const url = new URL(route.request().url());
       const table = url.pathname.split('/').at(-1);
@@ -41,7 +42,19 @@ const server = http.createServer((request,response)=>{
       return route.fulfill({json:payload[table]??[]});
     });
     const page = await context.newPage();
-    await page.goto('http://localhost:'+server.address().port+'/?tab=matches&season='+season);
+    const home='http://localhost:'+server.address().port+'/';
+    await page.goto(home,{waitUntil:'domcontentloaded'});
+    await page.getByText('Сервер отвечает дольше обычного…',{exact:true}).waitFor({timeout:6000});
+    await page.getByText('Статистика временно недоступна',{exact:true}).first().waitFor({timeout:14500});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('noname.published.seasons.v1')),null);
+    assert.equal(await page.locator('#seasonStatus a').getAttribute('href'),'./connection.html');
+    mode='slow-direct';
+    await page.getByRole('button',{name:'Повторить загрузку'}).click();
+    await page.waitForFunction(()=>document.querySelector('#seasonStatus').dataset.state==='ready',null,{timeout:10000});
+    assert.equal(await page.evaluate(()=>NoNameNetwork.state.route),'NoName Gateway');
+    console.log('PASS cold launch with both routes stalled, retry via backup');
+    mode='backup';
+    await page.goto(home+'?tab=matches&season='+season);
     await page.locator('#matchList .match').first().waitFor();
     assert.equal(await page.locator('#matchList .match').count(),data.length);
     await page.evaluate(()=>navigator.serviceWorker.ready);

@@ -209,7 +209,11 @@ body { background: #0c0c0e; }
 .app .season-picker select { appearance: none; width: 100%; max-width: 100%; min-height: 61px; padding: 6px 42px 24px 14px; border: 0; border-radius: var(--radius-card); background: transparent; font-size: .98rem; font-weight: 750; text-overflow: ellipsis; }
 .season-chevron { position: absolute; right: 14px; top: 15px; color: var(--muted); pointer-events: none; font-size: 1.2rem; }
 .app .season-status[data-state="ready"] { margin: 0; position: absolute; left: 14px; bottom: 8px; pointer-events: none; }
-.season-status[data-state="loading"] { display: none; }
+.app .season-status[data-state="loading"] {
+  display:block; margin:0; padding:0 14px 10px; font-size:.84rem; line-height:1.35;
+  background:transparent; color:var(--muted); border:0; overflow-wrap:anywhere;
+}
+.season-status[data-state="error"] a { display:inline-flex; align-items:center; min-height:44px; color:var(--text); }
 .season-status:not([data-state="ready"]):not([data-state="loading"]) { margin: 0 10px 10px; }
 .app .club-main-nav button[aria-current="page"] { color: #ff414d; background: #241719; border-color: #c91e33; }
 .home-block h2, #matchesTab h2 { font-size: 1rem; }
