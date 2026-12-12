@@ -102,6 +102,23 @@ async function main() {
     await page.locator('[data-event-kind="chance"]').getByRole('button', { name: /Смотреть видео/ }).click();
     await page.locator('dialog video[src]').waitFor();
     assert.equal(await page.locator('dialog h2').textContent(), 'Нереализованный момент');
+    for (const width of [320, 355, 360, 390, 412, 430, 768, 1280]) {
+      await page.setViewportSize({width, height:844});
+      for (const size of [100, 150]) {
+        await page.evaluate(size => { document.documentElement.style.fontSize = size+'%'; }, size);
+        const close = page.getByRole('button', {name:'Закрыть', exact:true});
+        const bounds = await close.boundingBox();
+        const title = await page.locator('dialog h2').boundingBox();
+        assert.equal(bounds.width,44);
+        assert.equal(bounds.height,44);
+        assert.ok(title.x+title.width<=bounds.x && bounds.x+44<=width);
+        assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+        if (width===355 && size===100 && screenshots)
+          await page.locator('dialog .hl-heading').screenshot({path:path.join(screenshots,'Close-355.png')});
+      }
+    }
+    await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+    await page.setViewportSize({width:390,height:844});
     await page.getByRole('button', { name: 'Закрыть' }).click();
     await page.locator('dialog').waitFor({ state: 'detached' });
     await page.locator('[data-event-kind="card"]').getByRole('button', { name: /Смотреть видео/ }).click();

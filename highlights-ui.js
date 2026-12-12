@@ -42,7 +42,12 @@
       const heading = make('h2', title);
       heading.id = 'hl-' + Math.random().toString(36).slice(2);
       dialog.setAttribute('aria-labelledby', heading.id);
-      header.append(heading, button('Закрыть', () => dialog.close()));
+      const close = button('', () => dialog.close());
+      close.className = 'hl-close';
+      close.setAttribute('aria-label', 'Закрыть');
+      close.title = 'Закрыть';
+      close.innerHTML = NoNamePresentation.icon('close');
+      header.append(heading, close);
       body.append(header);
       dialog.append(body);
       document.body.append(dialog);
