@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handle} from './worker.mjs';
-const host='https://noname-gateway.noname-livestats.workers.dev';
+const host='https://noname-gateway.ghostgm8.workers.dev';
 const limit={limit:async()=>({success:true})};
 const env={API_LIMIT:limit,HEALTH_LIMIT:limit};
 const req=(path,init)=>new Request(host+path,init);
@@ -43,4 +43,13 @@ test('accepts only the official web verification landing page',async()=>{
   for(const [location,status] of [['https://noname-stats.ru/?account=confirm',302],['https://example.org/',502]]){
     const r=await handle(req('/auth/v1/verify'),env,async()=>new Response(null,{status:302,headers:{location}}));assert.equal(r.status,status);
   }
+});
+test('phone check is isolated and rate limited',async()=>{
+  const r=await handle(req('/check'),env,()=>assert.fail());
+  assert.equal(r.status,200);
+  assert.match(r.headers.get('content-security-policy'),/connect-src 'self'/);
+  const html=await r.text();
+  assert.ok(html.includes('is_published=eq.true')&&!html.includes('localStorage'));
+  const limited=await handle(req('/check'),{HEALTH_LIMIT:{limit:async()=>({success:false})}});
+  assert.equal(limited.status,429);
 });

@@ -1,3 +1,4 @@
+import {checkPage} from './check.mjs';
 import {tables, procedures} from './routes.mjs';
 const upstream = 'https://odswnpydcbkqveqyulbi.supabase.co';
 const origins = new Set(['https://noname-stats.ru','https://ghostgm8-glitch.github.io']);
@@ -11,7 +12,7 @@ const inputHeaders = ['accept','apikey','authorization','content-type','prefer',
 const outputHeaders = ['content-type','content-range','range-unit','accept-ranges','etag','preference-applied','retry-after','www-authenticate','content-profile','allow'];
 const maxBody = 4 * 1024 * 1024;
 function methods(path){
-  if(path==='/health')return ['GET','HEAD'];
+  if(path==='/health'||path==='/check')return ['GET','HEAD'];
   if(path.startsWith('/rest/v1/rpc/')&&procedures.has(path.slice(13)))return ['GET','HEAD','POST'];
   if(path.startsWith('/rest/v1/')&&tables.has(path.slice(9)))return apiMethods;
   if(path.startsWith('/auth/v1/'))return authRoutes.get(path.slice(9));
@@ -53,12 +54,16 @@ export async function handle(request,env,send=fetch){
   }
   if(!allowed.includes(request.method)){headers.set('allow',allowed.join(', '));return json(405,{error:'method'});}
   const health=url.pathname==='/health';
-  const binding=health?env.HEALTH_LIMIT:env.API_LIMIT;
+  const diagnostic=health||url.pathname==='/check';
+  const binding=diagnostic?env.HEALTH_LIMIT:env.API_LIMIT;
+  let phase="limit";
   try {
     if(!(await binding.limit({key:request.headers.get('cf-connecting-ip')||'unknown'})).success){
       headers.set('retry-after','60');return json(429,{error:'rate_limit'});
     }
-    const init={method:request.method,redirect:'manual',cache:'no-store',headers:new Headers(),cf:{cacheEverything:false,cacheTtl:0}};
+    if(url.pathname==='/check')return checkPage(request.method);
+    /** @type {RequestInit & {headers: Headers}} */
+    const init={method:request.method,redirect:'manual',cache:'no-store',headers:new Headers()};
     for(const name of inputHeaders)if(request.headers.has(name))init.headers.set(name,request.headers.get(name));
     if(origin)init.headers.set('origin',origin);
     if(health){
@@ -66,12 +71,15 @@ export async function handle(request,env,send=fetch){
       // No client credentials are used by the reachability probe.
       const probe=await send(upstream+'/rest/v1/',{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(6000)});
       await probe.body?.cancel();
-      return json(200,{gateway:'ONLINE',supabase:'REACHABLE',http_status:probe.status,latency_ms:Date.now()-start,version:'1.0.0-rc.1'});
+      return json(200,{gateway:'ONLINE',supabase:'REACHABLE',http_status:probe.status,latency_ms:Date.now()-start,version:'1.0.0-rc.3'});
     }
     if(request.headers.has('content-encoding'))return json(415,{error:'encoding'});
+    phase="body";
     init.body=await boundedBody(request);
     init.signal=AbortSignal.timeout(url.pathname.startsWith('/functions/v1/')?120000:30000);
+    phase="send";
     const result=await send(upstream+url.pathname+url.search,init);
+    phase="response";
     if(result.status>=300&&result.status<400&&result.status!==304){
       const location=result.headers.get('location');
       const target=location&&new URL(location,upstream);
@@ -87,8 +95,8 @@ export async function handle(request,env,send=fetch){
     return new Response(result.body,{status:result.status,headers});
   }catch(error){
     if(error instanceof RangeError)return json(413,{error:'size'});
-    if(health)return json(503,{gateway:'ONLINE',supabase:'UNCONFIRMED',http_status:null,version:'1.0.0-rc.1'});
-    return json(error.name==='TimeoutError'?504:502,{error:'upstream_unavailable'});
+    if(health)return json(503,{gateway:'ONLINE',supabase:'UNCONFIRMED',http_status:null,version:'1.0.0-rc.3'});
+    return json(error.name==='TimeoutError'?504:502,{error:'upstream_unavailable',phase});
   }
 }
 export default {fetch:(request,env)=>handle(request,env)};
