@@ -11,7 +11,7 @@ const check = process.argv[2] === '--check';
 const rebuild = process.argv[3] === '--rebuild';
 const version = check ? current : process.argv[2];
 assert.match(version ?? '', /^\d+\.\d+\.\d+(?:[.-][\da-z]+)*$/, 'Supply a release version or --check');
-const names = ['npr-engine.js', 'npr-ui.js', 'npr.css', 'home-ui.js', 'premium-ui.js', 'highlights-ui.js', 'highlights.css', 'club-account.js',
+const names = ['network.js','public-cache.js','npr-engine.js', 'npr-ui.js', 'npr.css', 'home-ui.js', 'premium-ui.js', 'highlights-ui.js', 'highlights.css', 'club-account.js',
   'club-account.css', 'club-web-push.js', 'pwa-install.js', 'mobile.css', 'personal-center.js', 'personal-center.css', 'releases.json'];
 const iconNames = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   'icons/apple-touch-icon.png', 'icons/favicon.png'];
@@ -26,7 +26,7 @@ const inlineHashes=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .map(match=>"'sha256-"+createHash('sha256').update(match[1]).digest('base64')+"'");
 const policy=[
   "default-src 'self'","script-src 'self' "+inlineHashes.join(' '),
-  "style-src 'self' 'unsafe-inline'","connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co",
+  "style-src 'self' 'unsafe-inline'","connect-src 'self' https://odswnpydcbkqveqyulbi.supabase.co https://noname-gateway.ghostgm8.workers.dev",
   "img-src 'self' https: data: blob:","media-src 'self' blob: https://s3.regru.cloud","worker-src 'self'",
   "object-src 'none'","frame-src 'none'","base-uri 'none'","form-action 'none'",
 ].join('; ');

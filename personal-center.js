@@ -290,6 +290,7 @@
     const shareStatus=make('p','','pc-secondary pc-inline-status');shareStatus.setAttribute('role','status');
     const app=section('Приложение',[
       install,entry('share','Поделиться приложением','Ссылка на NoName LIVE STATS',()=>void share()),shareStatus,
+      entry('refresh','Подключение к серверу','Проверить оба маршрута',()=>{location.assign('./connection.html')}),
       check,apply,updateStatus,entry('clock','История обновлений','Новые возможности и исправления',()=>void showHistory()),
       entry('message','Обратная связь','Сообщить об ошибке или предложить улучшение',showFeedback),
       entry('info','О приложении','NoName LIVE STATS',showAbout),

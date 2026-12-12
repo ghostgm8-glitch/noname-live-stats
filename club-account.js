@@ -69,7 +69,7 @@
     try{localStorage.removeItem('noname_public_viewer_auth_v1');}catch{}
 
     async function fetchAction(action, values) {
-      const res=await fetch(endpoint,{
+      const res=await (global.NoNameNetwork?.request ?? global.fetch)(endpoint,{
         method:'POST',headers:{apikey:key,'content-type':'application/json'},cache:'no-store',credentials:'omit',
         body:JSON.stringify({action,...values}),signal:AbortSignal.timeout(14000),
       });
@@ -306,7 +306,7 @@
           await fetchAction('signup',{...values,challenge:await challenge('confirm')});
           return 'Если регистрация доступна, на этот e-mail придёт письмо с подтверждением.';
         });
-        void fetch(base+'/rest/v1/rpc/mobile_signup_players',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:'{}',cache:'no-store'})
+        void (global.NoNameNetwork?.request ?? global.fetch)(base+'/rest/v1/rpc/mobile_signup_players',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:'{}',cache:'no-store'})
           .then(async r=>{if(!r.ok)throw new Error();return r.json();})
           .then(players=>{placeholder.textContent='Выбрать футболиста';for(const p of players){const opt=make('option',p.name);opt.value=p.id;select.append(opt);}})
           .catch(()=>{placeholder.textContent='Список недоступен. Открой форму заново.';});

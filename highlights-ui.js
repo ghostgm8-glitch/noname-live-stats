@@ -23,7 +23,7 @@
       return url.href;
     };
     async function request(path, body) {
-      const response = await fetch(base + path, { method: 'POST', headers: {
+      const response = await (global.NoNameNetwork?.request ?? global.fetch)(base + path, { method: 'POST', headers: {
         apikey: key, 'content-type': 'application/json', accept: 'application/json',
       }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000), cache: 'no-store' });
       if (!response.ok) throw new Error('Видео сейчас недоступно.');
