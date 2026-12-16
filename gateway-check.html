@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0C0C0E">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://functions.yandexcloud.net/d4evqqehmqkulibcirir https://odswnpydcbkqveqyulbi.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Проверка Yandex Cloud · NoName LIVE STATS</title>
+<link rel="stylesheet" href="connection.css">
+<main>
+<header>NoName LIVE STATS</header>
+<h1>Проверка сети</h1>
+<p>Отключи VPN. Проверь мобильную сеть, затем включи Wi-Fi и повтори проверку. Вход не требуется.</p>
+<section aria-live="polite">
+<h2>Напрямую в Supabase</h2><output id="direct">Ожидание</output>
+<h2>Шлюз Yandex Cloud</h2><output id="health">Ожидание</output>
+<h2>Матчи через Yandex Cloud</h2><output id="yc">Ожидание</output>
+<h2>Доступ без авторизации</h2><output id="account">Ожидание</output>
+</section>
+<p id="summary" role="status"></p>
+<button type="button">Проверить ещё раз</button>
+<a href="/">На главную</a>
+</main><script src="gateway-check.js"></script></html>
