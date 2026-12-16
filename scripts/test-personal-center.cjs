@@ -34,6 +34,7 @@ async function run(){
   const requests=[];
   let debt=1488, state='active', failFeedback=false, failProfile=false;
   const wire=async context=>{
+    await context.route('https://functions.yandexcloud.net/**',route=>route.abort());
     await context.route(asset,route=>route.fulfill({path:process.env.NONAME_PERSONAL_PORTRAIT||path.join(root,'icons/icon-192.png'),contentType:process.env.NONAME_PERSONAL_PORTRAIT?'image/jpeg':'image/png'}));
     await context.route('https://*.supabase.co/**',route=>{
       const req=route.request(), uri=new URL(req.url());
@@ -79,6 +80,19 @@ async function run(){
     assert.equal(await page.locator('.season-picker').isVisible(),false);
     assert.equal(await center.locator('.pc-tiles,.pc-balance,.pc-settings button').count(),0);
     await capture('guest');
+    await center.getByRole('button',{name:/Сетевое подключение/}).click();
+    const settings=page.getByRole('dialog',{name:'Сетевое подключение'});
+    await settings.getByRole('button',{name:'Проверить подключение'}).click();
+    await settings.getByText('Диагностика',{exact:true}).click();
+    await settings.getByText(/Yandex Cloud · нет связи/).waitFor();
+    for(const width of [320,360,390,412,430,1280]){
+      await page.setViewportSize({width,height:844});
+      assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if(width===390)await capture('network');
+    }
+    await page.setViewportSize(phone.viewport);
+    await exact(settings,'Закрыть').click();
+    await settings.waitFor({state:'hidden'});
     await exact(center,'Зарегистрироваться').click();
     await page.getByRole('dialog',{name:'Регистрация футболиста'}).waitFor();
     await exact(page,'Закрыть').click();

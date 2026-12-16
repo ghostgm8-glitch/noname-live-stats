@@ -64,3 +64,7 @@
   .pc-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .pc-user:has(.pc-tiles) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
 }
+.pc-network p {white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+.pc-network select,.pc-network button:not(.club-dialog-close),.pc-network summary {min-height:48px;width:100%;margin-block:5px}
+.pc-network summary {padding-block:12px;cursor:pointer}
+.pc-network [hidden]{display:none}
