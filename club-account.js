@@ -18,10 +18,47 @@
     feedback_conflict:'Это обращение уже принято с другим текстом. Открой новую форму, если нужно отправить дополнение.',
   };
   const preferences = [
-    ['team_results','Результаты команды'],['personal_results','Личная статистика'],['rating_changes','Изменения рейтинга'],
-    ['achievements','Достижения'],['announcements','Сообщения команды'],['new_videos','Новые видео'],
-    ['missed_video_push','Видео моих нереализованных моментов'],
-  ];
+  [
+    "team_results",
+    "Результаты матчей",
+    "trophy"
+  ],
+  [
+    "personal_results",
+    "Персональная статистика",
+    "chart"
+  ],
+  [
+    "rating_changes",
+    "Изменения рейтинга NPR",
+    "trend"
+  ],
+  [
+    "achievements",
+    "Личные достижения",
+    "award"
+  ],
+  [
+    "new_videos",
+    "Новые видео",
+    "film"
+  ],
+  [
+    "upcoming_matches",
+    "Предстоящие матчи",
+    "calendar"
+  ],
+  [
+    "announcements",
+    "Сообщения администратора",
+    "megaphone"
+  ],
+  [
+    "missed_video_push",
+    "Нереализованные моменты",
+    "target"
+  ]
+];
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   const make = (name, value, css) => {
@@ -125,6 +162,7 @@
       if(next!==unread){unread=next;document.dispatchEvent(new Event('noname-club-count'));}
     }
     function reset(){
+      clearBanners();
       revision++;
       own=null;
       profileState='guest';limitedStatus='';
@@ -470,11 +508,42 @@
         });
       }));
     }
+    const banners=[],shown=new Set();
+    let banner,started=Date.now();
+    function displayBanner(){
+      if(banner||!banners.length||!own||document.hidden)return;
+      const item=banners.shift(),node=make('aside','','club-banner');banner=node;
+      const dismiss=()=>{if(banner!==node)return;node.remove();banner=null;displayBanner();};
+      const close=button('',dismiss);close.setAttribute('aria-label','Закрыть уведомление');close.innerHTML=NoNamePresentation.icon('close');
+      const action=button('',()=>{dismiss();void inbox(item.id);});
+      const mark=make('span');
+      mark.innerHTML=NoNamePresentation.icon(({team:'trophy',personal:'chart',video:'film',achievement:'award',rating:'trend',announcement:'megaphone',upcoming:'calendar'})[item.category]||'ring');
+      action.append(mark,make('strong',item.title),make('span',item.body),make('small',item.category==='team'?'Открыть статистику матча':'Открыть уведомление'));
+      node.setAttribute('aria-live','polite');node.append(action,close);
+      if(!activeDialog?.open){
+        const bottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom;
+        if(bottom>0)node.style.top=Math.round(bottom+8)+'px';
+      }
+      (activeDialog?.open?activeDialog:document.body).append(node);setTimeout(dismiss,5000);
+    }
+    function clearBanners(){
+      banners.length=0;shown.clear();banner?.remove();banner=null;started=Date.now();
+    }
     async function poll(force=false){
       if(!own||document.hidden||(!force&&Date.now()-lastPoll<30000))return;
       if(polling){if(force)pollAgain=true;return;}
       lastPoll=Date.now();polling=true;
-      try{const value=await privateRequest('notifications',{operation:'count'});renderBadge(value.result);}
+      try{const value=await privateRequest('notifications',{operation:'count'});if(value.result>unread&&!global.NoNameClubWebPush?.optedIn()&&document.hasFocus()){
+          const account=session?.logicalId;
+          const {result}=await privateRequest('notifications',{operation:'list'});
+          if(account!==session?.logicalId||!own)return;
+          for(const item of result.slice().reverse()){
+            if(item.read_at||item.kind==='test'||shown.has(item.id)||Date.parse(item.created_at)<=started)continue;
+            shown.add(item.id);banners.push(item);
+          }
+          displayBanner();
+        }
+        renderBadge(value.result);}
       catch{if(session&&own)void loadCabinet();}
       finally{
         polling=false;
@@ -595,11 +664,14 @@
         void load();
       }));
       readAll.hidden=!!id;
-      body.append(button('Настройки уведомлений',()=>void settings()),readAll,list);
+      const gear=button('',()=>settings(false,()=>inbox()));
+      gear.innerHTML=NoNamePresentation.icon('settings');gear.setAttribute('aria-label','Настройки уведомлений');
+      body.firstChild.lastChild.before(gear);body.append(readAll,list);
       await load();
     }
     function openNotice(route){
       if(!route)return false;
+      if(route.type==='notification_settings'){void settings();return true;}
       if(route.type==='account'){
         accountSettings();
         return true;
@@ -618,24 +690,119 @@
       location.assign(url.href);
       return true;
     }
-    async function settings(){
-      const body=dialog('Настройки уведомлений');
-      try {
-        const {result}=await privateRequest('notifications',{operation:'preferences'});
-        for(const [key,title] of preferences){
-          const label=make('label',title,'club-check');
-          const control=make('input');control.type='checkbox';control.checked=!!result[key];label.prepend(control);
-          control.addEventListener('change',async()=>{
-            const chosen=control.checked;
-            control.disabled=true;
-            try{await privateRequest('notifications',{operation:'preferences',key,value:chosen});}
-            catch(error){control.checked=!chosen;label.append(make('small',error.message));}
-            finally{control.disabled=false;}
+    async function settings(manage=false,back=()=>loadCabinet(true)){
+      const push=global.NoNameClubWebPush;
+      const body=dialog(manage?'Управление устройствами':'Настройки уведомлений','push-panel');
+      const panel=body.closest('dialog'),top=body.firstChild;
+      const icon=name=>{const el=make('span','','push-icon');el.innerHTML=NoNamePresentation.icon(name);return el;};
+      const prev=button('',()=>manage?settings(false,back):back());
+      prev.append(icon('back'));prev.setAttribute('aria-label','Назад');
+      top.lastChild.remove();top.prepend(prev);
+      const note=make('p','Проверяем подключение…');note.setAttribute('role','status');body.append(note);
+      const api=async(operation,args={})=>(await privateRequest('notifications',{operation,...args})).result;
+      const device=op=>api(op,push.identity());
+      const date=t=>t?new Date(t).toLocaleString('ru-RU'):'—';
+      const card=title=>{
+        const el=make('section','','push-card');
+        if(title)el.append(make('h3',title));
+        body.append(el);return el;
+      };
+      const toggle=(parent,name,title,on,change)=>{
+        const label=make('label','','push-row'),copy=make('span',title,'push-copy'),control=make('input');
+        control.type='checkbox';control.setAttribute('role','switch');control.setAttribute('aria-label',title);
+        control.checked=on;
+        label.append(icon(name),copy,control);parent.append(label);
+        control.onchange=async()=>{
+          const wanted=control.checked;
+          control.disabled=true;note.textContent='';
+          try{control.checked=await change(wanted);}
+          catch{control.checked=!wanted;note.textContent='Не удалось сохранить изменение. Повтори попытку.';}
+          finally{control.disabled=false;}
+        };
+        return {copy,control,label};
+      };
+      try{
+        const [prefs,data,local]=await Promise.all([api('preferences'),device('devices'),push.localStatus().catch(()=> 'Временно недоступны')]);
+        if(!panel.open)return;
+        const current=data.devices.find(d=>d.is_current),connected=!!current&&!local;
+        const status=local||(connected?'Подключены на этом устройстве':'Нет регистрации на сервере');
+        note.textContent='';
+        const mute=async d=>{
+          if(!d.is_current&&!confirm('Отключить уведомления на «'+d.label+'»?'))return;
+          await api('mute_device',{id:d.id});
+          if(d.is_current)await push.disconnect(privateRequest);
+          if(panel.open)void settings(manage,back);
+        };
+        if(!manage){
+          const main=card();
+          const sys=toggle(main,'ring','Системные уведомления',connected,async wanted=>{
+            if(!wanted){await mute(current);return false;}
+            state.textContent='Подключение…';
+            try{await push.enable(privateRequest);if(panel.open)void settings(false,back);}
+            catch{state.textContent='Ошибка регистрации устройства';}
+            return false;
           });
-          body.append(label);
+          const state=make('small',status);sys.copy.append(state);
+          sys.label.classList.add('push-main');sys.label.classList.toggle('connected',connected);
+          sys.control.disabled=!push.supported()||Notification.permission==='denied'||local.startsWith('Добавь');
+          const cats=card('Категории уведомлений');
+          for(const [key,title,name] of preferences){
+            const item=toggle(cats,name,title,prefs[key]??key!=='missed_video_push',async value=>(await api('preferences',{key,value}))[key]);
+            item.control.dataset.pref=key;
+          }
         }
-        await global.NoNameClubWebPush?.settings(body,privateRequest);
-      }catch(error){body.append(make('p',error.message));}
+        const list=card(manage?'Регистрации аккаунта':'Подключённые устройства');
+        if(!data.devices.length)list.append(make('p','Нет подключённых устройств'));
+        for(const d of data.devices.sort((a,b)=>Number(!!b.is_current)-Number(!!a.is_current))){
+          const row=make('div','','push-row'),copy=make('span',d.label,'push-copy');
+          copy.append(make('small',d.is_current?'Текущее устройство':'Подключено'));
+          row.append(icon(/Windows|macOS|Linux/.test(d.label)?'monitor':'phone'),copy);
+          if(!d.is_current||connected)row.append(icon('checked'));
+          if(manage){
+            copy.append(make('small','Подключение · '+date(d.registered_at)),make('small','Активность · '+date(d.last_seen)),
+              make('small',d.is_current?status:'Регистрация активна'),button('Отключить',()=>mute(d).catch(()=>{note.textContent='Ошибка отключения. Повтори попытку.';})));
+          }
+          list.append(row);
+        }
+        if(manage)return;
+        const link=button('Управление устройствами',()=>settings(true,back));link.append(icon('next'));list.append(link);
+        const result=make('p');result.setAttribute('role','status');
+        const report=t=>!t?'':['delivered','submitted','accepted'].includes(t.state)?'Передано сервису доставки':
+          ['queued','sending','retry','pending'].includes(t.state)?'В очереди отправки':'Не удалось отправить уведомление';
+        const test=button('Отправить тестовое уведомление',async()=>{
+          test.disabled=true;result.textContent='Отправка…';
+          try{
+            const sent=await device('test_device');
+            if(sent.limited){result.textContent='Повтори через минуту';return;}
+            result.textContent='В очереди отправки';
+            for(const ms of [2000,4000,8000,16000,30000]){
+              await new Promise(resolve=>setTimeout(resolve,ms));
+              if(!panel.open)return;
+              const {test:t}=await device('devices');
+              if(t?.id!==sent.id)continue;
+              result.textContent=report(t);last.textContent='Последний тест · '+date(t.at)+' · '+report(t);
+              if(!['queued','sending','retry','pending'].includes(t.state))break;
+            }
+          }catch{result.textContent='Не удалось подтвердить отправку. Проверь подключение.';}
+          finally{test.disabled=false;}
+        });
+        test.className='push-test';test.prepend(icon('ring'));test.disabled=!connected;
+        body.append(test,result);
+        const diag=make('details'),last=make('p','Последний тест · '+date(data.test?.at)+' '+report(data.test));
+        diag.append(make('summary','Диагностика'),make('p','Поддержка · '+(push.supported()?'есть':'нет')),
+          make('p','Разрешение · '+({granted:'дано',denied:'заблокировано',default:'не запрошено'}[global.Notification?.permission]||'—')),
+          make('p','Сервер доступен · '+(current?'есть регистрация':'нет регистрации')),last);
+        body.append(diag);
+        const sync=async()=>{
+          if(!panel.open||document.hidden||body.querySelector('[data-pref]:disabled'))return;
+          try{
+            const latest=await api('preferences');
+            if(panel.open)for(const el of body.querySelectorAll('[data-pref]'))if(!el.disabled&&typeof latest[el.dataset.pref]==='boolean')el.checked=latest[el.dataset.pref];
+          }catch{note.textContent='Не удалось обновить настройки.';}
+        };
+        const timer=setInterval(sync,30000);
+        panel.addEventListener('close',()=>clearInterval(timer),{once:true});
+      }catch{note.textContent='Настройки временно недоступны.';body.append(button('Повторить',()=>settings(manage,back)));}
     }
     function decorate(event){
       const {player,root}=event.detail||{};
@@ -656,7 +823,7 @@
       own=null;profileState=session?'unavailable':'guest';renderBadge(0);
       clearShared();
       document.dispatchEvent(new CustomEvent('noname-club-identity'));
-      if(activeDialog?.querySelector('.club-debt,.club-notices'))activeDialog.close();
+      clearBanners();if(activeDialog?.querySelector('.club-debt,.club-notices,.push-card'))activeDialog.close();
     });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){void loadCabinet();void poll();}});
     window.setInterval(()=>{if(own)void poll();},45000);
@@ -665,10 +832,20 @@
       if(!e.newValue){reset();document.dispatchEvent(new CustomEvent('noname-club-identity'));return;}
       const next=readSession();
       if(next?.logicalId && next.logicalId===session?.logicalId){session=next;return;}
-      deactivatePrevious(next);
+      clearBanners();deactivatePrevious(next);
       session=next;own=null;profileState=session?'loading':'guest';revision++;clearShared();renderBadge(0);activeDialog?.close();identityChanged();void loadCabinet();
     });
     navigator.serviceWorker?.addEventListener('message',e=>{
+      if(e.data?.type==='CLUB_NOTICE'&&e.data.foreground&&own&&document.hasFocus()&&uuid.test(e.data.id)){
+        const id=e.data.id,account=session?.logicalId;
+        void privateRequest('notifications',{operation:'peek',id}).then(async ({result})=>{
+          const item=result.find(x=>x.id===id);
+          if(!item||item.kind==='test'||item.read_at||account!==session?.logicalId||!own||shown.has(id)||!document.hasFocus())return;
+          shown.add(id);banners.push(item);displayBanner();
+          const reg=await navigator.serviceWorker.getRegistration();
+          for(const n of await reg?.getNotifications({tag:'noname-'+id})||[])n.close();
+        }).catch(()=>{});
+      }
       if(e.data?.type==='CLUB_NOTICE'){if(e.data.open&&uuid.test(e.data.id))void inbox(e.data.id);else void poll(true);}
     });
     const url=new URL(location.href);

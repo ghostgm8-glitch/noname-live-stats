@@ -1,6 +1,14 @@
 (function (global) {
   'use strict';
   const paths = {
+    ring:'<path d="M6 9a6 6 0 0 1 12 0q0 5 2 8H4q2-3 2-8M10 21h4M2 9q0-4 3-6M22 9q0-4-3-6"/>',
+    award:'<path d="M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M9 14l-2 8 5-3 5 3-2-8"/>',
+    megaphone:'<path d="M3 10l17-6v15L3 14zM6 15l2 5h3l-1-4"/>',
+    phone:'<path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/>',
+    monitor:'<path d="M3 4h18v13H3zM12 17v4M8 21h8"/>',
+    checked:'<path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l4 4 6-8"/>',
+    trend:'<path d="m3 17 6-7 4 4 7-8m-5 0h5v5"/>',
+    target:'<path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/>',
     search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
     pass:'<path d="M3 19 20 4m-9 0h9v9M4 10l4-4m3 14 5-5"/>',
     bolt:'<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>',

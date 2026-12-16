@@ -61,7 +61,12 @@
       }
       const sub=existing||await browserTimeout(
         reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(publicKey)}),failed);
-      const result=await request('push_register',{...identity(),subscription:sub.toJSON()});
+      const result=await request('push_register',{...identity(),subscription:{...sub.toJSON(),explicit:!automatic,label:deviceLabel()}});
+      if(result.ok===false&&automatic){
+        localStorage.removeItem(storage);
+        await setWorkerState(reg.active,false);
+        return false;
+      }
       if(!result.ok)throw new Error('Подписка не подтверждена.');
       if(revision!==deviceRevision)return false;
       if(!await setWorkerState(reg.active,true))throw new Error('Открой обновлённую версию сайта и повтори настройку уведомлений.');
@@ -161,5 +166,26 @@
       if(read&&revision===deviceRevision)notice.close();
     }));
   }
-  global.NoNameClubWebPush={settings,disconnect,reconcile,offer,dismissRead};
+  function deviceLabel(){
+    const ua=navigator.userAgent;
+    const platform=onIOS()?(/iPhone/.test(ua)?'iPhone':'iPad'):['Android','Windows','Linux'].find(x=>ua.includes(x))||(/Mac/.test(ua)?'macOS':'Web');
+    const browser=installed()?'PWA':/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg\//.test(ua)?'Edge':['Firefox','Chrome','Safari'].find(x=>ua.includes(x))||'Web';
+    return platform+' · '+browser;
+  }
+  async function localStatus(){
+    if(onIOS()&&!installed())return 'Добавь PWA на экран «Домой» и открой со значка';
+    if(!supported())return 'Браузер не поддерживает уведомления';
+    if(Notification.permission==='denied')return 'Заблокированы в настройках браузера';
+    if(Notification.permission!=='granted')return 'Требуется разрешение';
+    const reg=await registration(),sub=await reg.pushManager.getSubscription();
+    if(!sub||!optedIn()||(sub.expirationTime&&sub.expirationTime<=Date.now()))return 'Не подключены';
+    return '';
+  }
+  async function enable(request){
+    if(Notification.permission!=='granted'&&await browserTimeout(Notification.requestPermission(),'Разрешение не получено',25000)!=='granted')return;
+    const config=await request('push_config');
+    if(!config.public_key)throw new Error('Временно недоступны');
+    await subscribe(request,config.public_key);
+  }
+  global.NoNameClubWebPush={identity,enable,localStatus,supported,optedIn,settings,disconnect,reconcile,offer,dismissRead};
 })(globalThis);

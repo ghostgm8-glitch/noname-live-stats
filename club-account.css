@@ -77,3 +77,37 @@ html:has(.club-dialog[open]) { overflow:hidden; }
 .settings-row button { padding:0; background:transparent; border:0; }
 .settings-row button:disabled { opacity:.28; }
 .settings-row svg,.password-eye svg { width:20px; height:20px; }
+
+.club-dialog.push-panel{width:min(616px,100vw);max-width:100%;background:#0c0c0e;border:none;color:white}
+.push-panel .club-dialog-content{padding:12px;grid-template-columns:minmax(0,1fr)}
+.push-panel .club-dialog-top{justify-content:flex-start;flex-wrap:nowrap}
+.push-panel h2{font-size:19px}
+.push-panel h3,.push-main .push-copy{font-size:16px;font-weight:700}
+.push-panel button,.club-banner button{background:none;border:none;padding:0;min-height:48px;display:flex;align-items:center;gap:8px;color:white;text-align:left;font:inherit}
+.push-panel button:focus-visible,.push-panel input:focus-visible,.push-panel summary:focus-visible,.club-banner button:focus-visible{outline:2px solid white;outline-offset:3px}
+.push-panel .club-dialog-top button{width:48px;justify-content:center;flex:none}
+.push-panel .push-card{background:#19191d;border-radius:16px;padding:14px 12px 4px;min-width:0}
+.push-panel .push-row{display:flex;align-items:center;min-height:60px;gap:10px;font-size:15px;line-height:1.4;margin:0;padding:8px 0;color:white}
+.push-row+.push-row,.push-card>button{border-top:1px solid #303037}
+.push-panel .push-main{padding:0 0 10px}
+.push-icon{display:inline-flex;flex:none;color:#a5a5b0}
+.push-icon svg{width:21px;height:21px}
+.push-main .push-icon svg{width:26px;height:26px}
+.push-row .push-icon:last-child,.connected .push-icon,.push-panel .connected small{color:#59d99b}
+.push-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.push-copy small,.push-panel details,.push-panel p{display:block;color:#a5a5b0;font-size:13px;font-weight:400;margin:3px 0}
+.push-panel p:empty{display:none}
+.push-panel .push-row input{appearance:none;flex:none;width:42px;height:24px;min-height:0;padding:3px;background:#39393f;border:0;border-radius:20px;margin:0;cursor:pointer;box-sizing:border-box}
+.push-panel .push-row input:checked{background:#c91e33}
+.push-panel .push-row input:before{display:block;content:"";width:18px;height:18px;background:white;border-radius:50%}
+.push-panel .push-row input:checked:before{transform:translateX(18px)}
+.push-card button{color:#ff858d;width:100%;justify-content:space-between;font-size:14px}
+.push-panel .push-test{background:#c91e33;border-radius:14px;justify-content:center;padding:12px;font-size:16px;font-weight:bold}
+.push-test .push-icon{color:white}
+.push-panel summary{cursor:pointer;padding:12px 0}
+.club-banner{position:fixed;inset:calc(12px + env(safe-area-inset-top)) 12px auto;margin:auto;max-width:560px;z-index:99999;background:#19191d;border:1px solid #303037;border-radius:14px;display:flex;align-items:start;box-shadow:0 8px 24px #0007}
+.club-banner button:first-child{display:grid;grid-template-columns:38px minmax(0,1fr);padding:14px 0 14px 12px;flex:1;font-size:15px;overflow-wrap:anywhere}
+.club-banner button:last-child{width:48px;justify-content:center;color:#a5a5b0}
+.club-banner button span:first-child{grid-row:1/4;align-self:start;background:#30171d;color:#ff414d;padding:8px;border-radius:10px}
+.club-banner span{color:#a5a5b0}
+.club-banner small{color:#ff858d}

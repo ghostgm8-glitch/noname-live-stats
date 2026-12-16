@@ -1,7 +1,7 @@
-const RELEASE = '3.3.14';
+const RELEASE = '3.3.23';
 const CACHE_PREFIX = 'noname-public-shell-';
 const SHELL = './index.html';
-const INTEGRITY = {"./index.html":"ef2609dabd2c0332d53185bd7bdb10eae93964ad3b0f5c49bbf184aa6c673df6","./npr-engine.js?v=3.3.14":"f67c9b4fb2f5c06258215a2738ce35096fb91790674967f9c2841887decface6","./npr-ui.js?v=3.3.14":"46c8ab94e3597074a80d9bc3dad32f1c2772157a6318128bd34d77884486c3e3","./npr.css?v=3.3.14":"ceae960a098d5481e6e2ce6824ca7b5356aa8e78e69f2736a7c98d5ffde5692c","./home-ui.js?v=3.3.14":"97ca18829169b20fcb30a9c717faf661b7eab0bb893fd2cb5d0093464b7bb875","./premium-ui.js?v=3.3.14":"70ae7adfe19567c44b343c2d20828e93dedb01f42ca267a4a1004154d47aabfc","./highlights-ui.js?v=3.3.14":"c7e627eef217adafa90d1048e8126a529d02006b4221a785ac15e6106dc729c1","./highlights.css?v=3.3.14":"fe1f37f4a5ce35ffee99f0a9d3bf6e18deca8e73b600a624d38261b2347ffb3d","./club-account.js?v=3.3.14":"84c32da99f3daa3f0e0a878bdff9381e6b5541cc33de110c762727ac421448c3","./club-account.css?v=3.3.14":"e262d0c05a0c01ea8eb8226da596103ea0d8629c8ef45346087e76b0ac2e8180","./club-web-push.js?v=3.3.14":"5d25235f047975469374ae5f15311ed3ef5d579d326088c75dab6363d99d6ce3","./pwa-install.js?v=3.3.14":"f28ddc726a04b178c2217577754556415200e99d159f9a3bc1c066060e2e2246","./mobile.css?v=3.3.14":"c7fe61450a11cfd10c6986bc3d0efeea68d2936a02ce6edfb6d35e0ffe8e1c6b","./personal-center.js?v=3.3.14":"5cf4e57be13b2c903c3aaba8e467f83980e17523ea3e6a23eded39e8139f4458","./personal-center.css?v=3.3.14":"6343ee364a4cfa66061d40829939b4698c2dc76906f8d39c9b961e9d5d8c3e4c","./releases.json?v=3.3.14":"c0fca256562525a34872e233337beff0afb585b24306206f2fedf2522dbff2c4","./manifest.webmanifest?v=3.3.14":"153bff9af1b0f849fbe072e4927af2284f29948503965ff78a10aecb45959f59","./icons/icon-192.png?v=3.3.14":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.3.14":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.3.14":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.3.14":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.3.14":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
+const INTEGRITY = {"./index.html":"3e5d830d6e31e2353cf0b96143fc1987a575555d86edf05916c3b8c217ddefc4","./npr-engine.js?v=3.3.23":"f67c9b4fb2f5c06258215a2738ce35096fb91790674967f9c2841887decface6","./npr-ui.js?v=3.3.23":"46c8ab94e3597074a80d9bc3dad32f1c2772157a6318128bd34d77884486c3e3","./npr.css?v=3.3.23":"ceae960a098d5481e6e2ce6824ca7b5356aa8e78e69f2736a7c98d5ffde5692c","./home-ui.js?v=3.3.23":"97ca18829169b20fcb30a9c717faf661b7eab0bb893fd2cb5d0093464b7bb875","./premium-ui.js?v=3.3.23":"2aadf678d45a2cfa6f1c3928c470ad08bd7d4aefd4e28e67a668c78d1a4d643c","./highlights-ui.js?v=3.3.23":"c7e627eef217adafa90d1048e8126a529d02006b4221a785ac15e6106dc729c1","./highlights.css?v=3.3.23":"fe1f37f4a5ce35ffee99f0a9d3bf6e18deca8e73b600a624d38261b2347ffb3d","./club-account.js?v=3.3.23":"d296c7bf172548f7a43a8f280f82b9322cd381519b8ee50cdf1a0aa34b2dc3e3","./club-account.css?v=3.3.23":"2c20e3cad31e171c283183eda0d2ee98a46382c563d9f440f94f8d0f93dc4c0f","./club-web-push.js?v=3.3.23":"376a21a937b49735f7de1161bf9207f27309368ca7626e155e3b162542fc5781","./pwa-install.js?v=3.3.23":"f28ddc726a04b178c2217577754556415200e99d159f9a3bc1c066060e2e2246","./mobile.css?v=3.3.23":"c7fe61450a11cfd10c6986bc3d0efeea68d2936a02ce6edfb6d35e0ffe8e1c6b","./personal-center.js?v=3.3.23":"5cf4e57be13b2c903c3aaba8e467f83980e17523ea3e6a23eded39e8139f4458","./personal-center.css?v=3.3.23":"6343ee364a4cfa66061d40829939b4698c2dc76906f8d39c9b961e9d5d8c3e4c","./releases.json?v=3.3.23":"10e19cbf87ce3da14b01b8749054a23c73a9218faba81b161535bbc225c34830","./manifest.webmanifest?v=3.3.23":"fdb6d2e2307164d67efb307eb5f2490991144ac6f98676066a42048815e08350","./icons/icon-192.png?v=3.3.23":"0e4f4924dec7042caa0e40f032b7c48fa2b0207bbb8d127e70b79e0a55eec6c0","./icons/icon-512.png?v=3.3.23":"78b569bcdc04dcc21737010f1b354fcc7b5b3ee3daf254b1228cdc5f355c229b","./icons/icon-512-maskable.png?v=3.3.23":"a3ae3d31b4db8593a71807b2aa59dd16dd7ab8a748b0af7dc3ec8928be0a715c","./icons/apple-touch-icon.png?v=3.3.23":"fb0b6f1405435f6fefb7ccba1fa83a075a2ea209fbc525961c797a9e217756a2","./icons/favicon.png?v=3.3.23":"3aa018cc4fb48fdd89e6540246b6462224117183a57f309c2b03811122cc8ba7"};
 const STATIC = ['./icons/noname-mark.png', './icons/notification-badge.png'];
 const CACHE_NAME = CACHE_PREFIX + RELEASE + '-' + INTEGRITY[SHELL].slice(0, 12);
 const urls = new Map([...Object.keys(INTEGRITY), ...STATIC].map(path => [new URL(path, self.registration.scope).href, path]));
@@ -111,15 +111,18 @@ self.addEventListener('push',event=>{
   if(typeof id!=='string'||!noticeIds.test(id))return;
   event.waitUntil((async()=>{
     if(!await currentPushBinding(binding))return;
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:false});
+    const focused=windows.find(client=>client.focused&&client.visibilityState==='visible');
+    // Keep userVisibleOnly delivery even when a client is focused.
     await Promise.all([
     self.registration.showNotification(typeof preview?.title==='string' && preview.title.length<=100 ? preview.title : 'NoName LIVE STATS',{
       body:typeof preview?.body==='string' && preview.body.length<=240 ? preview.body : 'Открой приложение, чтобы посмотреть новое уведомление.',
       icon:new URL('./icons/icon-192.png?v='+RELEASE,self.registration.scope).href,
       badge:new URL('./icons/notification-badge.png',self.registration.scope).href,
-      tag:'noname-'+id,data:{id,binding},
+      tag:'noname-'+id,data:{id,binding},timestamp:Date.now(),
+      ...(focused?{silent:true}:{}),
     }),
-    self.clients.matchAll({type:'window',includeUncontrolled:false})
-      .then(clients=>clients.forEach(client=>client.postMessage({type:'CLUB_NOTICE',id}))),
+    Promise.resolve(windows.forEach(client=>client.postMessage({type:'CLUB_NOTICE',id,foreground:client===focused}))),
     ]);
   })().catch(()=>{}));
 });
