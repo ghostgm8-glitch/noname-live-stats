@@ -13,7 +13,15 @@ async function run(){
   let gatewayCalls=0,blocked=0;
   let directOffline=true;
   const errors=[];
-  page.on('pageerror',()=>errors.push('page'));
+  page.on('pageerror',e=>{errors.push('page');console.log('page error',e.name,e.stack?.match(/:\d+:\d+/)?.[0])});
+  const kind=req=>new URL(req.url()).hostname.split('.')[0];
+  page.on('requestfailed',r=>console.log('failed',kind(r),r.failure()?.errorText?.split(' ')[0]));
+  page.on('response',r=>{if(kind(r.request())==='functions')console.log('yc',r.status(),!!r.headers()['x-noname-gateway'])});
+  page.on('console',m=>{if(m.type()==='error')console.log('console',/integrity|CORS|Content Security Policy|Failed to load|blocked/i.exec(m.text())?.[0])});
+  const ready=async()=>{
+    try{await page.locator('#seasonStatus[data-state=ready]').waitFor({state:'attached',timeout:45000})}
+    catch(e){console.log('diagnosis',blocked,gatewayCalls,await page.evaluate(()=>[document.querySelector('#seasonStatus')?.dataset.state,window.NoNameNetwork?.status().id]));throw e}
+  };
   // Serve the packaged candidate locally to an empty browser context. Never use live credentials.
   await context.route('**/*',route=>{
     const req=route.request(),url=new URL(req.url());
@@ -39,14 +47,14 @@ async function run(){
     return route.abort();
   });
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
-  await page.locator('#seasonStatus[data-state=ready]').waitFor({state:'attached',timeout:45000});
+  await ready();
   const getRoute=()=>page.evaluate(()=>window.NoNameNetwork.status().id);
   assert.equal(await getRoute(),'yc');
   assert.ok(blocked>0&&gatewayCalls>=9);
   console.log('No direct connection or backup: season ready, gateway calls',gatewayCalls);
   const old=blocked;
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('#seasonStatus[data-state=ready]').waitFor({state:'attached',timeout:45000});
+  await ready();
   assert.equal(blocked,old);
   directOffline=false;
   await page.evaluate(()=>window.NoNameNetwork.check());
