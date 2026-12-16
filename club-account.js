@@ -385,13 +385,13 @@
         own=value.account?.status==='active'&&value.account.player_id?value:null;
         profileState=own?'active':'limited';
         limitedStatus=accountStatus[value.account?.status==='active'&&!own?'unlinked':value.account?.status]||'Доступ ограничен';
-        if(!own)renderBadge(0);
+        if(!own){clearBanners();renderBadge(0);if(activeDialog?.querySelector('.push-card,.club-notices'))activeDialog.close();}
         if(pending?.closest('dialog')?.open)showCabinet(value,pending);
         if(own){
           void poll(true);
           void readShared();
           dismissReadPush();
-          void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{});
+          void global.NoNameClubWebPush?.reconcile(privateRequest).catch(()=>{pushIssue='Ошибка обновления подписки';});
         }else clearShared();
         identityChanged();
       }catch(error){
@@ -509,7 +509,7 @@
       }));
     }
     const banners=[],shown=new Set();
-    let banner,started=Date.now();
+    let banner,started=Date.now(),pushIssue="";
     function displayBanner(){
       if(banner||!banners.length||!own||document.hidden)return;
       const item=banners.shift(),node=make('aside','','club-banner');banner=node;
@@ -527,7 +527,7 @@
       (activeDialog?.open?activeDialog:document.body).append(node);setTimeout(dismiss,5000);
     }
     function clearBanners(){
-      banners.length=0;shown.clear();banner?.remove();banner=null;started=Date.now();
+      pushIssue="";banners.length=0;shown.clear();banner?.remove();banner=null;started=Date.now();
     }
     async function poll(force=false){
       if(!own||document.hidden||(!force&&Date.now()-lastPoll<30000))return;
@@ -774,13 +774,15 @@
           try{
             const sent=await device('test_device');
             if(sent.limited){result.textContent='Повтори через минуту';return;}
+            test.dataset.notice=sent.id;test.dataset.confirmed='';
             result.textContent='В очереди отправки';
             for(const ms of [2000,4000,8000,16000,30000]){
               await new Promise(resolve=>setTimeout(resolve,ms));
               if(!panel.open)return;
               const {test:t}=await device('devices');
               if(t?.id!==sent.id)continue;
-              result.textContent=report(t);last.textContent='Последний тест · '+date(t.at)+' · '+report(t);
+              if(!test.dataset.confirmed)result.textContent=report(t);
+              last.textContent='Последний тест · '+date(t.at)+' · '+report(t);
               if(!['queued','sending','retry','pending'].includes(t.state))break;
             }
           }catch{result.textContent='Не удалось подтвердить отправку. Проверь подключение.';}
@@ -792,11 +794,25 @@
         diag.append(make('summary','Диагностика'),make('p','Поддержка · '+(push.supported()?'есть':'нет')),
           make('p','Разрешение · '+({granted:'дано',denied:'заблокировано',default:'не запрошено'}[global.Notification?.permission]||'—')),
           make('p','Сервер доступен · '+(current?'есть регистрация':'нет регистрации')),last);
-        body.append(diag);
+        const issue=make('p','Последняя ошибка · '+(pushIssue||'—'));
+        diag.append(issue);body.append(diag);
+        const receipt=event=>{
+          if(event.data?.type==='CLUB_PUSH_ERROR')issue.textContent='Ошибка показа системного уведомления';
+          if(event.data?.type==='CLUB_NOTICE'&&!event.data.open&&event.data.id===test.dataset.notice){
+            result.textContent='Получение подтверждено браузером';
+            test.dataset.confirmed='yes';
+          }
+        };
+        navigator.serviceWorker?.addEventListener('message',receipt);
+        panel.addEventListener('close',()=>navigator.serviceWorker?.removeEventListener('message',receipt),{once:true});
         const sync=async()=>{
           if(!panel.open||document.hidden||body.querySelector('[data-pref]:disabled'))return;
           try{
-            const latest=await api('preferences');
+            const [latest,inventory,state]=await Promise.all([api('preferences'),device('devices'),push.localStatus()]);
+            const keys=items=>items.map(d=>d.id).sort().join();
+            if(panel.open&&(keys(data.devices)!==keys(inventory.devices)||state!==local)){
+              void settings(manage,back);return;
+            }
             if(panel.open)for(const el of body.querySelectorAll('[data-pref]'))if(!el.disabled&&typeof latest[el.dataset.pref]==='boolean')el.checked=latest[el.dataset.pref];
           }catch{note.textContent='Не удалось обновить настройки.';}
         };
@@ -836,6 +852,8 @@
       session=next;own=null;profileState=session?'loading':'guest';revision++;clearShared();renderBadge(0);activeDialog?.close();identityChanged();void loadCabinet();
     });
     navigator.serviceWorker?.addEventListener('message',e=>{
+      if(e.data?.type==='CLUB_RENEW'&&own)void global.NoNameClubWebPush?.reconcile(privateRequest,true).catch(()=>{pushIssue='Ошибка обновления подписки';});
+      if(e.data?.type==='CLUB_PUSH_ERROR')pushIssue='Ошибка показа системного уведомления';
       if(e.data?.type==='CLUB_NOTICE'&&e.data.foreground&&own&&document.hasFocus()&&uuid.test(e.data.id)){
         const id=e.data.id,account=session?.logicalId;
         void privateRequest('notifications',{operation:'peek',id}).then(async ({result})=>{

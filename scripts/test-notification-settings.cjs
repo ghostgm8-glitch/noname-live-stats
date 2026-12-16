@@ -142,9 +142,34 @@ async function main(){
     await page.locator('.club-notice').first().waitFor();await capture('inbox');
     await page.keyboard.press('Escape');
     notices[0]={...notices[0],read_at:null,category:'team',title:'Опубликован результат матча',body:'NoName — Пантеон · 6:4'};
-    await page.evaluate(id=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'CLUB_NOTICE',id,foreground:true}})),noticeId);
+    // Exercise the real worker and IndexedDB, replacing only the push provider and OS surfaces.
+    const worker=context.serviceWorkers()[0];
+    await worker.evaluate(async id=>{
+      const endpoint='https://fcm.googleapis.com/fcm/send/fixture';
+      self.registration.pushManager.getSubscription=async()=>({endpoint});
+      self.displayed=[];
+      self.registration.showNotification=async(title,options)=>{self.displayed.push({title,options});};
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
+      const binding=btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+      self.simulate=async(valid=true)=>{
+        const event=new PushEvent('push',{data:JSON.stringify({id,binding:valid?binding:'x'.repeat(43)})});
+        const work=[];
+        event.waitUntil=promise=>work.push(promise);
+        self.dispatchEvent(event);await Promise.all(work);
+      };
+      await pushState(true);
+      await self.simulate(false);
+    },noticeId);
+    assert.equal(await worker.evaluate(()=>self.displayed.length),0);
+    await worker.evaluate(()=>self.simulate());
+    assert.equal(await worker.evaluate(()=>self.displayed.length),1);
     await page.locator('.club-banner').waitFor({timeout:4000});if(process.env.CAPTURE)await page.locator('.club-banner').screenshot({path:process.env.CAPTURE+'/banner.png'});
     await page.getByRole('button',{name:'Закрыть уведомление'}).click();
+    await page.close();
+    await worker.evaluate(()=>self.simulate());
+    assert.equal(await worker.evaluate(()=>self.displayed.length),2,'background worker calls OS API after tab closes');
+    await worker.evaluate(async()=>{await pushState(false);await self.simulate();});
+    assert.equal(await worker.evaluate(()=>self.displayed.length),2,'logout prevents delivery');
     assert.deepEqual(pageErrors,[]);
     console.log('PASS notification settings, 6 widths, device manager, foreground banner');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

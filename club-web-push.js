@@ -53,7 +53,7 @@
       const failed='Браузер не завершил подключение уведомлений. Проверь интернет и повтори попытку.';
       const currentSubscription=()=>browserTimeout(reg.pushManager.getSubscription(),failed);
       let existing=await currentSubscription();
-      if(existing&&!optedIn()){
+      if(existing&&(!optedIn()||(existing.expirationTime&&existing.expirationTime<=Date.now()))){
         const removalFailed='Не удалось отключить предыдущую подписку. Повтори попытку.';
         await browserTimeout(existing.unsubscribe(),removalFailed);
         if(await currentSubscription())throw new Error(removalFailed);
@@ -145,13 +145,12 @@
     return settings(root,request,true);
   }
   let lastCheck=0;
-  async function reconcile(request) {
-    if(!supported()||Date.now()-lastCheck<30000||!optedIn())return;
+  async function reconcile(request,renew=false) {
+    if(!supported()||(!renew&&Date.now()-lastCheck<30000)||!optedIn())return;
     lastCheck=Date.now();
     if(Notification.permission!=='granted'){await disconnect(request);return;}
     const config=await request('push_config');
     if(config.public_key&&optedIn())await subscribe(request,config.public_key,true);
-    else await disconnect(request);
   }
   async function dismissRead(request,confirmedId){
     if(!supported())return;

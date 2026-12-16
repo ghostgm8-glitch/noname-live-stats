@@ -51,7 +51,7 @@ async function run(){
         const data = input.action==='signin'?{session:'sealed-fixture',expires_at:Math.floor(Date.now()/1000)+3600}
           :input.action==='profile'?{account:{status:state,player_id:profile.id,player_name:profile.name,photo:asset},
             email,debt:{rubles:debt}}
-          :input.action==='notifications'?{result:input.operation==='count'?2:input.operation==='preferences'?{}:[]}
+          :input.action==='notifications'?{result:input.operation==='count'?2:input.operation==='preferences'?{}:input.operation==='devices'?{devices:[]}:[]}
           :input.action==='player_preference'?{result:{revision:1,value:['last','season']}}
           :input.action==='push_config'?{public_key:null}:{ok:true};
         return route.fulfill({json:data,headers});
@@ -203,7 +203,8 @@ async function run(){
     await exact(page,'Закрыть').click();
     await center.getByRole('button',{name:/Уведомления/}).click();
     await exact(page,'Настройки уведомлений').click();
-    await page.getByText('Результаты команды',{exact:true}).waitFor();
+    await page.getByRole('switch',{name:'Результаты матчей'}).waitFor();
+    await exact(page,'Назад').click();
     await exact(page,'Закрыть').click();
 
     for(const value of [0,null]){
