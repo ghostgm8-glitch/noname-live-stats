@@ -35,6 +35,12 @@ const server=createServer((req,res)=>{
   await context.route('https://**.supabase.co/**',async route=>{
    const request=route.request();
    const url=new URL(request.url());
+   if(url.pathname==='/rest/v1/rpc/match_event_order'){
+    assert.equal(request.method(),'POST');
+    assert.equal(request.headers().authorization,undefined);
+    assert.ok(pub.some(row=>row.match.id===request.postDataJSON().p_match)||winterData?.matches.some(row=>row.match.id===request.postDataJSON().p_match));
+    return route.fulfill({json:{}});
+   }
    if(['/rest/v1/rpc/highlights_videos','/rest/v1/rpc/highlights_match_chances','/rest/v1/rpc/studio_media_list'].includes(url.pathname)){
     assert.equal(request.method(),'POST');
     assert.equal(request.headers().authorization,undefined);
