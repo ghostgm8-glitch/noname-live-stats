@@ -55,6 +55,28 @@ async function run(){
  const controller=new AbortController();controller.abort();calls=[];
  await assert.rejects(net.request(base+path,{signal:controller.signal}));assert.equal(calls.length,0);
  assert.ok(!JSON.stringify(storage).includes('fixture'));
+
+ // Auth calls must use the selected route once, including refresh and logout.
+ down='direct';net.reset('auto');calls=[];
+ for(const [suffix,body] of [['token?grant_type=password','{"email":"fixture@example.invalid","password":"fixture"}'],['token?grant_type=refresh_token','{"refresh_token":"fixture"}'],['logout','{}']]){
+   const before=calls.length;
+   await net.request(base+'/auth/v1/'+suffix,{...opts,body});
+   const writes=calls.slice(before).filter(c=>c.method==='POST');
+   assert.equal(writes.length,1);assert.equal(writes[0].yc,true);
+   assert.equal(writes[0].packet.path,'/auth/v1/'+suffix);
+   assert.equal(writes[0].packet.body,body);
+ }
+ for(const suffix of ['token?grant_type=password','token?grant_type=refresh_token','logout']){
+   calls=[];failWrite=true;
+   await assert.rejects(net.request(base+'/auth/v1/'+suffix,opts));
+   assert.equal(calls.filter(c=>c.method==='POST').length,1);
+ }
+ failWrite=false;
+ // A forbidden authenticated read is not a network failure.
+ status=403;calls=[];
+ assert.equal((await net.request(base+path,{headers:opts.headers})).status,403);
+ assert.equal(calls.length,1);
+ status=200;
  console.log('PASS fallback, forced direct, cooldown, expiry, auth, cancellation, no replay, single-flight and status codes');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
