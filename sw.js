@@ -53,6 +53,8 @@ self.addEventListener('fetch', event => {
   const scope = new URL(self.registration.scope);
   // Only immutable public SFL thumbnails. Never intercept private or signed media.
   const relative=url.pathname.slice(scope.pathname.length);
+  // Network diagnostics must always use the live page outside the shell cache.
+  if (/^(?:gateway-check|session-check|yc-session)\.(?:js|html)$/.test(relative)) return;
   if(request.destination==='image'&&!url.search&&url.pathname.startsWith(scope.pathname)&&
      /^public-sfl\/(?:team\/\d+\/logo|player\/\d+\/photo)\/[a-f0-9]{8,}(?:_\d+x\d+)?\.(?:jpg|jpeg|png|webp)$/.test(relative)){
     event.respondWith((async()=>{
