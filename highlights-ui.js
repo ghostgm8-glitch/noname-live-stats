@@ -361,9 +361,10 @@
       for (const group of groups) group.querySelector('.timeline-empty')?.remove();
       eventFilter.field.addEventListener('change', update);
       update();
-      const [videos, chances] = await Promise.allSettled([
+      const [videos, chances, order] = await Promise.allSettled([
         catalogue({ p_match: match.id, p_sort: 'minute' }),
         request('/rest/v1/rpc/highlights_match_chances', { p_match_id: match.id }),
+        request('/rest/v1/rpc/match_event_order', { p_match: match.id }),
       ]);
       if (!groups[0].isConnected) return;
       const clips = videos.status === 'fulfilled' ? videos.value : [];
@@ -383,9 +384,28 @@
         row.append(make('b', known ? chance.minute + '′' : '—', 'event-minute'), detail);
         group.append(row);
       }
+      const orders=order.status==='fulfilled'?order.value:{};
+      const rank=row=>{
+        const ids=orders?.[row.dataset.minute];
+        const i=Array.isArray(ids)?ids.indexOf(row.dataset.eventId):-1;
+        return i<0?Infinity:i;
+      };
+      let home=0,away=0;
+      const complete=groups.some(g=>g.dataset.complete==='true');
       for (const group of groups) {
-        const rows = [...group.querySelectorAll('[data-event-kind]')].sort((a,b) => Number(a.dataset.minute) - Number(b.dataset.minute));
+        const rows = [...group.querySelectorAll('[data-event-kind]')].sort((a,b) =>
+          Number(a.dataset.minute) - Number(b.dataset.minute) || rank(a)-rank(b));
+        const unresolved=new Set(rows.filter(r=>r.dataset.eventKind==='goal'&&!Number.isFinite(rank(r))).map(r=>r.dataset.minute));
         for (const row of rows) {
+          if(row.dataset.eventKind==='goal'){
+            if(row.classList.contains('home-goal'))home++;
+            if(row.classList.contains('away-goal'))away++;
+            if(!unresolved.has(row.dataset.minute)){
+              row.querySelector('[data-unknown-order]')?.remove();
+              const score=row.querySelector('.event-score');
+              if(complete&&score)score.textContent=home+':'+away;
+            }
+          }
           const clip = byEvent.get(row.dataset.eventId);
           if (clip) {
             row.setAttribute('data-event-video','');

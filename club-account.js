@@ -769,13 +769,35 @@
         const result=make('p');result.setAttribute('role','status');
         const report=t=>!t?'':['delivered','submitted','accepted'].includes(t.state)?'Передано сервису доставки':
           ['queued','sending','retry','pending'].includes(t.state)?'В очереди отправки':'Не удалось отправить уведомление';
+        const recent=new Set();
+        const inspect=async(id,delay)=>{
+          if(!panel.open||test.dataset.notice!==id)return;
+          let status='Проверка активных уведомлений недоступна';
+          try{
+            const registration=await navigator.serviceWorker.getRegistration();
+            const tag='noname-'+id;
+            const active=await registration.getNotifications({tag});
+            status=active.some(item=>item.tag===tag)?'В списке браузера':'Нет в списке браузера';
+          }catch{}
+          if(panel.open&&test.dataset.notice===id){
+            checks.get(delay).textContent=status+' через '+delay+' с';
+          }
+        };
+        const received=id=>{
+          if(!id||test.dataset.notice!==id||test.dataset.confirmed)return;
+          test.dataset.confirmed='yes';
+          result.textContent='Браузер принял запрос на показ. Видимость в шторке можно проверить только на устройстве.';
+          for(const delay of checks.keys())setTimeout(()=>inspect(id,delay),1000*delay);
+        };
         const test=button('Отправить тестовое уведомление',async()=>{
           test.disabled=true;result.textContent='Отправка…';
+          test.dataset.notice='';
+          for(const row of checks.values())row.textContent='';
           try{
             const sent=await device('test_device');
             if(sent.limited){result.textContent='Повтори через минуту';return;}
             test.dataset.notice=sent.id;test.dataset.confirmed='';
-            result.textContent='В очереди отправки';
+            result.textContent='В очереди отправки';if(recent.has(sent.id))received(sent.id);
             for(const ms of [2000,4000,8000,16000,30000]){
               await new Promise(resolve=>setTimeout(resolve,ms));
               if(!panel.open)return;
@@ -795,12 +817,16 @@
           make('p','Разрешение · '+({granted:'дано',denied:'заблокировано',default:'не запрошено'}[global.Notification?.permission]||'—')),
           make('p','Сервер доступен · '+(current?'есть регистрация':'нет регистрации')),last);
         const issue=make('p','Последняя ошибка · '+(pushIssue||'—'));
+        const checks=new Map([[1,make('p')],[5,make('p')]]);
+        diag.append(...checks.values());
+        if(/Android/i.test(navigator.userAgent))diag.append(make('p','Если шторка пуста, проверь разрешения уведомлений в Android для установленной PWA и браузера, а также уведомления сайта в браузере.'));
         diag.append(issue);body.append(diag);
         const receipt=event=>{
           if(event.data?.type==='CLUB_PUSH_ERROR')issue.textContent='Ошибка показа системного уведомления';
-          if(event.data?.type==='CLUB_NOTICE'&&!event.data.open&&event.data.id===test.dataset.notice){
-            result.textContent='Получение подтверждено браузером';
-            test.dataset.confirmed='yes';
+          if(event.data?.type==='CLUB_NOTICE'&&!event.data.open&&uuid.test(event.data.id)){
+            recent.add(event.data.id);
+            if(recent.size>16)recent.delete(recent.values().next().value);
+            received(event.data.id);
           }
         };
         navigator.serviceWorker?.addEventListener('message',receipt);

@@ -47,6 +47,7 @@ async function main() {
       assert.equal(request.headers().authorization, undefined);
       const data = request.postDataJSON();
       const url = new URL(request.url());
+      if (url.pathname.endsWith('match_event_order')) return route.fulfill({ status:200,headers,json:{8:['00000000-0000-4000-8000-000000000009',chance]} });
       if (url.pathname.endsWith('highlights_match_chances')) return route.fulfill({ status: 200, headers, json: [
         { id: chance, match_id: match, minute: 8, player_name: 'Игрок момента' },
         { id: '00000000-0000-4000-8000-000000000009', match_id: match, minute: 8, player_name: 'Другой игрок момента' },
@@ -73,6 +74,7 @@ async function main() {
       await hl.loadMatch(document.querySelector('#match'), { id: match });
     }, { api, match });
     const order = await page.locator('#match [data-event-kind]').evaluateAll(rows => rows.map(row => row.dataset.eventKind));
+    assert.equal(await page.locator('#match [data-event-kind="chance"]').last().getAttribute('data-event-id'),chance);
     assert.deepEqual(order, ['goal', 'chance', 'chance', 'card']);
     assert.deepEqual(sign, [], 'video must not be signed before opening it');
     const screenshots = process.env.HIGHLIGHTS_SCREENSHOTS;

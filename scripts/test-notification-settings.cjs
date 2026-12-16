@@ -44,7 +44,7 @@ async function main(){
     let accountStatus='active';
     let accountDebt=2000;
     let failExchange=false;
-    await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', route=>{
+    await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**', async route=>{
       const request=route.request(), uri=new URL(request.url());
       const headers={'access-control-allow-origin':home,'access-control-allow-headers':'apikey, content-type',
         'access-control-allow-methods':'GET, POST, OPTIONS'};
@@ -65,6 +65,13 @@ async function main(){
           return route.fulfill({json:{result:homePreference},headers});
         }
         if(body.action==='notifications'){
+          if(body.operation==='test_device'){
+            await page.evaluate(id=>{
+              window.presentedNotificationTags.add('noname-'+id);
+              navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'CLUB_NOTICE',id}}));
+            },noticeId);
+            return route.fulfill({json:{result:{id:noticeId}},headers});
+          }
           if(body.operation==='devices')return route.fulfill({json:{result:{devices:registrations}},headers});
           if(body.operation==='mute_device'){
             registrations.splice(registrations.findIndex(d=>d.id===body.id),1);
@@ -149,6 +156,12 @@ async function main(){
       if(width===390||width===1280)await capture('settings-'+width);
     }
     await page.setViewportSize({width:390,height:844});
+    await page.locator('.push-test').click();
+    await page.getByText('Диагностика',{exact:true}).click();
+    await page.getByText('В списке браузера через 1 с',{exact:true}).waitFor({timeout:4000});
+    await page.evaluate(()=>window.presentedNotificationTags.clear());
+    await page.getByText('Нет в списке браузера через 5 с',{exact:true}).waitFor({timeout:6500});
+    await page.getByText('Диагностика',{exact:true}).click();
     const videosToggle=page.getByRole('switch',{name:'Новые видео'});
     await videosToggle.focus();await page.keyboard.press('Space');
     await page.getByText('Не удалось сохранить изменение.',{exact:false}).waitFor();
@@ -176,8 +189,8 @@ async function main(){
       self.registration.showNotification=async(title,options)=>{self.displayed.push({title,options});};
       const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
       const binding=btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
-      self.simulate=async(valid=true)=>{
-        const event=new PushEvent('push',{data:JSON.stringify({id,binding:valid?binding:'x'.repeat(43)})});
+      self.simulate=async(valid=true,preview)=>{
+        const event=new PushEvent('push',{data:JSON.stringify({id,preview,binding:valid?binding:'x'.repeat(43)})});
         const work=[];
         event.waitUntil=promise=>work.push(promise);
         self.dispatchEvent(event);await Promise.all(work);
@@ -199,11 +212,13 @@ async function main(){
     await page.locator('#clubBell').click();
     await page.waitForFunction(tag=>!window.presentedNotificationTags.has(tag),tag,{timeout:5000});
     assert.ok(notices[0].read_at,'tray cleanup follows confirmed read');
+    await worker.evaluate(()=>self.simulate(true,{title:'Уведомления подключены'}));
+    assert.equal(await worker.evaluate(()=>self.displayed.at(-1).options.silent),undefined);
     await page.close();
     await worker.evaluate(()=>self.simulate());
-    assert.equal(await worker.evaluate(()=>self.displayed.length),2,'background worker calls OS API after tab closes');
+    assert.equal(await worker.evaluate(()=>self.displayed.length),3,'background worker calls OS API after tab closes');
     await worker.evaluate(async()=>{await pushState(false);await self.simulate();});
-    assert.equal(await worker.evaluate(()=>self.displayed.length),2,'logout prevents delivery');
+    assert.equal(await worker.evaluate(()=>self.displayed.length),3,'logout prevents delivery');
     assert.deepEqual(pageErrors,[]);
     console.log('PASS notification settings, 6 widths, device manager, foreground banner');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
