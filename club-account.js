@@ -856,12 +856,11 @@
       if(e.data?.type==='CLUB_PUSH_ERROR')pushIssue='Ошибка показа системного уведомления';
       if(e.data?.type==='CLUB_NOTICE'&&e.data.foreground&&own&&document.hasFocus()&&uuid.test(e.data.id)){
         const id=e.data.id,account=session?.logicalId;
-        void privateRequest('notifications',{operation:'peek',id}).then(async ({result})=>{
+        void privateRequest('notifications',{operation:'peek',id}).then(({result})=>{
           const item=result.find(x=>x.id===id);
           if(!item||item.kind==='test'||item.read_at||account!==session?.logicalId||!own||shown.has(id)||!document.hasFocus())return;
           shown.add(id);banners.push(item);displayBanner();
-          const reg=await navigator.serviceWorker.getRegistration();
-          for(const n of await reg?.getNotifications({tag:'noname-'+id})||[])n.close();
+          // Only a confirmed read or device disconnect should clear the tray entry.
         }).catch(()=>{});
       }
       if(e.data?.type==='CLUB_NOTICE'){if(e.data.open&&uuid.test(e.data.id))void inbox(e.data.id);else void poll(true);}

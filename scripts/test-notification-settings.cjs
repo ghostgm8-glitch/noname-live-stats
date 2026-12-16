@@ -166,7 +166,7 @@ async function main(){
     await page.getByRole('button',{name:'Уведомления 1'}).click();
     await page.locator('.club-notice').first().waitFor();await capture('inbox');
     await page.keyboard.press('Escape');
-    notices[0]={...notices[0],read_at:null,category:'team',title:'Опубликован результат матча',body:'NoName — Пантеон · 6:4'};
+    notices[0]={...notices[0],read_at:null,kind:'announcement',category:'announcement',title:'Сообщение администратора',body:'Тестовая запись',route:{type:'message'}};
     // Exercise the real worker and IndexedDB, replacing only the push provider and OS surfaces.
     const worker=context.serviceWorkers()[0];
     await worker.evaluate(async id=>{
@@ -186,10 +186,19 @@ async function main(){
       await self.simulate(false);
     },noticeId);
     assert.equal(await worker.evaluate(()=>self.displayed.length),0);
+    const tag='noname-'+noticeId;
+    await page.evaluate(tag=>window.presentedNotificationTags.add(tag),tag);
     await worker.evaluate(()=>self.simulate());
     assert.equal(await worker.evaluate(()=>self.displayed.length),1);
+    assert.equal(await worker.evaluate(()=>self.displayed[0].options.tag),tag);
+    assert.equal(await worker.evaluate(()=>self.displayed[0].options.silent),true);
     await page.locator('.club-banner').waitFor({timeout:4000});if(process.env.CAPTURE)await page.locator('.club-banner').screenshot({path:process.env.CAPTURE+'/banner.png'});
     await page.getByRole('button',{name:'Закрыть уведомление'}).click();
+    assert.ok(await page.evaluate(tag=>window.presentedNotificationTags.has(tag),tag),'dismissing the banner must leave the unread notification in the tray');
+    assert.equal(notices[0].read_at,null);
+    await page.locator('#clubBell').click();
+    await page.waitForFunction(tag=>!window.presentedNotificationTags.has(tag),tag,{timeout:5000});
+    assert.ok(notices[0].read_at,'tray cleanup follows confirmed read');
     await page.close();
     await worker.evaluate(()=>self.simulate());
     assert.equal(await worker.evaluate(()=>self.displayed.length),2,'background worker calls OS API after tab closes');
