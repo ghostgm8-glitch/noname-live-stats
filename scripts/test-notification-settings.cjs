@@ -32,6 +32,8 @@ async function main(){
         }));
     });
     const requests=[];
+    let videos=true,failPreference=true;
+    const registrations=['Android','Android · PWA','Windows · Chrome'].map((label,i)=>({label,id:String(i),is_current:i===1}));
     const noticeId='c94cca58-2e6f-4f48-a7f9-e379bc118f23';
     const matchId='4c13b70f-7198-5ad6-9d0a-a2c97ee81ff5';
     const sentAt='2026-10-10T18:00:00Z';
@@ -63,8 +65,16 @@ async function main(){
           return route.fulfill({json:{result:homePreference},headers});
         }
         if(body.action==='notifications'){
-          if(body.operation==='devices')return route.fulfill({json:{result:{devices:['Android','Android · PWA','Windows · Chrome'].map((label,i)=>({label,id:String(i),is_current:i===1}))}},headers});
-          if(body.operation==='preferences')return route.fulfill({json:{result:{new_videos:true}},headers});
+          if(body.operation==='devices')return route.fulfill({json:{result:{devices:registrations}},headers});
+          if(body.operation==='mute_device'){
+            registrations.splice(registrations.findIndex(d=>d.id===body.id),1);
+            return route.fulfill({json:{result:true},headers});
+          }
+          if(body.operation==='preferences'&&body.key==='new_videos'){
+            if(failPreference){failPreference=false;return route.fulfill({status:503,json:{code:'unavailable'},headers});}
+            videos=body.value;
+          }
+          if(body.operation==='preferences')return route.fulfill({json:{result:{new_videos:videos}},headers});
           const item=notices.find(row=>row.id===body.id);
           if(body.operation==='open'&&item)item.read_at??=sentAt;
           if(body.operation==='read_all')notices.forEach(row=>{row.read_at??=sentAt;});
@@ -90,7 +100,7 @@ async function main(){
             opponent:'Соперник',status:'completed',is_published:true,home_score:2,away_score:1}],
           players:[{id:'one',name:'Игрок NoName',is_active:true}],
           match_players:[{match_id:matchId,player_id:'one',position:'att'}],
-          player_match_stats:[{match_id:matchId,player_id:'one',goals:1,passes:10,accurate_passes:9}],
+          player_match_stats:[{match_id:matchId,player_id:'one',goals:1,assists:0,passes:10,accurate_passes:9}],
         };
         return route.fulfill({json:sample[table]??[],headers});
       }
@@ -115,7 +125,11 @@ async function main(){
     await page.getByRole('button',{name:'Войти',exact:true}).click();
     await page.getByRole('heading',{name:'Личный кабинет'}).waitFor();
     await page.getByRole('dialog',{name:'Личный кабинет'}).getByText('Аккаунт активен',{exact:true}).waitFor();
-    const capture=async name=>{if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/'+name+'.png'});};
+    const capture=async name=>{if(process.env.CAPTURE){
+        const panel=page.locator('dialog[open]').last();
+        await panel.evaluate(el=>Promise.all(el.getAnimations().map(anim=>anim.finished)));
+        await page.screenshot({path:process.env.CAPTURE+'/'+name+'.png'});
+      }};
     await page.getByRole('button',{name:'Настройки уведомлений',exact:true}).click();
     await page.locator('.push-test').waitFor();
     assert.equal(await page.getByRole('switch').count(),9);
@@ -135,8 +149,19 @@ async function main(){
       if(width===390||width===1280)await capture('settings-'+width);
     }
     await page.setViewportSize({width:390,height:844});
+    const videosToggle=page.getByRole('switch',{name:'Новые видео'});
+    await videosToggle.focus();await page.keyboard.press('Space');
+    await page.getByText('Не удалось сохранить изменение.',{exact:false}).waitFor();
+    assert.ok(await videosToggle.isChecked());
+    await videosToggle.click();
+    await page.waitForFunction(()=>!document.querySelector('[data-pref=new_videos]').disabled);
+    assert.equal(videos,false);
     await page.getByRole('button',{name:'Управление устройствами'}).click();
     await page.getByText('Регистрации аккаунта').waitFor();await capture('devices');
+    page.once('dialog',popup=>popup.accept());
+    await page.getByRole('button',{name:'Отключить',exact:true}).last().click();
+    await page.waitForFunction(()=>document.querySelectorAll('.push-card .push-row').length===2);
+    assert.equal(registrations.length,2);
     await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Уведомления 1'}).click();
     await page.locator('.club-notice').first().waitFor();await capture('inbox');
