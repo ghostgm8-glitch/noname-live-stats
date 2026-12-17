@@ -1,7 +1,7 @@
 name: Verify and deploy Web/PWA 3.3.26 candidate
 on:
   push:
-    branches: [main, codex/web-network-live-3.3.26]
+    branches: [main, codex/web-network-live-3.3.26, codex/favorite-card-polish-3326]
     paths: ['.github/workflows/deploy-web-network-3326.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-live-3.3.26'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-live-3.3.26' || github.ref == 'refs/heads/codex/favorite-card-polish-3326'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
