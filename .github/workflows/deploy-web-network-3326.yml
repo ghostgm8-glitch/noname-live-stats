@@ -1,7 +1,7 @@
-name: Verify and deploy Web/PWA 3.3.26 candidate
+name: Verify and deploy Web/PWA 3.3.26 stable
 on:
   push:
-    branches: [main, codex/web-network-live-3.3.26]
+    branches: [main]
     paths: ['.github/workflows/deploy-web-network-3326.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-live-3.3.26'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-stable-3.3.26'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -21,21 +21,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Require exact candidate release and real gateway health
+      - name: Require exact stable release and real gateway health
         run: |
           node <<'JS'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const network=fs.readFileSync('network.js','utf8');
-          assert.match(network,/\?tag=candidate'/);
-          assert.ok(!network.includes('?tag=stable'));
+          assert.match(network,/\?tag=stable'/);
+          assert.ok(!network.includes('?tag=candidate'));
           assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.3\.26';$/m);
           (async()=>{
-            const r=await fetch('https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate',{headers:{Origin:'https://noname-stats.ru'},signal:AbortSignal.timeout(12000),redirect:'error'});
+            const r=await fetch('https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=stable',{headers:{Origin:'https://noname-stats.ru'},signal:AbortSignal.timeout(12000),redirect:'error'});
             assert.equal(r.status,200);
             assert.equal(r.headers.get('x-noname-gateway'),'3.3.26');
             assert.equal(r.headers.get('access-control-allow-origin'),'https://noname-stats.ru');
             const d=await r.json();assert.equal(d.version,'3.3.26');assert.equal(d.target,true);assert.equal(d.status,200);
-            console.log('Verified candidate gateway and CORS');
+            console.log('Verified stable gateway and CORS');
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           JS
       - run: node scripts/test-network.cjs
