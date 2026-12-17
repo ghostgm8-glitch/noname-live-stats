@@ -16,5 +16,21 @@
 </section>
 <p id="status" role="status">Входить заново не нужно. Проверка не меняет настройки и не продлевает сессию.</p>
 <button type="button" disabled>Проверить сессию</button>
+<h1>Проверка входа через Yandex Cloud</h1>
+<p>Только для выделенного тестового аккаунта футболиста. Будет создана отдельная сессия: вход, чтение профиля, обновление токена, чтение настройки и выход. Данные и текущая сессия PWA не меняются. Тест не сохраняет пароль и токены в хранилище браузера. Выполнять только на noname-stats.ru.</p>
+<form id="yc-auth-form" method="post" autocomplete="off">
+<p><label for="yc-auth-email">E-mail тестового аккаунта</label><br><input id="yc-auth-email" type="email" required maxlength="254" autocomplete="off"></p>
+<p><label for="yc-auth-password">Пароль тестового аккаунта</label><br><input id="yc-auth-password" type="password" required maxlength="128" autocomplete="off"></p>
+<button type="submit" id="yc-auth-submit" disabled>Проверить вход и выход</button>
+</form>
+<section aria-live="polite">
+<h2>Версия шлюза</h2><output id="yc-auth-health">Ожидание</output>
+<h2>Вход</h2><output id="yc-auth-signin">Ожидание</output>
+<h2>Чтение профиля</h2><output id="yc-auth-read">Ожидание</output>
+<h2>Обновление сессии</h2><output id="yc-auth-refresh">Ожидание</output>
+<h2>Чтение после обновления</h2><output id="yc-auth-reread">Ожидание</output>
+<h2>Выход из тестовой сессии</h2><output id="yc-auth-signout">Ожидание</output>
+</section>
+<p id="yc-auth-status" role="status">Тест запускается только по твоему действию.</p>
 <a href="/">На главную</a>
 </main><script src="yc-session.js"></script></html>
