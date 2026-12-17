@@ -42,7 +42,8 @@ async function run(){
         if(data.headers.authorization||data.method!=='GET'||!data.path.startsWith('/rest/v1/'))return route.abort();
       }else if(req.method()!=='GET')return route.abort();
       gatewayCalls++;
-      return route.continue({url:yc});
+      assert.equal(req.url(),yc,'Published client must use candidate without test URL rewriting');
+      return route.continue();
     }
     return route.abort();
   });
