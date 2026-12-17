@@ -289,6 +289,25 @@ const server=createServer((req,res)=>{
   await page.reload();
   await page.locator('[data-tab=home]').click();
   await page.locator('#favoriteHome').waitFor();
+  const favoriteCard=page.locator('#favoriteHome');
+  assert.equal(await favoriteCard.locator('.npr-panel').count(),0,'Favorite card must not nest another panel');
+  assert.equal(await favoriteCard.locator('.favorite-identity').count(),1);
+  for(const width of [320,360,390,430,768,1300]){
+    await page.setViewportSize({width,height:850});
+    const layout=await favoriteCard.evaluate(card=>{
+      const row=card.querySelector('.favorite-identity'), avatar=card.querySelector('.favorite-avatar'), name=card.querySelector('.favorite-name'), rating=card.querySelector('.favorite-rating');
+      const [a,n,r]=[avatar,name,rating].map(x=>x.getBoundingClientRect());
+      return {overlap:a.right>n.left+1||n.right>r.left+1,overflow:row.scrollWidth>row.clientWidth+1, border:getComputedStyle(row).borderLeftWidth, radius:getComputedStyle(avatar).borderRadius, rows:card.querySelectorAll('.npr-metric').length};
+    });
+    assert.deepEqual(layout,{overlap:false,overflow:false,border:'0px',radius:'50%',rows:2},width+' compact favorite card');
+  }
+  await favoriteCard.locator('.favorite-identity').click();
+  await page.locator('[data-npr-favorite]').waitFor();
+  assert.equal(await page.locator('[data-npr-field=player]').inputValue(),provisional.id);
+  await page.locator('[data-tab=home]').click();
+  await page.setViewportSize({width:390,height:850});
+  await favoriteCard.screenshot({path:join(screenshotDir,'Favorite-Home-Compact.png')});
+
   for(const width of [320,360,390,430,768,1300]){
    await page.setViewportSize({width,height:850});
    await page.locator('html').evaluate(node=>node.style.fontSize='21px');

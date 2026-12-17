@@ -165,9 +165,15 @@
       const last = season.chronological ? rows.at(-1).breakdown?.rating : null;
       const mean = n.calculateSeasonNPR(rows).mean;
       const form = n.calculateRollingForm(rows,{last:5},season.chronological);
-      node.innerHTML = panel('Избранный футболист', assets.portrait(favorite) +
-        button('npr-player',favorite,season.players.get(favorite)) + ratingMetric('Средний рейтинг',mean) +
-        ratingMetric('Последнее участие',last) + ratingMetric('Текущая форма',form?.mean));
+      const name = season.players.get(favorite);
+      const portrait = assets.portrait(favorite) || global.NoNamePresentation.icon('person');
+      const count = form?.played ? form.rated + ' из ' + form.played : '';
+      node.innerHTML = '<h2>Избранный футболист</h2>' +
+        '<button type="button" class="favorite-identity" data-npr-player="' + escape(favorite) + '" aria-label="' + escape('Открыть профиль: '+name) + '">' +
+        '<span class="favorite-avatar" aria-hidden="true">' + portrait + '</span>' +
+        '<span class="favorite-name">' + escape(name) + '</span>' +
+        '<span class="favorite-rating"><b style="color:' + n.getNPRColor(mean) + '">' + number(mean) + '</b><small>Средний рейтинг</small></span></button>' +
+        ratingMetric('Последнее участие',last) + ratingMetric('Текущая форма',form?.mean,count);
     }
 
     function defaultState() {

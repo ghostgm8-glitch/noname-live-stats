@@ -194,3 +194,20 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 
 /* Compact rating identity and bounded progress on narrow screens. */
 .app .npr-panel{min-width:0;max-width:100%}.app .npr-rating-table{width:100%;max-width:100%;table-layout:fixed}.app .npr-rating-table th,.app .npr-rating-table td{min-width:0;padding:6px 3px;white-space:normal}.npr-rank-identity{display:flex;align-items:center;gap:6px;min-width:0}.npr-rank-identity button{min-width:0;flex:1}.npr-rank-identity .sfl-portrait{width:28px;height:28px;flex-shrink:0}.app .npr-rating-table progress{display:block;width:100%;min-width:0;max-width:100%}.app .npr-rating-table th[scope=row] small{display:block;overflow-wrap:anywhere}.app .npr-rating-table td{font-variant-numeric:tabular-nums}.app .npr-rating-table thead th{overflow-wrap:anywhere}
+
+/* Favorite home card: one panel, full-width profile action, aligned NPR metrics. */
+#favoriteHome { min-width:0; font-variant-numeric:tabular-nums; }
+#favoriteHome h2 { margin:0 0 8px; }
+.app #favoriteHome .favorite-identity { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-width:0; min-height:48px; margin:0; padding:4px 0 8px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; text-align:left; }
+#favoriteHome .favorite-identity:focus-visible { outline:2px solid #FF414D; outline-offset:2px; }
+#favoriteHome .favorite-avatar { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--panel2); color:var(--muted); }
+#favoriteHome .favorite-avatar .sfl-portrait { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+#favoriteHome .favorite-avatar svg { width:22px; height:22px; }
+#favoriteHome .favorite-name { min-width:0; overflow-wrap:anywhere; white-space:normal; color:var(--text); font-size:.9rem; font-weight:700; line-height:1.25; }
+#favoriteHome .favorite-rating { display:grid; justify-items:end; gap:2px; min-width:0; text-align:right; }
+#favoriteHome .favorite-rating b { font-size:1.15rem; line-height:1.1; font-weight:800; }
+#favoriteHome .favorite-rating small, #favoriteHome .npr-metric small { display:block; font-size:.68rem; line-height:1.2; color:var(--muted); }
+#favoriteHome .npr-metric { gap:8px; align-items:center; border-color:var(--line); padding:8px 0; font-size:.9rem; }
+#favoriteHome .npr-metric > span { color:var(--muted); }
+#favoriteHome .npr-metric b { font-weight:800; }
+@media(max-width:360px) { .app #favoriteHome .favorite-identity { grid-template-columns:36px minmax(0,1fr) auto; gap:7px; } #favoriteHome .favorite-avatar { width:36px;height:36px; } #favoriteHome .favorite-rating small { max-width:70px;white-space:normal; } }
