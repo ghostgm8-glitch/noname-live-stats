@@ -64,6 +64,64 @@ async function gatewayAuth(browser,home){
   }finally{await context.close()}
 }
 
+
+async function candidateDiagnostic(browser){
+  const site='https://noname-stats.ru';
+  const context=await browser.newContext({serviceWorkers:'block'});
+  try{
+    await context.addInitScript(()=>localStorage.setItem('noname.club.session.v1','existing-pwa-fixture'));
+    await context.route(site+'/**',async route=>{
+      const file=new URL(route.request().url()).pathname.slice(1);
+      if(!['yc-session.html','yc-session.js','connection.css'].includes(file))return route.abort();
+      return route.fulfill({body:await readFile(path.join(root,file)),contentType:mime[path.extname(file).slice(1)]});
+    });
+    let version='3.3.26',refreshFailure=false;
+    const calls=[];
+    await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**',r=>r.abort('failed'));
+    await context.route('https://functions.yandexcloud.net/**',route=>{
+      const headers={'access-control-allow-origin':site,'access-control-expose-headers':'x-noname-gateway','x-noname-gateway':version};
+      const req=route.request();
+      assert.equal(new URL(req.url()).searchParams.get('tag'),'candidate');
+      if(req.method()==='GET')return route.fulfill({json:{target:true,status:200,version},headers});
+      const packet=req.postDataJSON();
+      assert.equal(packet.path,'/functions/v1/club-web-account');
+      const body=JSON.parse(packet.body);calls.push(body);
+      const expires_at=Math.floor(Date.now()/1000)+3600;
+      if(body.action==='signin')return route.fulfill({json:{session:'test-sealed-old',expires_at},headers});
+      if(body.action==='profile')return route.fulfill({json:{account:{status:'active',player_id:'fixture'}},headers});
+      if(body.action==='refresh')return refreshFailure?route.abort('failed'):route.fulfill({json:{session:'test-sealed-new',expires_at},headers});
+      if(body.action==='player_preference')return route.fulfill({json:{result:{revision:1}},headers});
+      if(body.action==='signout')return route.fulfill({json:{ok:true},headers});
+      throw Error('Unexpected candidate diagnostic action');
+    });
+    const page=await context.newPage();
+    await page.goto(site+'/yc-session.html');
+    const start=async()=>{
+      await page.getByLabel('E-mail тестового аккаунта',{exact:true}).fill('fixture@example.invalid');
+      await page.getByLabel('Пароль тестового аккаунта',{exact:true}).fill('fixture-password');
+      await page.getByRole('button',{name:'Проверить вход и выход'}).click();
+      await page.locator('#yc-auth-status').getByText(/Все этапы пройдены|Проверка не завершена/).waitFor();
+      assert.equal(await page.locator('#yc-auth-password').inputValue(),'');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),'existing-pwa-fixture');
+    };
+    await start();
+    assert.match(await page.locator('#yc-auth-status').innerText(),/Все этапы пройдены/);
+    assert.deepEqual(calls.map(x=>x.action),['signin','profile','refresh','player_preference','signout']);
+    assert.equal(calls.at(-1).session,'test-sealed-new');
+    assert.equal(await page.getByText('test-sealed-new',{exact:false}).count(),0);
+    calls.length=0;version='3.3.25';
+    await start();
+    assert.match(await page.locator('#yc-auth-health').innerText(),/Версия шлюза не подтверждена/);
+    assert.equal(calls.length,0);
+    calls.length=0;version='3.3.26';refreshFailure=true;
+    await start();
+    assert.match(await page.locator('#yc-auth-status').innerText(),/Проверка не завершена. Тестовая сессия закрыта/);
+    assert.deepEqual(calls.map(x=>x.action),['signin','profile','refresh','signout']);
+    assert.equal(calls.at(-1).session,'test-sealed-old');
+    console.log('PASS candidate diagnostic isolated session, version gate, refresh no replay and cleanup');
+  }finally{await context.close()}
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const home='http://127.0.0.1:'+server.address().port;
@@ -317,6 +375,7 @@ async function main(){
     assert.deepEqual(pageErrors,[]);
     console.log('PASS Web Club: private cabinet, visible-only notification reads, push routing, account switching, logout and static-only cache');
     await gatewayAuth(browser,home);
+    await candidateDiagnostic(browser);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
