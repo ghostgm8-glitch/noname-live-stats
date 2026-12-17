@@ -3,7 +3,7 @@
   'use strict';
   function create(send,store,now=Date.now){
     const origin='https://odswnpydcbkqveqyulbi.supabase.co';
-    const gateway='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=stable';
+    const gateway='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate';
     const health='/rest/v1/seasons?select=id&is_published=eq.true&limit=1';
     const key='sb_publishable_-eNnjcWWTKXthDAdEm52WQ_XiT3Ipme';
     const ttl=300000, names={direct:'Напрямую',yc:'Yandex Cloud',auto:'Автоматически'};
