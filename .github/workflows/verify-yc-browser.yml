@@ -1,0 +1,25 @@
+name: Check Yandex candidate with direct reads offline
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/network-3.3.26]
+    paths: ['scripts/test-yc-browser.cjs','.github/workflows/verify-yc-browser.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/package-pages.cjs public
+      - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
+      - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/test-yc-browser.cjs
+        env:
+          NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright

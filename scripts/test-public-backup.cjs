@@ -32,6 +32,7 @@ const server = http.createServer((request,response)=>{
     page.on('pageerror',e=>errors.push(e.message));
     let offline=false;
     let state='blocked', reads=0;
+    await context.route('https://functions.yandexcloud.net/**',route=>route.abort());
     await context.route('https://**.supabase.co/**',route=>{
       const url=new URL(route.request().url()),table=url.pathname.split('/').pop();
       if(state==='blocked'||state==='partial'&&table==='match_goals')return route.abort();

@@ -14,6 +14,114 @@ const server=createServer(async (req,res)=>{
     res.writeHead(200,{'content-type':mime[path.extname(name).slice(1)]||'application/octet-stream'}).end(data);
   }catch{res.writeHead(404).end();}
 });
+
+async function gatewayAuth(browser,home){
+  const context=await browser.newContext({viewport:{width:393,height:852},serviceWorkers:'block'});
+  try{
+    const actions=[];
+    const expiry=()=>Math.floor(Date.now()/1000)+3600;
+    await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**',r=>r.abort('failed'));
+    await context.route('https://functions.yandexcloud.net/**',route=>{
+      const headers={'access-control-allow-origin':home,'access-control-expose-headers':'x-noname-gateway','x-noname-gateway':'3.3.26'};
+      const req=route.request();
+      if(req.method()==='GET')return route.fulfill({json:{target:true,status:200,version:'3.3.26'},headers});
+      const packet=req.postDataJSON();
+      if(packet.path!=='/functions/v1/club-web-account')return route.fulfill({json:[],headers});
+      const body=JSON.parse(packet.body);actions.push(body);
+      if(body.action==='signin')return route.fulfill({json:{session:'fixture-gateway-old',expires_at:expiry()},headers});
+      if(body.action==='refresh'){
+        assert.equal(body.session,'fixture-gateway-old');
+        return route.fulfill({json:{session:'fixture-gateway-new',expires_at:expiry()},headers});
+      }
+      if(body.action==='profile')return route.fulfill({json:{account:{status:'active',player_id:'one',player_name:'Игрок NoName'},email:'fixture@example.invalid',debt:{player_id:'one',rubles:0}},headers});
+      if(body.action==='signout')return route.fulfill({json:{ok:true},headers});
+      if(body.action==='player_preference')return route.fulfill({json:{result:{value:null,revision:0}},headers});
+      if(body.action==='notifications')return route.fulfill({json:{result:body.operation==='count'?0:[]},headers});
+      return route.fulfill({json:{result:[]},headers});
+    });
+    const page=await context.newPage();
+    await page.goto(home+'/');
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
+    await page.getByLabel('E-mail',{exact:true}).fill('fixture@example.invalid');
+    await page.getByLabel('Пароль',{exact:true}).fill('fixture-password');
+    await page.getByRole('button',{name:'Войти',exact:true}).click();
+    await page.getByRole('dialog',{name:'Личный кабинет'}).getByText('Аккаунт активен',{exact:true}).waitFor();
+    assert.equal(actions.filter(r=>r.action==='signin').length,1);
+    assert.equal(await page.evaluate(()=>window.NoNameNetwork.status().id),'yc');
+    await page.evaluate(()=>{
+      const k='noname.club.session.v1',s=JSON.parse(localStorage.getItem(k));
+      s.expires_at=1;localStorage.setItem(k,JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('noname.club.session.v1'))?.session==='fixture-gateway-new');
+    assert.equal(actions.filter(r=>r.action==='refresh').length,1);
+    await page.getByRole('button',{name:'Профиль',exact:true}).click();
+    await page.getByRole('dialog',{name:'Личный кабинет'}).getByText('Аккаунт активен',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Выйти из аккаунта',exact:true}).click();
+    await page.waitForFunction(()=>localStorage.getItem('noname.club.session.v1')===null);
+    assert.deepEqual(actions.filter(r=>r.action==='signout').map(r=>r.session),['fixture-gateway-new']);
+    console.log('PASS real Web account UI signin, single refresh and signout with direct route blocked and simulated Yandex gateway');
+  }finally{await context.close()}
+}
+
+
+async function candidateDiagnostic(browser){
+  const site='https://noname-stats.ru';
+  const context=await browser.newContext({serviceWorkers:'block'});
+  try{
+    await context.addInitScript(()=>localStorage.setItem('noname.club.session.v1','existing-pwa-fixture'));
+    await context.route(site+'/**',async route=>{
+      const file=new URL(route.request().url()).pathname.slice(1);
+      if(!['yc-session.html','yc-session.js','connection.css'].includes(file))return route.abort();
+      return route.fulfill({body:await readFile(path.join(root,file)),contentType:mime[path.extname(file).slice(1)]});
+    });
+    let version='3.3.26',refreshFailure=false;
+    const calls=[];
+    await context.route('https://odswnpydcbkqveqyulbi.supabase.co/**',r=>r.abort('failed'));
+    await context.route('https://functions.yandexcloud.net/**',route=>{
+      const headers={'access-control-allow-origin':site,'access-control-expose-headers':'x-noname-gateway','x-noname-gateway':version};
+      const req=route.request();
+      assert.equal(new URL(req.url()).searchParams.get('tag'),'candidate');
+      if(req.method()==='GET')return route.fulfill({json:{target:true,status:200,version},headers});
+      const packet=req.postDataJSON();
+      assert.equal(packet.path,'/functions/v1/club-web-account');
+      const body=JSON.parse(packet.body);calls.push(body);
+      const expires_at=Math.floor(Date.now()/1000)+3600;
+      if(body.action==='signin')return route.fulfill({json:{session:'test-sealed-old',expires_at},headers});
+      if(body.action==='profile')return route.fulfill({json:{account:{status:'active',player_id:'fixture'}},headers});
+      if(body.action==='refresh')return refreshFailure?route.abort('failed'):route.fulfill({json:{session:'test-sealed-new',expires_at},headers});
+      if(body.action==='player_preference')return route.fulfill({json:{result:{revision:1}},headers});
+      if(body.action==='signout')return route.fulfill({json:{ok:true},headers});
+      throw Error('Unexpected candidate diagnostic action');
+    });
+    const page=await context.newPage();
+    await page.goto(site+'/yc-session.html');
+    const start=async()=>{
+      await page.getByLabel('E-mail тестового аккаунта',{exact:true}).fill('fixture@example.invalid');
+      await page.getByLabel('Пароль тестового аккаунта',{exact:true}).fill('fixture-password');
+      await page.getByRole('button',{name:'Проверить вход и выход'}).click();
+      await page.locator('#yc-auth-status').getByText(/Все этапы пройдены|Проверка не завершена/).waitFor();
+      assert.equal(await page.locator('#yc-auth-password').inputValue(),'');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('noname.club.session.v1')),'existing-pwa-fixture');
+    };
+    await start();
+    assert.match(await page.locator('#yc-auth-status').innerText(),/Все этапы пройдены/);
+    assert.deepEqual(calls.map(x=>x.action),['signin','profile','refresh','player_preference','signout']);
+    assert.equal(calls.at(-1).session,'test-sealed-new');
+    assert.equal(await page.getByText('test-sealed-new',{exact:false}).count(),0);
+    calls.length=0;version='3.3.25';
+    await start();
+    assert.match(await page.locator('#yc-auth-health').innerText(),/Версия шлюза не подтверждена/);
+    assert.equal(calls.length,0);
+    calls.length=0;version='3.3.26';refreshFailure=true;
+    await start();
+    assert.match(await page.locator('#yc-auth-status').innerText(),/Проверка не завершена. Тестовая сессия закрыта/);
+    assert.deepEqual(calls.map(x=>x.action),['signin','profile','refresh','signout']);
+    assert.equal(calls.at(-1).session,'test-sealed-old');
+    console.log('PASS candidate diagnostic isolated session, version gate, refresh no replay and cleanup');
+  }finally{await context.close()}
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const home='http://127.0.0.1:'+server.address().port;
@@ -266,6 +374,8 @@ async function main(){
     assert.equal(await page.locator('.club-debt').count(),0);
     assert.deepEqual(pageErrors,[]);
     console.log('PASS Web Club: private cabinet, visible-only notification reads, push routing, account switching, logout and static-only cache');
+    await gatewayAuth(browser,home);
+    await candidateDiagnostic(browser);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

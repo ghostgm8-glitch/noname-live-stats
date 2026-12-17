@@ -32,7 +32,8 @@ const server=createServer((req,res)=>{
   let winterRequest;
   let winterGate;
   let failWinter=false;
-  await context.route('https://**.supabase.co/**',async route=>{
+  await context.route('https://functions.yandexcloud.net/**',route=>route.abort());
+    await context.route('https://**.supabase.co/**',async route=>{
    const request=route.request();
    const url=new URL(request.url());
    if(url.pathname==='/rest/v1/rpc/match_event_order'){

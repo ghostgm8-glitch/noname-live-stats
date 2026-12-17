@@ -158,6 +158,36 @@
         entry('home','Настройки главной','Блоки и их порядок',account.showHomeSettings),
         entry('settings','Настройки аккаунта','Пароль, почта и доступ',account.accountSettings),
       ])]:[]));
+
+    }
+
+    function showNetwork(){
+      const net=global.NoNameNetwork;
+      const body=dialog('Сетевое подключение');
+      const info=make('p'),select=make('select'),details=make('details'),report=make('p','','pc-secondary');
+      info.setAttribute('role','status');
+      select.setAttribute('aria-label','Режим подключения');
+      for(const id of ['auto','yc','direct'])select.add(new Option(net.names[id],id));
+      const refresh=async(mode)=>{
+        if(mode)net.reset(mode);
+        info.textContent='Проверяем подключение…';
+        select.disabled=check.disabled=reset.disabled=true;
+        try{render(await net.check())}finally{select.disabled=check.disabled=reset.disabled=false}
+      };
+      const check=button('Проверить подключение',()=>refresh(),'push-test');
+      const reset=button('Восстановить автоматический режим',()=>refresh('auto'));
+      const copy=button('Копировать отчёт',async()=>{
+        try{await navigator.clipboard.writeText(info.textContent+'\n'+report.textContent);copy.textContent='Скопировано'}
+        catch{copy.textContent='Выдели текст отчёта вручную'}
+      });
+      const render=state=>{
+        info.textContent=state.summary;select.value=state.mode;report.textContent=state.report;
+        reset.hidden=state.mode==='auto';copy.textContent='Копировать отчёт';
+      };
+      select.onchange=()=>refresh(select.value);
+      details.append(make('summary','Диагностика'),report,copy);
+      body.classList.add('pc-network');body.append(info,select,check,reset,details);
+      render(net.status());
     }
 
     async function share() {
@@ -289,6 +319,7 @@
     const updateStatus=make('p','','pc-secondary pc-inline-status');updateStatus.id='pwaMoreStatus';updateStatus.setAttribute('role','status');
     const shareStatus=make('p','','pc-secondary pc-inline-status');shareStatus.setAttribute('role','status');
     const app=section('Приложение',[
+      entry('settings','Сетевое подключение','Режим и диагностика сети',showNetwork),
       install,entry('share','Поделиться приложением','Ссылка на NoName LIVE STATS',()=>void share()),shareStatus,
       check,apply,updateStatus,entry('clock','История обновлений','Новые возможности и исправления',()=>void showHistory()),
       entry('message','Обратная связь','Сообщить об ошибке или предложить улучшение',showFeedback),
