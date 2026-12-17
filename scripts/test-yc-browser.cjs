@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const origin='https://noname-stats.ru';
 const base='https://odswnpydcbkqveqyulbi.supabase.co';
-const yc='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate';
+const yc='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=stable';
 async function run(){
  const browser=await chromium.launch();
  try{
@@ -42,7 +42,7 @@ async function run(){
         if(data.headers.authorization||data.method!=='GET'||!data.path.startsWith('/rest/v1/'))return route.abort();
       }else if(req.method()!=='GET')return route.abort();
       gatewayCalls++;
-      assert.equal(req.url(),yc,'Published client must use candidate without test URL rewriting');
+      assert.equal(req.url(),yc,'Published client must use stable without test URL rewriting');
       return route.continue();
     }
     return route.abort();
