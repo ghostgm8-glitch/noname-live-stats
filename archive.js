@@ -15,7 +15,10 @@ const signed=x=>(x>0?'+':'')+fmt(x);
 function build(m,roster,stats,team,cards,names){
  const arc=m.source_payload?.archive;
  if(historical(m.season_id)&&(!arc||arc.batch!=='nn-2526-v1'))throw Error('Нет метаданных архива');
- const protocol=m.source_payload?.sfl_2526;
+ const source=m.source_payload?.sfl_2526;
+ const owner=m.source_payload?.owner_2526;
+ const decision=arc&&source&&owner?.protocolId===source.code?owner:null;
+ const protocol=decision?.protocol?{...source,...decision.protocol}:source;
  const verified=protocol?.score?.[0]===m.home_score&&protocol?.score?.[1]===m.away_score;
  const conflict=!verified&&arc?.score_status?.startsWith('conflict');
  const score=conflict?{}:{scored:m.home_score,against:m.away_score,difference:m.home_score-m.away_score,
@@ -30,7 +33,10 @@ function build(m,roster,stats,team,cards,names){
    else if(k==='yellow'||k==='red')v[k]=cards.filter(c=>c.team==='noname'&&c.player_id===id&&c.card_type===k).length;
    else v[k]=st?.[k]??null;
   }
-  if(protocol&&!protocol.review.includes(id)){
+  const correction=decision?.players?.[id];
+  if(Number.isInteger(correction?.assists))v.assists=correction.assists;
+  const participation=correction?.participation??meta?.participation;
+  if(protocol&&!protocol.review.includes(id)&&participation!=='bench'){
    const list=protocol.cards[id]||[];
    for(const [key,kind] of [['yellow','ycard'],['red','rcard']]){
     const n=list.filter(x=>x===kind).length;
@@ -40,9 +46,9 @@ function build(m,roster,stats,team,cards,names){
   if(pos!=='gk')v.saves=null;
   if(pos==='gk')v.keeperErrors=v.errors;
   if(v.goals!=null&&v.assists!=null)v.ga=v.goals+v.assists;
-  return {id,pos,name:names.get(id)||id,v,pending:meta?.participation==='review'};
+  return {id,pos,name:names.get(id)||id,v,bench:participation==='bench',pending:participation==='review'};
  });
- const valid=rows.filter(r=>!r.pending),v={...score};
+ const valid=rows.filter(r=>!r.bench&&!r.pending),v={...score};
  for(const k of Object.keys(actions)){
   if(!arc&&team?.[k]!=null){v[k]=team[k];continue;}
   const applicable=valid.filter(r=>['keeperErrors','saves'].includes(k)?r.pos==='gk':!arc||r.pos!=='gk'||['passes','accurate_passes','assists','errors','successful_dribbles'].includes(k));
@@ -77,7 +83,7 @@ async function read(db,season,admin=false){
  return ms.map(m=>{const take=a=>a.filter(r=>r.match_id===m.id);return build(m,take(line),take(stats),take(team)[0],take(cards),names)});
 }
 function series(games,id,pos){
- return games.flatMap(g=>id?g.rows.filter(r=>!r.pending&&r.id===id&&(!pos||pos===r.pos)).map(r=>({...r,g})):[{v:g.v,g}]);
+ return games.flatMap(g=>id?g.rows.filter(r=>!r.bench&&!r.pending&&r.id===id&&(!pos||pos===r.pos)).map(r=>({...r,g})):[{v:g.v,g}]);
 }
 function metric(rows,k,mode){
  const pair=rates[k];
@@ -99,7 +105,7 @@ function period(all,key,custom=[]){
 }
 const scoreText=g=>g.conflict?'Счёт на проверке':g.m.home_score+':'+g.m.away_score;
 const title=g=>'№'+g.m.source_match_no+' · '+g.m.opponent;
-const sorted=(games,pos)=>[...new Map(games.flatMap(g=>g.rows.filter(r=>!r.pending&&(!pos||pos===r.pos)).map(r=>[r.id,r]))).values()].sort((a,b)=>Object.keys(positions).indexOf(a.pos)-Object.keys(positions).indexOf(b.pos)||a.name.localeCompare(b.name,'ru'));
+const sorted=(games,pos)=>[...new Map(games.flatMap(g=>g.rows.filter(r=>!r.bench&&!r.pending&&(!pos||pos===r.pos)).map(r=>[r.id,r]))).values()].sort((a,b)=>Object.keys(positions).indexOf(a.pos)-Object.keys(positions).indexOf(b.pos)||a.name.localeCompare(b.name,'ru'));
 function screen(all,seasons,current,page,state={},blocks){
  const out=[],add=(type,label,value,options,color)=>out.push({type,label,value,options,color});
  const heading=t=>add('heading',t),note=t=>add('note',t),row=(t,v,c)=>add('row',t,v,null,c);
@@ -159,15 +165,16 @@ function screen(all,seasons,current,page,state={},blocks){
     if(doc.mvp)row('Лучший игрок СФЛ',doc.mvp.join(' · '),'#E6BD71');
     if(!doc.goalsComplete)note('Число голов в ленте СФЛ расходится с итогом. Для статистики использован итог матча.');
     if(doc.duplicateCards)note('В ленте есть повторяющиеся события. Требуется сверка.');
-    if(doc.unmatched.length)note('Есть только в клубном источнике: '+doc.unmatched.join(', '));
+    if(doc.unmatched.length)note('По данным клуба в матче участвовал '+doc.unmatched.join(', ')+'. В заявке СФЛ отсутствует.');
    }else if(g.arc?.unassigned_goals)note('Один гол без подтверждённого автора.');
    if(state.tab==='events'){
     if(!doc?.events?.length)note('Официальные события не подтверждены.');
     for(const [min,side,type,name,own] of doc?.events||[]){
-     row(min+'′ · '+(side?g.m.opponent:'NoName')+' · '+(own?'Автогол':({goal:'Гол',ycard:'ЖК',rcard:'КК'})[type]),name||'—');
+     row(min+'′ · '+(side?g.m.opponent:'NoName')+' · '+(own?'Автогол':({goal:'Гол',missed_penalty:'Нереализованный пенальти',ycard:'ЖК',rcard:'КК'})[type]),name||'—');
     }
    }
    else if(state.tab==='players')for(const r of g.rows){
+    if(r.bench){row(r.name,'В заявке · не выходил','#A5A5B0');continue;}
     button('detail',r.name+' · '+positions[r.pos]+(r.pending?' · участие на проверке':' ›'),state.detail===r.id?'':r.id,colors[r.pos]);
     if(state.detail===r.id&&!r.pending)stats([r],true);
    }
