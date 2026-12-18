@@ -150,7 +150,7 @@
     let records = [];
     let histories = [];
     let savedScroll = 0;
-    let mountHistoryChart;
+    let mountHistoryChart, selectPoint;
     let chartObserver;
     let comparisonGroupsClosed = [];
     let comparisonScroll = 0;
@@ -201,6 +201,55 @@
       render(); showFavorite();
     }
 
+    function calculation(score) {
+      const factors = n.ratingFactors(score);
+      const leading = [...factors.filter(row=>row.contributionUnits>0).slice(0,2),...factors.filter(row=>row.contributionUnits<0).slice(0,2)];
+      const parts = factors.map(part => metric(part.label, signed(part.contribution),
+        'Коэфф. ' + part.weight.toFixed(3).replace('.',',') + ' · Учтено ' + number(part.effective), emphasis(part.contribution))).join('');
+      const primary = leading.map(part => metric(part.label, signed(part.contribution), '', emphasis(part.contribution))).join('');
+      return '<details><summary>Как рассчитана оценка</summary>' + primary + '<details><summary>Полный расчёт</summary>' +
+        metric('База', number(score.base)) + metric('Положительные действия', signed(score.positive)) +
+        metric('Штрафы', signed(-score.penalties)) + metric('Поправка за точность передач', signed(score.adjustment)) +
+        metric('До ограничения', number(score.raw)) + ratingMetric('Итоговый рейтинг', score.rating) +
+        metric('Точность передач', percent(score.passAccuracy)) + metric('Точность ударов', percent(score.shotAccuracy)) +
+        metric('Реализация ударов', percent(score.conversion)) + parts + '</details></details>';
+    }
+
+    // Use the shared band selection with the profile's below-average accent.
+    const historyColor = value => {
+      const [band,,color] = n.nprColor(value);
+      return band === 500 ? '#F1AE68' : color;
+    };
+
+    function selectedMatch(row) {
+      const {match, playerId, position, breakdown} = row;
+      const rating = breakdown?.rating;
+      const [,category] = n.nprColor(rating);
+      const delta = n.calculateMatchDelta(season, row);
+      const {home_score: home, away_score: away} = match;
+      const played = home != null && away != null;
+      const tone = !played || home === away ? 'var(--npr-muted)' : home > away ? '#59D99B' : '#FF858D';
+      const result = !played ? '—' : home === away ? 'Ничья' : home > away ? 'Победа' : 'Поражение';
+      const title = match.source_match_no == null ? '' : ' · №' + escape(match.source_match_no);
+      return `<article class="npr-selection" style="--result:${tone}">
+        <div class="npr-outcome"><b>Выбранный матч${title}</b><strong>${result}</strong></div>
+        <div class="npr-fixture"><b>NoName</b><strong>${played ? escape(home)+':'+escape(away) : '—'}</strong><b>${escape(match.opponent)}</b></div>
+        <div class="npr-person">
+          <span>${assets.portrait(playerId) || global.NoNamePresentation.icon('person')}</span>
+          <div><b>${escape(season.players.get(playerId))}</b><small class="npr-position-${position}">${position==='gk'?'Вратарь':escape(n.NPR_LABELS[position])}</small></div>
+          <div style="color:${historyColor(rating)}"><strong>${number(rating)}</strong><small>${escape(category)}</small></div>
+        </div>
+        <div class="npr-four">
+          ${metric('К среднему до матча', signed(delta), '', emphasis(delta))}
+          ${metric('К предыдущему матчу', signed(row.delta), '', emphasis(row.delta))}
+          ${metric('Среднее после матча', number(row.mean), '', '', historyColor(row.mean))}
+          ${metric('Место после матча', row.rank ?? '—')}
+        </div>
+        ${breakdown ? calculation(breakdown) : ''}
+        <div class="npr-links">${button('npr-player',playerId,'Рейтинг игрока ›')}${button('npr-match',match.id,'Открыть матч ›')}</div>
+      </article>`;
+    }
+
     function ratingCard(row, compact = false) {
       if (!row.breakdown) return note('Оценка недоступна');
       const match = row.match;
@@ -208,21 +257,11 @@
       const name = season.players.get(row.playerId);
       const [, category, color] = n.nprColor(score.rating);
       const delta = n.calculateMatchDelta(season, row);
-      const factors = n.ratingFactors(score);
-      const leading = [...factors.filter(row=>row.contributionUnits>0).slice(0,2),...factors.filter(row=>row.contributionUnits<0).slice(0,2)];
-      const parts = factors.map(part => metric(part.label, signed(part.contribution),
-        'Коэфф. ' + part.weight.toFixed(3).replace('.',',') + ' · Учтено ' + number(part.effective), emphasis(part.contribution))).join('');
-      const primary = leading.map(part => metric(part.label, signed(part.contribution), '', emphasis(part.contribution))).join('');
       return '<article class="npr-panel npr-rating-card"><header>' + assets.portrait(row.playerId) + '<div><b>' + escape(name) + '</b>' +
         '<small class="npr-position-' + row.position + '">' + escape(n.NPR_LABELS[row.position]) + '</small></div>' + assets.crest(match) +
         '<strong style="color:' + color + '">Рейтинг ' + number(score.rating) + '</strong></header>' +
         note(match.opponent + ' · ' + category) + metric('К среднему до матча', signed(delta), '', emphasis(delta)) +
-        '<details><summary>Как рассчитана оценка</summary>' + primary + '<details><summary>Полный расчёт</summary>' +
-        metric('База', number(score.base)) + metric('Положительные действия', signed(score.positive)) +
-        metric('Штрафы', signed(-score.penalties)) + metric('Поправка за точность передач', signed(score.adjustment)) +
-        metric('До ограничения', number(score.raw)) + ratingMetric('Итоговый рейтинг', score.rating) +
-        metric('Точность передач', percent(score.passAccuracy)) + metric('Точность ударов', percent(score.shotAccuracy)) +
-        metric('Реализация ударов', percent(score.conversion)) + parts + '</details></details>' +
+        calculation(score) +
         (compact ? '' : button('npr-player', row.playerId, 'Рейтинг игрока')) + '</article>';
     }
 
@@ -287,12 +326,13 @@
     function history() {
       const points = n.ratingChartHistory(season, state.player, state.scope, state.length);
       const minimum = n.nprSeasonMinimum(season.seasonId, state.scope);
-      const point = points.find(row => row.match.id === state.point);
-      const chartSelector = '<div class="npr-controls">' +
+      const point = points.find(row => row.match.id === state.point) ?? points.at(-1);
+      state.point = point?.match.id ?? '';
+      const chartSelector = '<div class="npr-controls npr-filters">' +
         select('chart', 'Показатель', [['match', 'За матч'], ['mean', 'Среднее'], ['rank', 'Место в рейтинге']], state.chart) +
-        select('length', 'Период графика', [['season','Весь сезон'],['3','Последние 3'],['5','Последние 5'],['10','Последние 10']],state.length) +
+        select('length', 'Период', [['season','Весь сезон'],['3','Последние 3'],['5','Последние 5'],['10','Последние 10']],state.length) +
         select('chartView', 'Вид графика', [['fit','Весь график'],['detail','Подробно']],state.chartView) + '</div>';
-      if (!points.length) return panel('Динамика рейтинга', chartSelector + note('Недостаточно оценок или подтверждённого порядка матчей.'));
+      if (!points.length) return panel('Динамика рейтинга NPR', chartSelector + note('Нет данных NPR за выбранный период или не подтверждён порядок матчей.'));
       const values = points.map(row => state.chart === 'rank' ? row.rank : state.chart === 'mean' ? row.mean : row.breakdown?.rating);
       const rankMax = Math.max(2, ...points.map(row => row.rank ?? 1));
       const detailed = state.chartView === 'detail';
@@ -303,11 +343,22 @@
         const svg = container.querySelector('svg');
         const controls = container.querySelector('.npr-chart-controls');
         const hint = root.querySelector('.npr-chart-hint');
+        const fitName = () => {
+          const person = root.querySelector('.npr-person');
+          person.classList.remove('wide-name');
+          const name = person.children[1];
+          person.classList.toggle('wide-name', name.scrollWidth > name.clientWidth);
+        };
         const draw = viewport => {
-          const layout = n.layoutHistoryChart(values, viewport, detailed, y);
+          fitName();
+          // Leave room for two alternating rows of labels, even at 10,00.
+          const layout = n.layoutHistoryChart(values, Math.max(viewport, 45 + values.length * (values.some(v=>v>=9.995) ? 22 : 19)), detailed, y);
+          const stagger = layout.step < 42;
+          const selected = points.findIndex(row => row.match.id === state.point);
+          controls.querySelectorAll('button').forEach((node,i) => node.setAttribute('aria-pressed', String(i === selected)));
           container.style.width = layout.width + 'px';
           svg.setAttribute('width', layout.width);
-          svg.setAttribute('height', layout.height);
+          svg.setAttribute('height', stagger ? 197 : 180);
           controls.style.left = layout.left + 'px';
           controls.style.right = (layout.width - layout.left - points.length * layout.step) + 'px';
           hint.hidden = detailed || layout.width <= viewport + 1;
@@ -318,19 +369,34 @@
             if (current.y == null || previous?.y == null) return '';
             return '<line x1="' + previous.x + '" x2="' + current.x + '" y1="' + previous.y + '" y2="' + current.y + '" stroke="#FF414D" stroke-width="2"/>';
           }).join('');
-          const marks = layout.points.map(({ x, y: dotY, labelY, matchY }, i) => {
-            const caption = '№' + (points[i].match.source_match_no ?? i + 1);
-            const label = '<text class="npr-chart-match" x="' + x + '" y="' + matchY + '" text-anchor="middle" fill="#A5A5B0" font-size="11">' + escape(caption) + '</text>';
+          const marks = layout.points.map(({ x, y: dotY }, i) => {
+            const active = i === selected;
+            const matchY = stagger && i % 2 ? 192 : 175;
+            // Alternate above/below the local line, leaving the selection ring clear.
+            const nearby = stagger ? layout.points.slice(Math.max(0,i-1),i+2).map(p=>p.y).filter(v=>v!=null) : [dotY];
+            const labelY = stagger && i % 2 ? Math.max(...nearby) + 22 : Math.min(...nearby) - 13;
+            const caption = '№' + (points[i].match.source_match_no ?? '—');
+            const label = '<text class="npr-chart-match" x="' + x + '" y="' + matchY + '" text-anchor="middle" fill="' + (active ? '#fff' : '#A5A5B0') + '" font-weight="' + (active ? 800 : 400) + '" font-size="12">' + escape(caption) + '</text>';
             if (dotY == null) return label;
             const value = values[i];
-            const color = state.chart === 'rank' ? '#E0E0E7' : n.getNPRColor(value);
-            return label + '<circle cx="' + x + '" cy="' + dotY + '" r="4" fill="' + color + '" stroke="' + color + '" stroke-width="2"/>' +
+            const color = state.chart === 'rank' ? '#E0E0E7' : historyColor(value);
+            const ring = active ? '<ellipse cx="'+x+'" cy="'+dotY+'" rx="9" ry="9" fill="#19191D" stroke="'+color+'" stroke-width="2"/>' : '';
+            return label + ring + '<circle cx="' + x + '" cy="' + dotY + '" r="' + (active ? 5 : 4) + '" fill="' + color + '" stroke="' + color + '" stroke-width="2"/>' +
               '<text class="npr-chart-value" x="' + x + '" y="' + labelY + '" text-anchor="middle" fill="' + color +
               '" font-size="12" font-weight="700">' + (state.chart === 'rank' ? value : number(value)) + '</text>';
           }).join('');
           svg.innerHTML = grid + lines + marks;
         };
+        selectPoint = id => {
+          const next = points.find(row => row.match.id === id);
+          if (!next || state.point === id) return;
+          state.point = id;
+          root.querySelector('.npr-selected').innerHTML = selectedMatch(next);
+          draw(scroll.clientWidth);
+        };
         draw(scroll.clientWidth || 280);
+        const active = controls.querySelector('[aria-pressed=true]');
+        if (active && scroll.scrollWidth > scroll.clientWidth) scroll.scrollLeft = active.offsetLeft - scroll.clientWidth/2;
         if (global.ResizeObserver) {
           chartObserver = new global.ResizeObserver(([entry]) => {
             if (entry.contentRect.width > 0) draw(entry.contentRect.width);
@@ -342,16 +408,13 @@
         '<div class="npr-chart-scroll"><div class="npr-chart"><svg aria-hidden="true"></svg><div class="npr-chart-controls">' +
         points.map((row, i) => '<button type="button" data-npr-point="' + escape(row.match.id) + '" aria-label="' +
           escape(row.match.opponent + ' · ' + (state.chart === 'rank' ? row.rank ?? 'без официального места' : number(values[i]))) + '"></button>').join('') + '</div></div></div>';
-      const details = point ? panel('NoName — ' + point.match.opponent,
-        note(dateText(point.match) + (point.match.source_match_no == null ? '' : ' · Матч №' + point.match.source_match_no)) + (point.breakdown?'':metric('Позиция',n.NPR_LABELS[point.position])) + ratingCard(point) + ratingMetric('Среднее после матча', point.mean) +
-        metric('Место после матча', point.rank ?? (minimum > 0 && point.breakdown ? 'До допуска' : 'Без места')) + metric('К предыдущему выступлению', signed(point.delta), '', emphasis(point.delta)) +
-        button('npr-match', point.match.id, 'Открыть матч')) : '';
+      const details = '<div class="npr-selected" aria-live="polite">' + selectedMatch(point) + '</div>';
       const help = state.chart === 'mean' ? note('Среднее за сыгранные матчи с начала сезона.')
         : state.chart === 'rank' && minimum > 0 ? note('Место появляется после допуска в основной рейтинг.') : '';
       const standing = state.chart === 'mean' && n.nprStandings(season, state.scope).get(state.player);
       const admission = standing?.missing > 0 ? note('Сезонный рейтинг предварительный · сыграно ' + standing.played + ' из ' + minimum + ' матчей для допуска.') : '';
-      return panel('Динамика рейтинга', chartSelector + help + admission +
-        (state.chart === 'rank' && values.every(value => value == null) ? note('За выбранный период мест в рейтинге нет.') : '') + chart + n.historySummary(state.chart,values,state.chart==='rank'&&state.length==='season'?n.nprStandings(season,state.scope).get(state.player)?.rank??null:undefined).map(([label,value])=>state.chart==='rank'?metric(label,value??'—'):ratingMetric(label,value)).join('') + details);
+      return panel('Динамика рейтинга NPR', chartSelector + help + admission +
+        (state.chart === 'rank' && values.every(value => value == null) ? note('За выбранный период мест в рейтинге нет.') : '') + chart + '<div class="npr-three">' + n.historySummary(state.chart,values,state.chart==='rank'&&state.length==='season'?n.nprStandings(season,state.scope).get(state.player)?.rank??null:undefined).map(([label,value])=>state.chart==='rank'?metric(label,value??'—'):metric(label.replace(' оценка',''),number(value),'','',historyColor(value))).join('') + '</div>' + details);
     }
 
     function characteristicsHTML(selected, matchIds) {
@@ -524,7 +587,7 @@
 
     function render() {
       chartObserver?.disconnect();
-      mountHistoryChart = undefined;
+      mountHistoryChart = selectPoint = undefined;
       if (!season || (!season.matches.length && !state.player && !season.players.size)) {
         root.innerHTML = panel('Рейтинг игроков', global.NoNamePresentation.empty('chart','Рейтинг пока недоступен','В сезоне ещё нет завершённых матчей.'));
         return;
@@ -565,13 +628,13 @@
       const chart = root.querySelector('.npr-chart-scroll');
       if (chart) {
         mountHistoryChart?.(chart);
-        chart.scrollLeft = scroll;
+        if (scroll) chart.scrollLeft = scroll;
       }
     }
 
     function openProfile(id,tab) {
       if (!season?.players.has(id)) return;
-      if(state.player!==id){state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;state.profileStats='totals';
+      if(state.player!==id){state.point='';state.chart='match';state.length='season';state.chartView='fit';state.profileTab='overview';state.comparing=false;state.profileStats='totals';
         state.traitCategory=season.byPlayer.get(id)?.every(row=>row.position==='gk')?'gk':'field';}
       state.player = id;
       if (!season.byPlayer.get(id)?.some(row=>row.position===state.scope)) state.scope='all';
@@ -581,7 +644,6 @@
         state.comparing = false;
       }
       state.profileShortcut = ['stats','matches','awards'].includes(tab);
-      state.point = '';
       if (state.other === id) state.other = '';
       render();
       assets.showRatings();
@@ -627,9 +689,7 @@
         render(); showFavorite();
       } else if (action?.dataset.nprMatch) assets.openMatch(action.dataset.nprMatch);
       else if (action?.dataset.nprPoint) {
-        state.point = action.dataset.nprPoint;
-        render();
-        root.querySelector('[data-npr-point="' + CSS.escape(state.point) + '"]')?.focus({preventScroll:true});
+        selectPoint?.(action.dataset.nprPoint);
       }
     });
     function setFavorite(value) {

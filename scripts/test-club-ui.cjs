@@ -196,10 +196,10 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('[data-npr-field=chart]').inputValue(),'match');
   assert.equal(await page.locator('[data-npr-field=length]').inputValue(),'season');
   assert.equal(await page.locator('[data-npr-field=chartView]').inputValue(),'fit');
-  const graphSummary=page.locator('.npr-panel').filter({has:page.getByRole('heading',{name:'Динамика рейтинга',exact:true})}).last();
-  assert.match(await graphSummary.innerText(),/Лучшая оценка\s*7,95/);
-  assert.match(await graphSummary.innerText(),/Худшая оценка\s*4,94/);
-  assert.match(await graphSummary.innerText(),/Последняя оценка\s*7,72/);
+  const graphSummary=page.locator('.npr-panel').filter({has:page.getByRole('heading',{name:'Динамика рейтинга NPR',exact:true})}).last();
+  assert.match(await graphSummary.innerText(),/Лучшая\s*7,95/);
+  assert.match(await graphSummary.innerText(),/Худшая\s*4,94/);
+  assert.match(await graphSummary.innerText(),/Последняя\s*7,72/);
   assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),
    ['7,30','6,45','7,23','5,95','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
   assert.deepEqual(await page.locator('.npr-chart-match').allTextContents(),
@@ -255,7 +255,12 @@ const server=createServer((req,res)=>{
     getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)'));
   assert.equal(await page.getByText('Сезонный рейтинг предварительный',{exact:false}).count(),0);
   await page.locator('[data-npr-point]').first().click();
-  assert.ok(await page.getByText('До допуска',{exact:true}).isVisible());
+  assert.equal(await page.locator('.npr-four b').last().innerText(),'—');
+  assert.equal(await page.locator('[data-npr-point]').first().getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('.npr-selection > details').evaluate(el=>el.open),false);
+  await page.locator('.npr-selection > details > summary').click();
+  assert.ok(await page.locator('.npr-selection details details summary').isVisible());
+  await page.locator('.npr-selection > details > summary').click();
   await page.locator('[data-npr-field=chart]').selectOption('rank');
   assert.equal(await page.locator('.npr-chart circle').count(),8);
   await page.locator('[data-npr-field=chart]').selectOption('match');

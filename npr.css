@@ -211,3 +211,53 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 #favoriteHome .npr-metric > span { color:var(--muted); }
 #favoriteHome .npr-metric b { font-weight:800; }
 @media(max-width:360px) { .app #favoriteHome .favorite-identity { grid-template-columns:36px minmax(0,1fr) auto; gap:7px; } #favoriteHome .favorite-avatar { width:36px;height:36px; } #favoriteHome .favorite-rating small { max-width:70px;white-space:normal; } }
+
+/* Profile history */
+.npr-panel:has(> .npr-filters) { container-type:inline-size; }
+.npr-theme .npr-filters { grid-template-columns:repeat(2,minmax(0,1fr)); color:var(--npr-muted); font-size:.78rem; }
+.npr-filters label:first-child { grid-column:1/-1; }
+.npr-theme .npr-filters select { min-height:44px; font-size:.82rem; padding-inline:4px; }
+@container (min-width:29rem) {
+  .npr-theme .npr-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .npr-filters label:first-child { grid-column:auto; }
+}
+@container (max-width:15.5rem) {
+  .npr-theme .npr-filters { grid-template-columns:1fr; }
+}
+.npr-chart-value { paint-order:stroke; stroke:#19191d; stroke-width:3px; }
+.npr-three,.npr-four { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.npr-four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+:is(.npr-three,.npr-four) .npr-metric {
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  gap:3px; text-align:center; border:0; padding:5px 3px; font-size:.76rem; line-height:1.2;
+}
+:is(.npr-three,.npr-four) .npr-metric span { color:var(--npr-muted); }
+:is(.npr-three,.npr-four) .npr-metric b { font-size:1.12rem; white-space:nowrap; }
+.npr-four .npr-metric { background:#111114; border-radius:8px; }
+.npr-selection { margin-top:6px; padding-top:8px; border-top:1px solid var(--npr-border); font-size:.92rem; line-height:1.2; }
+.npr-outcome,.npr-links { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; }
+.npr-outcome { font-size:.82rem; color:var(--npr-muted); }
+.npr-fixture,.npr-person { display:grid; align-items:center; gap:8px; margin:6px 0; }
+.npr-fixture { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); text-align:center; }
+.npr-fixture strong,.npr-outcome strong { color:var(--result); }
+.npr-fixture strong,.npr-person strong { font-size:1.5rem; white-space:nowrap; }
+.npr-person { grid-template-columns:42px minmax(0,1fr) auto; padding-top:6px; border-top:1px solid var(--npr-border); }
+.npr-person > span,.app .npr-person .sfl-portrait { width:42px; height:42px; border-radius:50%; object-fit:cover; }
+.npr-person > span { display:grid; place-items:center; background:#111114; overflow:hidden; }
+.npr-person > div { overflow-wrap:normal; word-break:normal; hyphens:none; }
+.npr-person > div:last-child { text-align:right; }
+.npr-person small { margin-top:2px; font-size:.76rem; }
+.npr-person strong + small { color:inherit; max-width:7em; margin-left:auto; }
+.npr-person.wide-name { grid-template-columns:42px minmax(0,1fr); }
+.npr-person.wide-name > div:last-child { grid-column:1/-1; display:flex; align-items:center; justify-content:end; gap:8px; }
+.npr-person.wide-name strong + small { margin:0; }
+.npr-theme .npr-selection > details > summary { display:flex; align-items:center; gap:8px; min-height:44px; color:white; font-size:.88rem; }
+.npr-selection > details > summary::-webkit-details-marker { display:none; }
+.npr-selection > details > summary:before { content:'▦'; color:var(--npr-muted); font-size:1.25rem; }
+.npr-selection > details > summary:after { content:''; margin-left:auto; width:7px; height:7px; border:solid var(--npr-muted); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.npr-selection > details[open] > summary:after { transform:rotate(225deg); }
+.npr-links { border-top:1px solid var(--npr-border); }
+.app .npr-theme .npr-links button { flex:1 0 max-content; min-height:44px; min-width:44px; padding:0; background:none; border:none; color:var(--npr-red); font-size:.83rem; text-align:left; }
+.app .npr-theme .npr-links button:last-child { text-align:right; }
+.app .npr-chart-controls button[aria-pressed=true] { background:transparent; }
+.npr-selection > details > summary:after { margin-right:4px; }
