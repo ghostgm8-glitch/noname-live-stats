@@ -261,3 +261,17 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .app .npr-theme .npr-links button:last-child { text-align:right; }
 .app .npr-chart-controls button[aria-pressed=true] { background:transparent; }
 .npr-selection > details > summary:after { margin-right:4px; }
+
+/* Separate the period summary from the two rows of match numbers. */
+.npr-three {
+  gap:0;
+  margin:12px 0 10px;
+  padding:9px 0;
+  background:#111114;
+  border:1px solid var(--npr-border);
+  border-radius:10px;
+}
+.npr-three .npr-metric { min-width:0; padding:0 3px; gap:4px; }
+.npr-three .npr-metric + .npr-metric { border-inline-start:1px solid #393940; }
+.npr-three .npr-metric span { color:#D0D0D8; font-weight:600; overflow-wrap:normal; hyphens:auto; }
+.npr-three .npr-metric b { font-size:1.2rem; }
