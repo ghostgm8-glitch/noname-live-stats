@@ -394,7 +394,7 @@ const server=createServer((req,res)=>{
     const table=new URL(route.request().url()).pathname.split('/').at(-1);
     const rows=winterData.matches.slice(0,winterSampleCount);
     const query=new URL(route.request().url()).searchParams;
-    const map={seasons:[publicSeason,winterSeason],matches:query.get('select')?.replace(/\s/g,'')==='id,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
+    const map={seasons:[publicSeason,winterSeason],matches:query.get('select')?.replace(/\s/g,'')==='id,opponent,source_payload'?[...data.matches,...rows].map(r=>r.match):rows.map(r=>r.match),players:winterData.players,match_players:rows.flatMap(r=>r.lineup),player_match_stats:rows.flatMap(r=>r.stats),match_team_stats:rows.map(r=>r.teamStats).filter(Boolean),match_goals:rows.flatMap(r=>r.goals),match_cards:rows.flatMap(r=>r.cards),match_fives:rows.flatMap(r=>r.fives)};
     if(table==='matches')console.log('Winter matches request',route.request().url(),'rows',map.matches.length);
     return route.fulfill({json:map[table]??[]});
    });

@@ -45,7 +45,7 @@ assert.equal(archive.series([game(15552)],'p2').length,1);
 assert.equal(archive.series([game(15795)],'p1795098804547')[0].v.assists,0);
 assert.equal(archive.metric(archive.series(all),'assists').value,67);
 for(const id of new Set(all.flatMap(g=>g.rows.map(r=>r.id))))for(const mode of ['sum','avg','pct']){
-const s=archive.screen(all,d.seasons,'autumn_2025','analytics',{player:id,mode,a:'25',b:'spring_2026'});
+const s=archive.screen(all,d.seasons,'autumn_2025','players',{profile:'compare',player:id,mode,a:'25',b:'spring_2026'});
 assert.ok(!/NaN|Infinity|undefined/.test(JSON.stringify(s)));
 }
 console.log('PASS archive arithmetic, data coverage, GK, scoring, protocols and 60 player comparisons');
