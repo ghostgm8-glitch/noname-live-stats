@@ -275,3 +275,18 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .npr-three .npr-metric + .npr-metric { border-inline-start:1px solid #393940; }
 .npr-three .npr-metric span { color:#D0D0D8; font-weight:600; overflow-wrap:normal; hyphens:auto; }
 .npr-three .npr-metric b { font-size:1.2rem; }
+
+.historical #homeTab > :not([data-archive-root],.home-state),
+.historical #playersTab > :not([data-archive-root]),
+.historical #teamTab > .analytics-switch {display:none!important}
+.archive-view{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.archive-view h3,.archive-view p{margin:6px 0}
+.archive-view :is(button,select){width:100%;min-width:0;min-height:44px;background:#111114;color:white;text-align:left;border:1px solid #303037;border-radius:9px;padding:8px}
+.archive-view label,.arc-row span{color:#a5a5b0;font-size:.85rem}
+.archive-view table{width:100%;table-layout:fixed}
+.archive-view th:first-child{width:55%}
+.archive-view td{text-align:center}
+.arc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:6px 0;border-bottom:1px solid #303037}
+.arc-row b,.arc-row small{text-align:right}
+.arc-row small,.arc-row i{grid-column:1/-1}
+.arc-row i{height:4px;border-radius:3px}

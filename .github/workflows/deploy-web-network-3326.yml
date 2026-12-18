@@ -1,7 +1,7 @@
-name: Verify and deploy Web/PWA 3.3.28 candidate
+name: Verify and deploy Web/PWA 3.4.0 candidate
 on:
   push:
-    branches: [main, codex/web-network-live-3.3.26, codex/favorite-card-polish-3326]
+    branches: [main, codex/web-network-live-3.3.26, codex/archive-3.4.0]
     paths: ['.github/workflows/deploy-web-network-3326.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-live-3.3.26' || github.ref == 'refs/heads/codex/favorite-card-polish-3326'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/web-network-live-3.3.26' || github.ref == 'refs/heads/codex/archive-3.4.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -28,7 +28,7 @@ jobs:
           const network=fs.readFileSync('network.js','utf8');
           assert.match(network,/\?tag=candidate'/);
           assert.ok(!network.includes('?tag=stable'));
-          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.3\.28';$/m);
+          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.4\.0';$/m);
           (async()=>{
             const r=await fetch('https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate',{headers:{Origin:'https://noname-stats.ru'},signal:AbortSignal.timeout(12000),redirect:'error'});
             assert.equal(r.status,200);
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref != 'refs/heads/main'
         with:
-          name: verified-network-web-3326
+          name: verified-archive-web-340
           path: public
   deploy:
     if: github.ref == 'refs/heads/main'

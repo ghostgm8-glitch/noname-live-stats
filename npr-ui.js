@@ -543,7 +543,7 @@
         button('npr-favorite', state.player, favorite === state.player ? '★ В избранном' : '☆ В избранное') +
         ratingMetric('Средний рейтинг', summary.mean, summary.rated + ' оценок / ' + summary.played + ' матч.') +
         metric('Участие в матчах команды', percent(summary.participation)) + button('compare-open','yes','Сравнить игроков'));
-      const section = (content = '') => header + (state.profileShortcut
+      const section = (content = '') => header + '<details class="npr-panel" data-career="'+escape(state.player)+'"><summary>Карьера и сезоны</summary><div></div></details>' + (state.profileShortcut
         ? '<div class="npr-profile-section">' + tabs + content + '</div>'
         : tabs + content);
       if (!all.length) return section(NoNamePresentation.empty('chart','В выбранном сезоне нет выступлений'));
