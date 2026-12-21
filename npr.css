@@ -414,3 +414,4 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 }
 .app .archive-view .polish-tabs [data-ak=profile] {flex-basis:6.4rem}
 .app .archive-view .polish-tabs [data-ak=span] {flex-basis:7rem}
+.app .npr-theme .polish-tabs [data-profile-tab] {min-height:48px;white-space:nowrap;flex:1 0 auto}

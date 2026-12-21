@@ -28,7 +28,7 @@ const server=createServer((req,res)=>{
  const browser=await chromium.launch(process.env.NONAME_CHROMIUM ? {executablePath:process.env.NONAME_CHROMIUM,args:['--no-sandbox']} : {});
  const errors=[];
  try{
-  const context=await browser.newContext({viewport:{width:390,height:850},deviceScaleFactor:1});
+  const context=await browser.newContext({viewport:{width:390,height:1350},deviceScaleFactor:1});
   let winterRequest;
   let winterGate;
   let failWinter=false;
@@ -92,7 +92,7 @@ const server=createServer((req,res)=>{
   await career.locator('[data-ak=profile][data-av=awards]').click();
   await career.locator('.arc-record').first().waitFor();
   for(const width of [320,360,375,390,412,430,768,1024,1440]){
-    await page.setViewportSize({width,height:850});
+    await page.setViewportSize({width,height:1350});
     await career.screenshot({path:join(screenshotDir,'career-'+width+'.png')});
     const result=await career.evaluate(el=>{
       const rows=[...el.querySelectorAll('.arc-record summary')];
