@@ -368,3 +368,49 @@ body { background:var(--bg); color:var(--text); font-variant-numeric:tabular-num
 .app .arc-table th button{background:#111114}
 .app .arc-table tbody th button{background:transparent}
 .archive-view .arc-form button{min-height:44px}
+
+/* Career and nested records must override the ranking view's list-item summaries. */
+.app details[data-career]>summary,
+.app .archive-view :is(.arc-book,.arc-record,.arc-player,.arc-more)>summary {
+ display:flex;align-items:center;gap:10px;list-style:none;min-height:44px;
+ font-weight:650;cursor:pointer;color:white;
+}
+.app details[data-career]>summary::-webkit-details-marker,
+.app .archive-view summary::-webkit-details-marker {display:none}
+.app details[data-career]>summary::after,
+.app .archive-view :is(.arc-book,.arc-record,.arc-player,.arc-more)>summary::after {
+ content:"";width:8px;height:8px;flex:none;margin:0 6px 4px auto;
+ border:solid #a5a5b0;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.app details[data-career][open]>summary::after,
+.app .archive-view :is(.arc-book,.arc-record,.arc-player,.arc-more)[open]>summary::after {transform:rotate(225deg);margin-block:4px 0}
+.app .archive-view .arc-book>summary,.app .archive-view .arc-record b {color:#e6bd71}
+.app .archive-view .arc-book .arc-record>summary {
+ display:grid;grid-template-columns:minmax(0,1fr) max-content 18px;font-size:.92rem;font-weight:500;
+}
+.app .archive-view .arc-record summary b {margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .archive-view .arc-record summary span {min-width:0;overflow-wrap:normal;word-break:normal}
+.app .archive-view .arc-record>button {border:0;color:#ff858d;background:#111114;margin:4px 0}
+.app .archive-view .arc-record[open]>summary {border-bottom:0}
+.app .archive-view .arc-record:last-child>summary {border-bottom:0}
+.app [data-career][open] > summary {border-bottom:1px solid #303037;margin-bottom:12px}
+.app [data-career][open] ~ * {display:none}
+.app [data-career] .arc-book,.app [data-career] .arc-person-slot>article {padding:0;border:0;background:transparent}
+.app [data-career] .arc-person-slot .arc-id {display:block}
+.app [data-career] .arc-id>:is(.arc-portrait,b),.app [data-career] .arc-id>div>b {display:none}
+.app [data-career] .arc-id small {font-weight:600;font-size:.88rem}
+.app .archive-view .arc-grid.g5 {display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.app .archive-view .arc-grid.g5 .kpi {flex:1 0 auto;min-width:2.6rem;padding:8px 4px}
+.app .archive-view .arc-grid.g5 .kpi span {white-space:nowrap;overflow-wrap:normal;font-size:.75rem}
+.app .archive-view .arc-grid.g5 .kpi b {white-space:nowrap;font-size:1rem}
+.app .archive-view .polish-tabs:has([data-ak=profile],[data-ak=span]),
+.app .npr-theme .polish-tabs:has([data-profile-tab]) {
+ display:flex;flex-wrap:wrap;gap:4px;overflow:visible;
+}
+.app .archive-view .polish-tabs :is([data-ak=profile],[data-ak=span]),
+.app .npr-theme .polish-tabs [data-profile-tab] {
+ min-width:0;flex:1 1 auto;padding:7px 8px;min-height:44px;text-align:center;
+ font-size:.84rem;white-space:normal;word-break:normal;overflow-wrap:normal;
+}
+.app .archive-view .polish-tabs [data-ak=profile] {flex-basis:6.4rem}
+.app .archive-view .polish-tabs [data-ak=span] {flex-basis:7rem}

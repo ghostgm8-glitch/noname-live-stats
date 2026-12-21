@@ -178,7 +178,7 @@ function screen(all,seasons,current,page,state={},blocks){
    const best=Math.max(0,...a.map(r=>r.v[k]??0));
    if(best)list.push([label(k),best,a.filter(r=>r.v[k]===best).map(({g})=>[g.m.id,title(g)+' · '+date(g)])]);
   }
-  add('records','Рекорды за матч',list);
+  if(list.length)add('records','Рекорды за матч',list);else note('Нет подтверждённых рекордов за период.');
  }
  function leaders(gs,award=false){
   heading(award?'Зал славы':gs.length===1?'Лидеры матча':'Лидеры сезона');
@@ -269,12 +269,12 @@ function screen(all,seasons,current,page,state={},blocks){
   if(!r)return [{type:'note',label:'Нет подтверждённых выступлений.'}];
   const p=state.profile||'overview';
   const gs=choose('period','Период',current),a=series(gs,id,state.pos);
-  card(a.at(-1)||r,a,'profile',a.length+' игр');
+  card(a.at(-1)||r,a,'profile',a.length+' '+(a.length%10===1&&a.length%100!==11?'игра':a.length%10>=2&&a.length%10<=4&&!(a.length%100>=12&&a.length%100<=14)?'игры':'игр'));
   tabs('profile','Профиль',[['overview','Обзор'],['stats','Статистика'],['matches','Матчи'],['awards','Достижения'],['video','Видео'],['compare','Сравнить']],p);
   if(p==='compare'){select('pos','Позиция',positionOptions,state.pos||'');comparePeriods(id)}
   else if(p==='matches')for(const row of a.slice().reverse()){match(row.g);rowPosition(row)}
   else if(p==='stats'){fold('Вся статистика',a);lines(gs,id)}
-  else if(p==='awards'){span();records(series(scope,id))}
+  else if(p==='awards'){span();records(series(state.span==='all'?all:gs,id))}
   else if(p==='video')note('Нет опубликованных видео за период.');
   else{
    const career=series(all,id);
@@ -311,7 +311,7 @@ function screen(all,seasons,current,page,state={},blocks){
   if(sort==='name')list.sort((x,y)=>x.r.name.localeCompare(y.r.name,'ru'));
   else if(sort!=='position')list.sort((x,y)=>x.n==null?y.n==null?0:1:y.n==null?-1:(state.asc?1:-1)*(x.n-y.n));
   if(state.layout==='table')add('table','Игрок',list.map(({r,a})=>[r.id,r.name,a.length,...fields.map(k=>display(a,k))]),{keys,names});
-  else for(const {r,a} of list)card(r,a,'directory',a.length+' игр');
+  else for(const {r,a} of list)card(r,a,'directory',a.length+' '+(a.length%10===1&&a.length%100!==11?'игра':a.length%10>=2&&a.length%10<=4&&!(a.length%100>=12&&a.length%100<=14)?'игры':'игр'));
   if(!list.length)note('Игроки не найдены');
  }else{
   const view=state.view||'seasons';
