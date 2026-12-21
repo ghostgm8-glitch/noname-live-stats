@@ -109,6 +109,20 @@ const server=createServer((req,res)=>{
   await career.locator('.arc-record button').first().waitFor();
   await career.locator(':scope > summary').click();
   assert.ok(await profileTabs().isVisible());
+  await page.locator('[data-tab=home]').click();
+  assert.equal(await page.locator('#seasonSelect optgroup[label="Исторический архив"] option').count(),2);
+  for(const [season,opponent] of [['autumn_2025','Тайфун'],['spring_2026','Justice United']]){
+   await page.locator('#seasonSelect').selectOption(season);
+   await page.locator('#homeTab').getByText(opponent,{exact:true}).first().waitFor({timeout:8000});
+   await page.locator('[data-tab=matches]').click();
+   assert.equal(await page.locator('#matchList [data-match]').count(),10);
+   await page.setViewportSize({width:390,height:844});
+   await page.evaluate(()=>scrollTo(0,0));
+   await page.screenshot({path:join(screenshotDir,'career-'+season+'.png')});
+   await page.locator('[data-tab=home]').click();
+  }
+  await page.locator('#seasonSelect').selectOption(publicSeason.id);
+  await page.locator('#homeTab').getByText('Ладога',{exact:true}).first().waitFor({timeout:8000});
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>server.close());

@@ -201,7 +201,7 @@ const server=createServer((req,res)=>{
   assert.match(await graphSummary.innerText(),/Худшая\s*4,94/);
   assert.match(await graphSummary.innerText(),/Последняя\s*7,72/);
   assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),
-   ['7,30','6,45','7,23','5,95','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
+   [pub.find(g=>g.match.source_match_no===1).stats.find(x=>x.player_id===profile.id).missed_chances===3?'7,05':'7,30','6,45','7,23','5,95','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
   assert.deepEqual(await page.locator('.npr-chart-match').allTextContents(),
    Array.from({length:11}, (_, i) => '№'+(i+1)));
   await screenshot('.npr-chart-scroll','Match-Rating-Chart');

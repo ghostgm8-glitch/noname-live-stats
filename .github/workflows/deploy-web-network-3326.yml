@@ -1,4 +1,4 @@
-name: Verify and deploy Web/PWA 3.4.3
+name: Verify and deploy Web/PWA 3.4.4
 on:
   push:
     branches: [main, codex/web-network-live-3.3.26, codex/career-343]
@@ -28,7 +28,7 @@ jobs:
           const network=fs.readFileSync('network.js','utf8');
           assert.match(network,/\?tag=candidate'/);
           assert.ok(!network.includes('?tag=stable'));
-          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.4\.3';$/m);
+          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.4\.4';$/m);
           (async()=>{
             const r=await fetch('https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate',{headers:{Origin:'https://noname-stats.ru'},signal:AbortSignal.timeout(12000),redirect:'error'});
             assert.equal(r.status,200);
