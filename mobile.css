@@ -714,3 +714,12 @@ body.long-page::after{content:"";display:block;height:54px}
 .install-help .club-dialog-close svg { width:22px; height:22px; }
 .install-help p,.install-help .primary { grid-column:1/-1; margin-right:6px; }
 .install-help p { font-size:.94rem; line-height:1.5; color:#e0e0e7; }
+
+/* Keep season controls visible on narrow screens. */
+@media(max-width:600px){
+ .app .home-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .app .home-form-game{min-width:0;width:100%;padding-inline:1px}
+ .app .archive-view .polish-tabs:has([data-ak=view]),
+ .app .archive-view .polish-tabs:has([data-ak=cat]) {display:flex;flex-wrap:wrap;gap:4px}
+ .app .archive-view .polish-tabs :is([data-ak=view],[data-ak=cat]){flex:1 0 auto;padding-inline:7px;min-height:44px;font-size:.81rem}
+}

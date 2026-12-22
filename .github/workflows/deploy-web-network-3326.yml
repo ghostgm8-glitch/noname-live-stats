@@ -1,4 +1,4 @@
-name: Verify and deploy Web/PWA 3.6.1 · Players Award QA
+name: Verify and deploy Web/PWA 3.7.0 · Production Readiness
 on:
   push:
     branches: [main, codex/web-network-live-3.3.26, codex/players-award-360]
@@ -28,7 +28,7 @@ jobs:
           const network=fs.readFileSync('network.js','utf8');
           assert.match(network,/\?tag=candidate'/);
           assert.ok(!network.includes('?tag=stable'));
-          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.6\.1';$/m);
+          assert.match(fs.readFileSync('sw.js','utf8'),/^const RELEASE = '3\.7\.0';$/m);
           (async()=>{
             const r=await fetch('https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate',{headers:{Origin:'https://noname-stats.ru'},signal:AbortSignal.timeout(12000),redirect:'error'});
             assert.equal(r.status,200);
@@ -52,6 +52,7 @@ jobs:
       - run: npm install --prefix /tmp/noname-browser playwright@1.56.1
       - run: /tmp/noname-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: node scripts/public-backup.cjs /tmp/public-v1.json
+      - run: node scripts/test-readiness.cjs /tmp/public-v1.json
       - run: node scripts/test-public-backup.cjs /tmp/public-v1.json
         env:
           NONAME_PLAYWRIGHT: /tmp/noname-browser/node_modules/playwright

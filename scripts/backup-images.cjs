@@ -27,6 +27,16 @@ async function collectImages(data,read){
 async function mirror(images,dir){
  const files=[...new Set([...Object.values(images.crests),...Object.values(images.portraits)])];
  let count=0;
+ // Always seed the approved photos and historic crests before refreshing live images.
+ const shipped=require('./public-sfl-fallback.json');
+ for(const [rel,base64] of Object.entries(shipped)){
+  if(publicPath(root+rel,rel.split('/')[0])!==rel)throw Error('Invalid public asset path');
+  const bytes=Buffer.from(base64,'base64');
+  if(!bytes.length||bytes.length>256*1024)throw Error('Invalid bundled image');
+  const dest=path.join(dir,'public-sfl',rel);
+  fs.mkdirSync(path.dirname(dest),{recursive:true});
+  fs.writeFileSync(dest,bytes);
+ }
  const queue=files.slice(0,200);
  async function next(){
   while(queue.length){

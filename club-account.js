@@ -334,6 +334,7 @@
       const pass=field('password','Пароль','password',mode==='signin'?'current-password':'new-password');
       const repeat=field('repeat','Подтверждение пароля','password','new-password');
       if(mode==='signup') {
+        body.append(make('p','Выбери свой профиль. После регистрации подтверди почту по ссылке из письма. Администратор команды проверит привязку. Статус заявки появится в личном кабинете.','signup-help'));
         const wrap=make('label','Выбери себя');
         const select=make('select');
         select.name='player';select.required=true;
@@ -342,7 +343,7 @@
         form(body,[wrap,email.wrap,pass.wrap,repeat.wrap],'Зарегистрироваться',async values=>{
           if(values.password!==values.repeat)throw new Error('Пароли должны совпадать.');
           await fetchAction('signup',{...values,challenge:await challenge('confirm')});
-          return 'Если регистрация доступна, на этот e-mail придёт письмо с подтверждением.';
+          return 'Если регистрация доступна, на этот e-mail придёт письмо с подтверждением. Проверь также папку «Спам».';
         });
         void (global.NoNameNetwork?.request??fetch)(base+'/rest/v1/rpc/mobile_signup_players',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:'{}',cache:'no-store'})
           .then(async r=>{if(!r.ok)throw new Error();return r.json();})
