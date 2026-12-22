@@ -1,0 +1,23 @@
+name: Verify public awards on production domain in mobile Chromium
+on:
+  push:
+    branches: [codex/awards-web-qa-380]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --prefix /tmp/verify playwright@1.56.1
+      - run: /tmp/verify/node_modules/.bin/playwright install --with-deps chromium
+      - run: mkdir shots && NODE_PATH=/tmp/verify/node_modules node check-honours.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-web
+          path: shots
+          retention-days: 3
