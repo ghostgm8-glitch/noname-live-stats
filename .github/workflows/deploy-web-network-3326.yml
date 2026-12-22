@@ -1,4 +1,4 @@
-name: Verify and deploy Web/PWA 3.6.0 · Players Award QA
+name: Verify and deploy Web/PWA 3.6.1 · Players Award QA
 on:
   push:
     branches: [main, codex/web-network-live-3.3.26, codex/players-award-360]

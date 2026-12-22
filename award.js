@@ -52,10 +52,16 @@ function mount(root,api,slug='',login,share){
  const a=p.snapshot?.matches||[],first=slug==='autumn-2026';
  return '<div class="box hero">'+trophy+'<span class="eyebrow">NONAME PLAYERS’ PLAYER AWARD</span><h1>'+(first?'Лучший игрок осени<br><span style="color:#e6bd71">2026/27</span>':esc(p.title||'Выбор команды'))+'</h1><p>Выбор команды. Уважение одноклубников</p><div class="pill">'+esc(states[p.state]||'Клубная награда')+'</div>'+
  (['active','scheduled','paused'].includes(p.state)?'<div data-clock></div>':'')+(a.length?cells([['Матчи',a.length],['Голы',a.reduce((s,x)=>s+x.match.home_score,0)],['Очки',a.reduce((s,x)=>s+(x.match.home_score>x.match.away_score?3:x.match.home_score===x.match.away_score?1:0),0)]]):p.team?cells([['Матчи',p.team[0]],['Голы',p.team[1]],['Очки',p.team[2]]]):'')+'</div>'}
- function card(x){
+ function periodStats(x){
  const n=W.NoNameNPR;
- return '<article class="box"><div class="identity">'+photo(x)+'<div style="flex:1"><strong>'+esc(x.name)+'</strong>'+pos(x.role)+'</div><div style="text-align:right"><small>NPR</small><br><b style="font-size:20px;color:'+n.getNPRColor(x.rating)+'">'+(x.rating==null?'—':n.formatNPR(x.rating))+'</b></div></div>'+
- (x.pre&&x.rating!=null?'<small>Предварительный NPR</small>':'')+cells(x.metrics)+group('Подробнее',x.details.map(([k,a])=>group(k,a.map(r=>stat(...r)).join(''))).join(''))+
+ return '<div class="identity">'+photo(x)+'<div style="flex:1"><strong>'+esc(x.name)+'</strong>'+pos(x.role)+'</div><div style="text-align:right"><small>NPR</small><br><b style="font-size:20px;color:'+n.getNPRColor(x.rating)+'">'+(x.rating==null?'—':n.formatNPR(x.rating))+'</b></div></div>'+
+ (x.pre&&x.rating!=null?'<small>Предварительный NPR</small>':'')+cells(x.metrics)+group('Подробнее',x.details.map(([k,a])=>group(k,a.map(r=>stat(...r)).join(''))).join(''));
+ }
+ function card(x){
+ const other=x.cup;
+ const periods=other?'<div class="award-periods" role="group" aria-label="Статистика по турнирам"><button type="button" data-period="0" aria-pressed="true">Осень 2026/27</button><button type="button" data-period="1" aria-pressed="false">Зимний кубок 2026</button></div>':'';
+ return '<article class="box">'+periods+'<div data-stats>'+periodStats(x)+'</div>'+
+ (other?'<div data-stats hidden>'+periodStats(other)+'</div>':'')+
  (x.id===p.me?'<p>За себя голосовать нельзя</p>':'<div class="picks">'+tone.map((c,i)=>'<button data-pick="'+esc(x.id)+'" data-num="'+i+'" style="--tone:'+c+'" aria-pressed="false">'+(i+1)+' место</button>').join('')+'</div>')+'</article>'}
  function ballot(){
  return '<p>Выбери трёх лучших футболистов сезона. Первое место — 3 балла, второе — 2 балла, третье — 1 балл. Голосовать за себя нельзя. Твой выбор конфиденциален.</p>'+group('Правила голосования','Один бюллетень на игрока. После подтверждения изменить выбор нельзя. При равных баллах сравниваются первые места, затем вторые. При полном равенстве место делится. NPR не влияет на результат.')+'<div class="layout"><div class="cards">'+p.candidates.map(id=>card(find(id))).join('')+'</div><aside class="box" id="trio"></aside></div><div class="dock"><b data-progress></b>'+button('trio','К тройке','red')+'</div>'}
@@ -97,6 +103,13 @@ function mount(root,api,slug='',login,share){
  }
  function draw(){
  all=p.snapshot?stats(p.snapshot,p.season):[];
+ if(p.season==='autumn_2026'&&p.snapshot?.winterCup?.matches?.length){
+ const cup=new Map(stats(p.snapshot.winterCup,'winter_cup_2026').map(x=>[x.id,x]));
+ for(const x of all){
+ const y=cup.get(x.id);
+ if(y?.games>0)x.cup={...y,photo:x.photo||y.photo};
+ }
+ }
  let voting=p.state==='active'&&p.eligible&&!p.voted;
  const person=find(p.me);
  const body=!slug&&!p.state?directory():header()+(p.state==='unavailable'?hero()+'<div class="box">Голосование ещё не открыто или ссылка недоступна.</div>':hero()+
@@ -120,6 +133,12 @@ function mount(root,api,slug='',login,share){
  root.onsubmit=e=>e.preventDefault();
  root.onclick=async e=>{
  const b=e.target.closest('button');if(!b||busy)return;
+ if(b.dataset.period!=null){
+ const article=b.closest('article');
+ article.querySelectorAll('[data-period]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
+ article.querySelectorAll('[data-stats]').forEach((el,i)=>el.hidden=i!==Number(b.dataset.period));
+ return;
+ }
  if(b.dataset.pick)return pick(+b.dataset.num,b.dataset.pick);
  const action=b.dataset.do;
  if(action==='back')return b.closest('dialog').close();

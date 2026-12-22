@@ -57,3 +57,8 @@ body:has(.pp){background:#0c0c0e;margin:0}body:has(.pp) main.app[hidden],body:ha
 .pp .brand img{object-fit:contain}.pp button:focus-visible,.pp select:focus-visible{outline:2px solid #e6bd71}
 .pp .hero .cells{margin-bottom:0}.pp .top button{font-size:14px}.pp [data-clock]{margin-top:7px;font-size:15px}
 .pp .admin-list label{overflow-wrap:normal}.pp .admin-list input{margin-right:8px}
+
+.pp .award-periods{display:grid;grid-template-columns:1fr 1.17fr;gap:3px;padding:3px;border-radius:12px;background:#111114;margin-bottom:12px}
+.pp .award-periods button{min-width:0;min-height:40px;padding:5px 2px;background:transparent;color:#a5a5b0;border:1px solid transparent;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:normal}
+.pp .award-periods button[aria-pressed=true]{color:white;background:#30171d;border-color:#c91e33}
+.pp article [data-stats][hidden]{display:none}
