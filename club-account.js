@@ -355,6 +355,7 @@
           revision++;
           own=null;profileState='loading';renderBadge(0);identityChanged();
           adopt({...signed,logicalId:crypto.randomUUID()});
+          if(location.pathname.startsWith('/vote/')){activeDialog?.close();await loadCabinet();return}
           await loadCabinet(true);
           if(returnRoute&&own){
             const target=returnRoute;
@@ -634,7 +635,7 @@
             const heading=make('h3',notice.title);
             cards.set(heading,notice);
             row.append(heading,make('p',notice.body),make('small',new Date(notice.created_at).toLocaleString('ru-RU')));
-            if(notice.route?.type!=='message')row.append(button('Открыть',async()=>{
+            if(notice.route?.type!=='message'||notice.route?.award)row.append(button('Открыть',async()=>{
               try{
                 const read=await markRead(notice,row);
                 if(visible()&&read)openNotice(read.route);
@@ -671,6 +672,7 @@
     }
     function openNotice(route){
       if(!route)return false;
+      if(route.award&&/^[a-z0-9-]+$/.test(route.award)){location.assign(TeamAward.link(route.award));return true;}
       if(route.type==='notification_settings'){void settings();return true;}
       if(route.type==='account'){
         accountSettings();
@@ -935,6 +937,15 @@
       void (async()=>{if(session)await loadCabinet();await inbox(noticeId);})();
     }else void loadCabinet();
     return {
+      award:async q=>{
+        const body=session?{q,session:await readFresh()}:{q};
+        const response=await (global.NoNameNetwork?.request??fetch)(endpoint,{
+          method:'POST',headers:{apikey:key,'content-type':'application/json'},cache:'no-store',credentials:'omit',
+          body:JSON.stringify({...body,action:"award"}),signal:AbortSignal.timeout(20000)
+        });
+        if(!response.ok)throw new Error('Голосование недоступно');
+        return response.json();
+      },
       snapshot:()=>own?{state:'active',id:own.account.player_id,name:own.account.player_name,photo:own.account.photo,
         rubles:own.debt?.rubles??null,unread}:{state:profileState,status:limitedStatus},
       openProfile:()=>loadCabinet(true),

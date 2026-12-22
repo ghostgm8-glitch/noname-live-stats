@@ -553,7 +553,7 @@
       if (state.profileTab === 'awards') {
         const player = histories.find(row=>row.id===state.player);
         const records = player ? n.personalRecords(n.summarizePlayer(player,state.scope)) : [];
-        return section(panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + '<div class="extremes">'+bestAndWorst(summary)+'</div>')+
+        return section('<div data-team-medals="'+escape(state.player)+'"></div>'+panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + '<div class="extremes">'+bestAndWorst(summary)+'</div>')+
           (records.length?panel('Персональные рекорды',records.map(record=>'<details class="personal-record"><summary>'+
             '<span>'+escape(({'ГП':'Голевые передачи','Блок удара':'Блоки ударов'})[record.label]||record.label)+'</span><b>'+(record.percentage?percent(record.value):n.formatNumber(record.value))+'</b>'+
             '</summary>'+record.matches.map(match=>button('npr-match',match.id,match.opponent)).join('')+'</details>').join('')):''));

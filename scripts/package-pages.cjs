@@ -13,7 +13,7 @@ execFileSync(process.execPath, [join(source, 'scripts/release-pwa.cjs'), '--chec
 const version = readFileSync(join(source, 'sw.js'), 'utf8').match(/^const RELEASE = '([^']+)';$/m)?.[1];
 assert.ok(version);
 mkdirSync(destination, { recursive: false });
-const assets = ['yc-session.html','yc-session.js','gateway-check.html','gateway-check.js','session-check.html','session-check.js','connection.html', 'connection.css', 'connection.js', 'index.html', 'npr-engine.js', 'npr-ui.js', 'archive.js', 'npr.css', 'home-ui.js', 'premium-ui.js', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
+const assets = ['award.css','award.js','award-web.js','yc-session.html','yc-session.js','gateway-check.html','gateway-check.js','session-check.html','session-check.js','connection.html', 'connection.css', 'connection.js', 'index.html', 'npr-engine.js', 'npr-ui.js', 'archive.js', 'npr.css', 'home-ui.js', 'premium-ui.js', 'sw.js', 'manifest.webmanifest', 'highlights-ui.js',
   'highlights.css','club-account.js','club-account.css','club-web-push.js','pwa-install.js','mobile.css','network.js','personal-center.js','personal-center.css','releases.json'];
 for (const asset of assets) cpSync(join(source, asset), join(destination, asset));
 mkdirSync(join(destination, 'icons'));
@@ -22,3 +22,9 @@ for (const icon of ['icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'no
 }
 writeFileSync(join(destination, 'build-info.json'), JSON.stringify({ version, commit, run }) + '\n');
 writeFileSync(join(destination, '.nojekyll'), '');
+
+const voteShell=readFileSync(join(source,'index.html'),'utf8').replace(/<script>[\s\S]*?<\/script>|(src|href)="\.\//g,(match,attr)=>attr?attr+'="/':match);
+for(const part of ['vote','vote/autumn-2026']){
+ mkdirSync(join(destination,part),{recursive:true});
+ writeFileSync(join(destination,part,'index.html'),voteShell);
+}
