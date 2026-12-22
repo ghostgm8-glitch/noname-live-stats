@@ -1,4 +1,4 @@
-name: Verify and deploy Web/PWA 3.4.4 · Archive
+name: Verify and deploy Web/PWA 3.4.4 · Season order
 on:
   push:
     branches: [main, codex/web-network-live-3.3.26, codex/career-343]

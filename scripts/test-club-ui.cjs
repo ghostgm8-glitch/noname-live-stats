@@ -10,6 +10,7 @@ const winterData=process.argv[3]?JSON.parse(readFileSync(resolve(process.argv[3]
 const photos=process.env.NONAME_TEST_PHOTOS ? JSON.parse(readFileSync(process.env.NONAME_TEST_PHOTOS,'utf8')) : {};
 const screenshotDir=resolve(process.env.NONAME_TEST_SCREENS || 'test-screens');
 const pub=data.matches.filter(row=>row.match.is_published);
+assert.deepEqual([3,4].map(n=>pub.find(g=>g.match.source_match_no===n)?.match.opponent),['НЕО','ГУГА'],'Осень 2026/27 — порядок туров');
 const ladoga=pub.find(row=>row.match.opponent==='Ладога');
 const first=ladoga.match;
 const publicSeason={id:first.season_id,title:'Осень 2026/27',is_published:true,sort_order:0};
@@ -201,7 +202,7 @@ const server=createServer((req,res)=>{
   assert.match(await graphSummary.innerText(),/Худшая\s*4,94/);
   assert.match(await graphSummary.innerText(),/Последняя\s*7,72/);
   assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),
-   [pub.find(g=>g.match.source_match_no===1).stats.find(x=>x.player_id===profile.id).missed_chances===3?'7,05':'7,30','6,45','7,23','5,95','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
+   [pub.find(g=>g.match.source_match_no===1).stats.find(x=>x.player_id===profile.id).missed_chances===3?'7,05':'7,30','6,45','5,95','7,23','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
   assert.deepEqual(await page.locator('.npr-chart-match').allTextContents(),
    Array.from({length:11}, (_, i) => '№'+(i+1)));
   await screenshot('.npr-chart-scroll','Match-Rating-Chart');
