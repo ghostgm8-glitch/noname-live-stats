@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const yc='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate';
+  const yc='https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=stable';
   const base='https://odswnpydcbkqveqyulbi.supabase.co';
   const headers={apikey:'sb_publishable_-eNnjcWWTKXthDAdEm52WQ_XiT3Ipme'};
   const path='/rest/v1/matches?select=id,home_score,away_score&is_published=eq.true&status=eq.completed&order=id';

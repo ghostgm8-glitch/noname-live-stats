@@ -65,7 +65,7 @@ async function gatewayAuth(browser,home){
 }
 
 
-async function candidateDiagnostic(browser){
+async function stableDiagnostic(browser){
   const site='https://noname-stats.ru';
   const context=await browser.newContext({serviceWorkers:'block'});
   try{
@@ -81,7 +81,7 @@ async function candidateDiagnostic(browser){
     await context.route('https://functions.yandexcloud.net/**',route=>{
       const headers={'access-control-allow-origin':site,'access-control-expose-headers':'x-noname-gateway','x-noname-gateway':version};
       const req=route.request();
-      assert.equal(new URL(req.url()).searchParams.get('tag'),'candidate');
+      assert.equal(new URL(req.url()).searchParams.get('tag'),'stable');
       if(req.method()==='GET')return route.fulfill({json:{target:true,status:200,version},headers});
       const packet=req.postDataJSON();
       assert.equal(packet.path,'/functions/v1/club-web-account');
@@ -92,7 +92,7 @@ async function candidateDiagnostic(browser){
       if(body.action==='refresh')return refreshFailure?route.abort('failed'):route.fulfill({json:{session:'test-sealed-new',expires_at},headers});
       if(body.action==='player_preference')return route.fulfill({json:{result:{revision:1}},headers});
       if(body.action==='signout')return route.fulfill({json:{ok:true},headers});
-      throw Error('Unexpected candidate diagnostic action');
+      throw Error('Unexpected stable diagnostic action');
     });
     const page=await context.newPage();
     await page.goto(site+'/yc-session.html');
@@ -118,7 +118,7 @@ async function candidateDiagnostic(browser){
     assert.match(await page.locator('#yc-auth-status').innerText(),/Проверка не завершена. Тестовая сессия закрыта/);
     assert.deepEqual(calls.map(x=>x.action),['signin','profile','refresh','signout']);
     assert.equal(calls.at(-1).session,'test-sealed-old');
-    console.log('PASS candidate diagnostic isolated session, version gate, refresh no replay and cleanup');
+    console.log('PASS stable diagnostic isolated session, version gate, refresh no replay and cleanup');
   }finally{await context.close()}
 }
 
@@ -375,7 +375,7 @@ async function main(){
     assert.deepEqual(pageErrors,[]);
     console.log('PASS Web Club: private cabinet, visible-only notification reads, push routing, account switching, logout and static-only cache');
     await gatewayAuth(browser,home);
-    await candidateDiagnostic(browser);
+    await stableDiagnostic(browser);
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

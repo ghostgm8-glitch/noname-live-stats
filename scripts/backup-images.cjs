@@ -28,7 +28,13 @@ async function mirror(images,dir){
  const files=[...new Set([...Object.values(images.crests),...Object.values(images.portraits)])];
  let count=0;
  // Always seed the approved photos and historic crests before refreshing live images.
- const shipped=require('./public-sfl-fallback.json');
+ const shipped=Object.assign({},
+  require('./public-sfl-fallback.json'),
+  require('./public-sfl-fallback1.json'),
+  require('./public-sfl-fallback2.json'),
+  require('./public-sfl-fallback3.json'),
+  require('./public-sfl-fallback4.json'),
+  require('./public-sfl-fallback5.json'));
  for(const [rel,base64] of Object.entries(shipped)){
   if(publicPath(root+rel,rel.split('/')[0])!==rel)throw Error('Invalid public asset path');
   const bytes=Buffer.from(base64,'base64');

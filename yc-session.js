@@ -2,7 +2,7 @@
 (()=>{
   const button=document.querySelector('button'),status=document.getElementById('status');
   if(window.top!==window.self||location.origin!=='https://noname-stats.ru')return;
-  const routes={direct:'https://odswnpydcbkqveqyulbi.supabase.co',gateway:'https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=candidate'};
+  const routes={direct:'https://odswnpydcbkqveqyulbi.supabase.co',gateway:'https://functions.yandexcloud.net/d4evqqehmqkulibcirir?tag=stable'};
   function show(id,label,style=''){
     const out=document.getElementById(id);
     out.textContent=label;
