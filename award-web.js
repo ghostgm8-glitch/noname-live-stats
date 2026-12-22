@@ -124,6 +124,8 @@ function honoursAdmin(root,send,preview=[]){
 }
 
 function installHonours(){
+ // A guest can receive awards before the season and its portrait map.
+ const hallSeason = new WeakMap();
  const h=createHonours();
  let data=null,failed=false,revision=0;
  const e=x=>String(x??'').replace(/[<>&"']/g,k=>'&#'+k.charCodeAt(0)+';');
@@ -139,7 +141,9 @@ function installHonours(){
  function update(x){
  const mode=x.dataset.honour,id=x.dataset.person,hall=mode==='hall',header=mode==='header',mini=mode==='mini';
  const key=revision+':'+(mini?document.getElementById('seasonSelect').value:'');
- if(x.dataset.loaded===key)return;x.dataset.loaded=key;x.replaceChildren();
+ if(x.dataset.loaded===key && (!hall || hallSeason.get(x)===matches))return;
+ if(hall)hallSeason.set(x,matches);
+ x.dataset.loaded=key;x.replaceChildren();
  const a=(data||[]).filter(r=>(!id||id===r.player)&&(!mini||r.period_id===document.getElementById('seasonSelect').value));
  x.hidden=!a.length&&(mini||header||mode==='career'&&!!data);
  if(x.hidden)return;
