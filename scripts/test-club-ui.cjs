@@ -198,11 +198,16 @@ const server=createServer((req,res)=>{
   assert.equal(await page.locator('[data-npr-field=length]').inputValue(),'season');
   assert.equal(await page.locator('[data-npr-field=chartView]').inputValue(),'fit');
   const graphSummary=page.locator('.npr-panel').filter({has:page.getByRole('heading',{name:'Динамика рейтинга NPR',exact:true})}).last();
-  assert.match(await graphSummary.innerText(),/Лучшая\s*7,95/);
-  assert.match(await graphSummary.innerText(),/Худшая\s*4,94/);
-  assert.match(await graphSummary.innerText(),/Последняя\s*7,72/);
-  assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),
-   [pub.find(g=>g.match.source_match_no===1).stats.find(x=>x.player_id===profile.id).missed_chances===3?'7,05':'7,30','6,45','5,95','7,23','7,95','5,93','6,60','4,94','6,82','6,88','7,72']);
+  // The published season can receive corrections while the release builds.
+  require('../npr-engine.js');
+  const n=globalThis.NoNameNPR;
+  const ratings=n.calculateRatingHistory(n.buildNPRSeason(data,first.season_id,'published'),profile.id,'all').map(x=>x.breakdown.rating);
+  assert.equal(ratings.length,11);
+  const summaryText=(await graphSummary.innerText()).replace(/\s+/g,' ');
+  for(const [label,value] of [['Лучшая',Math.max(...ratings)],['Худшая',Math.min(...ratings)],['Последняя',ratings.at(-1)]]){
+    assert.ok(summaryText.includes(label+' '+n.formatNPR(value)),summaryText);
+  }
+  assert.deepEqual(await page.locator('.npr-chart-value').allTextContents(),ratings.map(x=>n.formatNPR(x)));
   assert.deepEqual(await page.locator('.npr-chart-match').allTextContents(),
    Array.from({length:11}, (_, i) => '№'+(i+1)));
   await screenshot('.npr-chart-scroll','Match-Rating-Chart');

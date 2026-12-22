@@ -50,6 +50,7 @@
  const current=++rev;let next;
  try{next=await request({op:'list'})}catch{next={polls:[],medals:[]}}
  if(current!==rev)return;
+ if(!Array.isArray(next?.polls)||!Array.isArray(next?.medals))next={polls:[],medals:[]};
  last=next;document.querySelectorAll('#homeTab [data-poll],#moreTab .award-link').forEach(x=>x.remove());
  for(const e of document.querySelectorAll('#awardHall,[data-team-medals]')){delete e.dataset.filled;e.replaceChildren()}
  fill()
