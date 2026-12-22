@@ -99,7 +99,7 @@
       const rating = standings.get(player.id);
       const preliminary = rating?.mean != null && rating.rank == null ? ' · предварительный' : '';
       return '<tr data-season-player="' + escape(player.id) + '"><th scope="row"><span class="season-player-identity">' +
-        portrait(player.id) + '<span>' + escape(player.name) + '</span></span></th>' +
+        portrait(player.id) + '<span>' + escape(player.name) + '</span><span data-honour="mini" data-person="'+escape(player.id)+'"></span></span></th>' +
         columns.map(column => {
           const value = statValue(column, summary, rating?.mean);
           const label = statText(column, value);
@@ -293,7 +293,7 @@
       const body = rows.map(row => {
         const name = seasonRatings ? button('npr-player', row.id, row.name) : escape(row.name);
         const color = stability ? '' : ' style="color:' + n.getNPRColor(row.value) + '"';
-        return '<tr><td>' + (row.place ?? '—') + '</td><th scope="row"><div class="npr-rank-identity">' + assets.portrait(row.id) + name + '</div>' +
+        return '<tr><td>' + (row.place ?? '—') + '</td><th scope="row"><div class="npr-rank-identity">' + assets.portrait(row.id) + name + '<span data-honour="mini" data-person="'+escape(row.id)+'"></span></div>' +
           (row.detail ? '<small>' + escape(row.detail) + '</small>' : '') + (row.threshold ? '<progress aria-label="Допуск в рейтинг" max="'+row.threshold+'" value="'+row.played+'"></progress>' : '') + '</th>' +
           (seasonRatings ? '<td>' + row.played + (row.threshold ? '/'+row.threshold : '') + '</td>' : '') +
           '<td><strong' + color + '>' + number(row.value) + '</strong></td></tr>';
@@ -538,7 +538,7 @@
       const windows = n.compareNPRFormWindows(rows, period, season.chronological);
       const tabs = '<nav class="polish-tabs" aria-label="Разделы профиля">' + profileTabs.map(([key,label]) =>
         '<button type="button" data-profile-tab="' + key + '" aria-pressed="' + (state.profileTab === key) + '">' + label + '</button>').join('') + '</nav>';
-      const header = panel(season.players.get(state.player), assets.portrait(state.player) +
+      const header = panel(season.players.get(state.player), assets.portrait(state.player) + '<button type="button" data-honour="header" hidden data-person="'+escape(state.player)+'"></button>'+
         '<div data-club-private="' + escape(state.player) + '"></div>' +
         button('npr-favorite', state.player, favorite === state.player ? '★ В избранном' : '☆ В избранное') +
         ratingMetric('Средний рейтинг', summary.mean, summary.rated + ' оценок / ' + summary.played + ' матч.') +
@@ -553,7 +553,7 @@
       if (state.profileTab === 'awards') {
         const player = histories.find(row=>row.id===state.player);
         const records = player ? n.personalRecords(n.summarizePlayer(player,state.scope)) : [];
-        return section('<div data-team-medals="'+escape(state.player)+'"></div>'+panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + '<div class="extremes">'+bestAndWorst(summary)+'</div>')+
+        return section('<div data-honour="collection" data-person="'+escape(state.player)+'"></div>'+panel('Достижения', metric('Награды «Игрок матча»', summary.awards) + '<div class="extremes">'+bestAndWorst(summary)+'</div>')+
           (records.length?panel('Персональные рекорды',records.map(record=>'<details class="personal-record"><summary>'+
             '<span>'+escape(({'ГП':'Голевые передачи','Блок удара':'Блоки ударов'})[record.label]||record.label)+'</span><b>'+(record.percentage?percent(record.value):n.formatNumber(record.value))+'</b>'+
             '</summary>'+record.matches.map(match=>button('npr-match',match.id,match.opponent)).join('')+'</details>').join('')):''));
