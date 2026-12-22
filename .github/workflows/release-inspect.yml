@@ -1,0 +1,33 @@
+name: Inventory release settings without publishing
+on:
+  push:
+    branches: [codex/release-management-380]
+    paths: [.github/workflows/release-inspect.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY --jq '[.private,.default_branch]'
+          gh api repos/$GITHUB_REPOSITORY/environments --jq '.environments[]|[.name,.protection_rules[].type]' || true
+          gh api repos/$GITHUB_REPOSITORY/actions/workflows --paginate --jq '.workflows[]|[.path,.state]|@tsv' || true
+          mkdir -p inventory
+          git ls-files >inventory/tracked.txt
+          cp -r .github/workflows inventory/
+          if test -d app; then
+            cp -r app/src app/scripts app/App.tsx app/app.json app/app.config.js app/package.json inventory/
+            cp app/eas.json inventory/ || true
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-inventory
+          path: inventory
+          retention-days: 1
