@@ -21,6 +21,7 @@ console.log('PASS profile · 2');
 await tab('team');await p.locator('#analysisSection').selectOption('awards');
 const hall=p.locator('#awardHall');await hall.waitFor();assert.equal(await hall.locator('details').count(),3)
 await hall.scrollIntoViewIfNeeded();await p.waitForTimeout(3000);console.log('portraits',await hall.locator('img').evaluateAll(a=>a.map(x=>[x.naturalWidth,x.clientWidth])));
+assert.equal(await hall.locator('img').count(),3);assert.ok(await hall.locator('img').evaluateAll(a=>a.every(x=>x.naturalWidth>0)));
 await hall.screenshot({path:'shots/live-hall.png'});console.log('PASS hall · 3');
 await tab('home');await p.locator('#seasonSelect').selectOption('spring_2026');await ready();await tab('players');
 await p.locator('#playersTab [data-ak=player][data-av=p8]:visible').first().click();
