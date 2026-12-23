@@ -1,0 +1,56 @@
+name: Isolated Web Preview
+on:
+  push:
+    branches: [codex/release-management-380, preview, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    if: github.actor == github.repository_owner && (github.ref == 'refs/heads/codex/release-management-380' || github.ref == 'refs/heads/preview' || github.ref == 'refs/heads/main')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/release-pwa.cjs --check
+          node scripts/test-honours.cjs
+          if ! command -v convert >/dev/null;then sudo apt-get update -qq && sudo apt-get install -y imagemagick;fi
+          npm install --prefix /tmp/pw playwright@1.56.1
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Validate closed shell and deny production transport
+        run: |
+          node scripts/preview.cjs --offline
+          BROWSER_CHECK=1 NODE_PATH=/tmp/pw/node_modules node scripts/test-preview.cjs
+      - name: Prepare configured Preview only
+        if: vars.PREVIEW_READY == 'true'
+        env:
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_PUBLISHABLE_KEY: ${{ vars.PREVIEW_PUBLISHABLE_KEY }}
+          PREVIEW_GATEWAY: ${{ vars.PREVIEW_GATEWAY }}
+        run: |
+          dest=$(mktemp -d)
+          git archive HEAD | tar -x -C "$dest"
+          cd "$dest"
+          node scripts/preview.cjs
+          node scripts/test-preview.cjs
+          tar -cf "$GITHUB_WORKSPACE/preview.tar" -C preview-dist .
+      - name: Send only to the authenticated Preview receiver
+        if: vars.PREVIEW_READY == 'true'
+        env:
+          PREVIEW_DEPLOY_KEY: ${{ secrets.PREVIEW_DEPLOY_KEY }}
+          PREVIEW_HOST_KEY: ${{ vars.PREVIEW_HOST_KEY }}
+        run: |
+          umask 077
+          test -n "$PREVIEW_DEPLOY_KEY" && test -n "$PREVIEW_HOST_KEY"
+          printf '%s\n' "$PREVIEW_DEPLOY_KEY" > "$RUNNER_TEMP/key"
+          trap 'rm -f "$RUNNER_TEMP/key"' EXIT
+          printf '%s\n' "$PREVIEW_HOST_KEY" > "$RUNNER_TEMP/hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -o IdentitiesOnly=yes -i "$RUNNER_TEMP/key" preview@preview.noname-stats.ru < preview.tar
+      - name: Require live Preview for production promotion
+        if: github.ref == 'refs/heads/main' && vars.PREVIEW_READY != 'true'
+        run: exit 1

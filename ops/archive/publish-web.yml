@@ -1,0 +1,60 @@
+name: Publish NoName web
+run-name: NoName web · ${{ inputs.request_id || github.sha }}
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  push:
+    branches: [main]
+    paths: [sw.js]
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Identifies the publication request
+        required: true
+        type: string
+      target_commit:
+        description: Confirms the approved production commit
+        required: false
+        type: string
+
+permissions: {}
+concurrency:
+  group: noname-public-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the selected release
+        env:
+          TARGET_COMMIT: ${{ inputs.target_commit }}
+        run: test -z "$TARGET_COMMIT" || test "$TARGET_COMMIT" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/package-pages.cjs public
+      - run: node scripts/public-backup.cjs public/public-v1.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated web build
+        id: deployment
+        uses: actions/deploy-pages@v4
