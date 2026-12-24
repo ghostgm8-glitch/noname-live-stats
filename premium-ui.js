@@ -1,6 +1,7 @@
 (function (global) {
   'use strict';
   const paths = {
+    send:'<path d="M3 10 21 3l-6 18-4-8-8-3m8 3L21 3"/>',clap:'<path d="M3 10h18v11H3zM3 10 2 6l18-4 1 4zM7 5l4 3m2-4 4 3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3-1 3 4-2 2v4l2 2-3 4-3-1-1 3h-4l-1-3-3 1-3-4 2-2v-4L3 8l3-4 3 1z"/>',
     ring:'<path d="M6 9a6 6 0 0 1 12 0q0 5 2 8H4q2-3 2-8M10 21h4M2 9q0-4 3-6M22 9q0-4-3-6"/>',
     award:'<path d="M18 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M9 14l-2 8 5-3 5 3-2-8"/>',
     megaphone:'<path d="M3 10l17-6v15L3 14zM6 15l2 5h3l-1-4"/>',

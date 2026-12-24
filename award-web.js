@@ -199,7 +199,7 @@ function installHonours(){
  let last={polls:[],medals:[]},rev=0;
  function fill(){
  const more=document.getElementById('moreTab'),home=document.getElementById('homeTab'),hall=document.getElementById('awardHall');
- if(!more.querySelector('.award-link'))more.prepend(make('',last.admin?'Голосования':'Выбор команды · Архив наград'));
+ if(!more.querySelector('.award-link:not([data-ha])'))more.prepend(make('',last.admin?'Голосования':'Выбор команды · Архив наград'));
  for(const item of last.polls){
  if(!['active','published'].includes(item.state))continue;
  const winners=(item.winners||[]).map(u=>u.name).join(', ');
@@ -219,9 +219,10 @@ function installHonours(){
  if(!Array.isArray(next?.polls)||!Array.isArray(next?.medals))next={polls:[],medals:[]};
  last=next;document.querySelectorAll('#homeTab [data-poll],#moreTab .award-link').forEach(x=>x.remove());
  showHonours(next,reload);
- fill()
+ fill();
+ window.NoNameDashboard?.set(next)
  }
- document.addEventListener('noname-club-identity',reload);
+ document.addEventListener('noname-club-identity',()=>{window.NoNameDashboard?.set({});document.querySelector('#moreTab [data-ha]')?.remove();reload()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
  if(location.hostname==='noname-stats.ru')reload();else fill();
 })();

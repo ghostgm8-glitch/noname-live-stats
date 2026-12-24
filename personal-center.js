@@ -215,8 +215,8 @@
         const list=make('div','','pc-history');
         for(const record of await releases){
           const item=make('article','','pc-release');
-          const date=make('time',new Date(record.published+'T12:00:00Z').toLocaleDateString('ru-RU',{year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Moscow'}));
-          date.dateTime=record.published;
+          const date=make('time',!record.published?'На проверке':new Date(record.published+'T12:00:00Z').toLocaleDateString('ru-RU',{year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Moscow'}));
+          if(record.published)date.dateTime=record.published;
           item.append(make('span','Версия '+record.version,'pc-release-version'),make('h3',record.title),date,make('p',record.summary));
           const changes=make('ul');
           for(const change of record.changes)changes.append(make('li',change));
@@ -329,6 +329,130 @@
     const footer=make('footer','','pc-footer');
     footer.append(make('strong','NoName LIVE STATS'),make('span','Версия Web/PWA · '+version),make('span','Red & Black Edition'));
     root.append(columns,footer);
+    // Authorization is supplied by the existing team_vote list response.
+    const desk=make('div','','admin-desk');
+    root.insertBefore(desk,footer);
+    const tools={
+      newMatch:['ball','Создать матч','Новая игра'], importMatch:['download','Импорт матча','Загрузка по ссылке СФЛ'],
+      roster:['team','Справочник игроков','Управление составом'], seasons:['calendar','Управление сезонами','Турниры и соревнования'],
+      honours:['trophy','Сезонные награды','Награды и титулы',()=>root.querySelector('[data-ha]')?.click()],
+      votes:['award','Голосования','Выбор команды и архив',()=>root.querySelector('.award-link:not([data-ha])')?.click()],
+      highlights:['video','NoName Highlights','Просмотр игровых моментов',publicHighlights],
+      studio:['film','Video Studio','Нарезка моментов'],mediaStudio:['film','Media Studio','Видеообзоры и медиакарточки'],
+      videoAdmin:['monitor','Управление видео','Публикация и хранилище'],
+      finance:['wallet','Финансы','Задолженности'],broadcast:['send','Рассылка','Уведомления'],
+      users:['team','Пользователи','Аккаунты и права доступа'],adminCenter:['settings','Административный центр','Системные инструменты'],
+      site:['monitor','Веб-версия','Web/PWA · '+version,showAbout],
+      network:['settings','Настройки и диагностика','Сетевое подключение',showNetwork],
+      history:['clock','История обновлений','Версии и изменения',showHistory]
+    };
+    const groups=[
+      ['shield-check','Клуб','Состав и сезоны','#72AFFF',['newMatch','importMatch','roster','seasons']],
+      ['trophy','Награды','Голосования и титулы','#E6BD71',['honours','votes']],
+      ['clap','Медиацентр','Видео и студии','#FF858D',['highlights','studio','mediaStudio','videoAdmin']],
+      ['wallet','Финансы','Взносы и задолженности','#59D99B',['finance']],
+      ['send','Коммуникации','Рассылка сообщений','#A5A5B0',['broadcast']],
+      ['gear','Администрирование','Система и релизы','#A5A5B0',['users','adminCenter','site','network','history']]
+    ];
+    let authorized=false,viewer=false,notice='',slots,ownerKey;
+    function openTool(id){
+      if(!authorized||viewer||!Object.hasOwn(tools,id))return;
+      const [,name,,run]=tools[id];
+      if(run)return run();
+      const section=groups.find(row=>row[4].includes(id))[1];
+      const native='nonameadmin://manage/'+id;
+      if(/Android/i.test(navigator.userAgent)&&location.hostname==='noname-stats.ru'){
+        location.href=native;
+      }else{
+        const body=dialog(name);
+        body.append(make('p','Инструмент доступен в приложении Android. Войдите как администратор и откройте «Ещё» → «'+section+'»'+(['finance','broadcast'].includes(id)?'.':' → «'+name+'».')));
+      }
+    }
+    function editSlots(){
+      const body=dialog('Быстрые действия'),draft=slots.slice();
+      const controls=draft.map((id,i)=>{
+        const select=make('select');select.setAttribute('aria-label','Действие '+(i+1));
+        for(const [key,item] of Object.entries(tools))select.add(new Option(item[1],key));
+        select.value=id;
+        select.onchange=()=>{
+          const j=draft.indexOf(select.value);
+          if(j!==-1)controls[j].value=draft[j]=draft[i];
+          draft[i]=select.value;
+        };
+        body.append(select);return select;
+      });
+      const note=make('p');
+      body.append(note,button('Сохранить',()=>{
+        if(!authorized||viewer)return;
+        try{localStorage.setItem(ownerKey,JSON.stringify(draft))}catch{note.textContent='Не удалось сохранить настройки';return}
+        slots=draft;overlay.close();paintDesk();
+      },'primary'));
+    }
+    function paintDesk(){
+      desk.replaceChildren();
+      delete root.dataset.desk;
+      columns.classList.remove('desk-extra');
+      if(!authorized)return;
+      const n=history.state?.clubGroup,group=Number.isInteger(n)&&groups[n];
+      root.dataset.desk=viewer?'viewer':group?'group':'home';
+      const toggle=entry('eye','Режим зрителя','',()=>{viewer=!viewer;paintDesk()});
+      toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(viewer));
+      toggle.lastChild.replaceWith(make('span','','desk-switch'));
+      if(viewer){desk.append(toggle);return}
+      if(group){
+        desk.append(button('‹  '+group[1],()=>history.back(),'desk-back'));
+        for(const id of group[4]){
+          const [mark,name,caption,run]=tools[id];
+          desk.append(entry(mark,['studio','mediaStudio'].includes(id)?'NoName '+name:name,caption,()=>openTool(id),run?null:make('small','Android')));
+        }
+        if(n===5){desk.append(columns);columns.classList.add('desk-extra')}
+        else if(columns.parentNode!==root)root.insertBefore(columns,desk);
+        return;
+      }
+      root.insertBefore(columns,desk);
+      const heading=make('div','','desk-head');
+      heading.append(make('h2','Быстрые действия'),button('Настроить',editSlots));
+      desk.append(entry('person','Администратор','Аккаунт активен',()=>account.openProfile()),heading);
+      function tile([mark,name,detail],color,go,badge){
+        const b=button('',go,'desk-tile');
+        b.style.setProperty('--tone',color);
+        b.append(glyph(mark),glyph('next'),make('strong',name),make('span',detail));
+        if(name==='Администрирование'){
+          const title=b.querySelector('strong');
+          title.replaceChildren('Администри',make('wbr'),'рование');
+        }
+        if(badge)b.append(make('small',badge));
+        return b;
+      }
+      const quick=make('div','','desk-grid desk-quick'),grid=make('div','','desk-grid');
+      slots.forEach((key,i)=>quick.append(tile(tools[key],['#FF858D','#72AFFF','#59D99B','#E6BD71'][i],()=>openTool(key))));
+      groups.forEach((g,i)=>grid.append(tile(g,g[3],()=>{
+        if(g[4].length===1)return openTool(g[4][0]);
+        history.pushState({...history.state,clubGroup:i},'',location.href);paintDesk();desk.scrollIntoView();
+      },i===1?notice:'')));
+      desk.append(quick,make('h2','Управление'),grid,toggle);
+    }
+    global.addEventListener('popstate',paintDesk);
+    global.NoNameDashboard={set(data){
+      const was=authorized;
+      authorized=data.admin===true;
+      if(!authorized){
+        if(was)overlay?.close();
+        viewer=false;ownerKey=null;
+        if(columns.parentNode!==root)root.insertBefore(columns,desk);
+      }else{
+        const key='noname.admin.quick.v1.'+(account.snapshot().id||'local');
+        if(key!==ownerKey){
+          ownerKey=key;slots=['newMatch','studio','finance','broadcast'];
+          try{
+            const saved=JSON.parse(localStorage.getItem(key));
+            if(Array.isArray(saved)&&saved.length===4&&new Set(saved).size===4&&saved.every(id=>Object.hasOwn(tools,id)))slots=saved;
+          }catch{}
+        }
+        notice=data.polls.some(p=>p.state==='active'&&Date.parse(p.ends)>Date.now())?'Идёт голосование':'';
+      }
+      paintDesk();
+    }};
     document.addEventListener('noname-club-identity',render);
     document.addEventListener('noname-club-count',()=>{
       const count=account.snapshot().unread;

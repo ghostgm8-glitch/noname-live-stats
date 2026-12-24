@@ -68,3 +68,28 @@
 .pc-network select,.pc-network button:not(.club-dialog-close),.pc-network summary {min-height:48px;width:100%;margin-block:5px}
 .pc-network summary {padding-block:12px;cursor:pointer}
 .pc-network [hidden]{display:none}
+#moreTab[data-desk] > .award-link,#moreTab[data-desk]:not([data-desk=viewer]) > :is(.pc-user,.pc-columns),#moreTab[data-desk=group] > h1,.admin-desk:empty{display:none!important}
+.admin-desk{display:grid;gap:10px;width:min(100%,980px);margin:auto;min-width:0;grid-template-columns:minmax(0,1fr)}
+.admin-desk h2,.admin-desk .desk-back{font-size:18px;font-weight:700;margin:4px 0;text-align:left}
+.desk-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.desk-head button,.desk-back{background:transparent;color:#fff;min-height:48px;border:0}
+.desk-head button{color:#FF858D;font-size:13px}
+.desk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-desk .desk-tile,.admin-desk>.pc-entry{background:#19191D;color:white;border:0;border-radius:15px;min-width:0;padding:12px;white-space:normal;overflow-wrap:anywhere}
+.admin-desk .desk-tile{min-height:96px;display:grid;align-content:start;text-align:left;gap:4px;grid-template-columns:minmax(0,1fr) 16px;font-size:14px;line-height:1.24}
+.desk-tile>*{grid-column:1/-1;min-width:0}
+.desk-tile span:first-child{grid-column:1;color:var(--tone)}
+.desk-tile span:nth-child(2){grid-column:2;color:#A5A5B0}
+.desk-tile svg{width:24px;height:24px}
+.desk-tile span:nth-child(2) svg{width:16px}
+.desk-tile span:nth-child(4),.admin-desk small{font-size:12px;color:#A5A5B0}
+.desk-tile small{color:#E6BD71}
+.desk-quick .desk-tile{background:linear-gradient(120deg,#24181d,#19191D);border:1px solid #383037;font-size:16px}
+.desk-switch{border-radius:16px;width:40px;background:#52525b;padding:3px}
+.desk-switch:before{content:'';display:block;width:18px;height:18px;background:white;border-radius:50%}
+[aria-checked=true] .desk-switch{background:#C91E33}
+[aria-checked=true] .desk-switch:before{margin-left:auto}
+@media(min-width:740px){.desk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.desk-quick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.desk-grid:not(.desk-quick) .desk-tile strong{font-size:clamp(13px,3.4vw,14px);hyphens:auto}
+.admin-desk>.pc-entry{min-height:54px}
+.pc-dialog select[aria-label^="Действие"]{display:block;width:100%;margin-block:8px;min-height:48px;color:white;background:#19191D;border-radius:12px;padding:8px}

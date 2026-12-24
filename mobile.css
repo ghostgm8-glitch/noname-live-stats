@@ -723,3 +723,12 @@ body.long-page::after{content:"";display:block;height:54px}
  .app .archive-view .polish-tabs:has([data-ak=cat]) {display:flex;flex-wrap:wrap;gap:4px}
  .app .archive-view .polish-tabs :is([data-ak=view],[data-ak=cat]){flex:1 0 auto;padding-inline:7px;min-height:44px;font-size:.81rem}
 }
+
+body.historical #teamTab > .analytics-switch{display:flex!important}
+.hall-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.hall-options button{min-height:48px;color:#fff;background:#111114;border:1px solid #303037;border-radius:12px}
+.hall-options [aria-pressed=true]{background:#C91E33;border-color:#FF414D}
+.hall-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr))}
+.hall-list .award-card{min-width:0;margin:0;overflow-wrap:anywhere}
+#teamSummary:has(>.hall-list){display:block}
+#teamSummary>.hall-list{margin-top:10px}
