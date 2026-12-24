@@ -318,10 +318,12 @@
     const apply=button('Обновить приложение',null,'primary hidden');apply.id='pwaMoreApply';
     const updateStatus=make('p','','pc-secondary pc-inline-status');updateStatus.id='pwaMoreStatus';updateStatus.setAttribute('role','status');
     const shareStatus=make('p','','pc-secondary pc-inline-status');shareStatus.setAttribute('role','status');
+    const connectionRow=entry('settings','Сетевое подключение','Режим и диагностика сети',showNetwork);
+    const historyRow=entry('clock','История обновлений','Новые возможности и исправления',()=>void showHistory());
     const app=section('Приложение',[
-      entry('settings','Сетевое подключение','Режим и диагностика сети',showNetwork),
+      connectionRow,
       install,entry('share','Поделиться приложением','Ссылка на NoName LIVE STATS',()=>void share()),shareStatus,
-      check,apply,updateStatus,entry('clock','История обновлений','Новые возможности и исправления',()=>void showHistory()),
+      check,apply,updateStatus,historyRow,
       entry('message','Обратная связь','Сообщить об ошибке или предложить улучшение',showFeedback),
       entry('info','О приложении','NoName LIVE STATS',showAbout),
     ]);
@@ -391,7 +393,8 @@
     function paintDesk(){
       desk.replaceChildren();
       delete root.dataset.desk;
-      columns.classList.remove('desk-extra');
+      if(app.parentNode!==columns)columns.append(app);
+      connectionRow.style.display=historyRow.style.display='';
       if(!authorized)return;
       const n=history.state?.clubGroup,group=Number.isInteger(n)&&groups[n];
       root.dataset.desk=viewer?'viewer':group?'group':'home';
@@ -405,7 +408,10 @@
           const [mark,name,caption,run]=tools[id];
           desk.append(entry(mark,['studio','mediaStudio'].includes(id)?'NoName '+name:name,caption,()=>openTool(id),run?null:make('small','Android')));
         }
-        if(n===5){desk.append(columns);columns.classList.add('desk-extra')}
+        if(n===5){
+          connectionRow.style.display=historyRow.style.display='none';
+          desk.append(app);
+        }
         else if(columns.parentNode!==root)root.insertBefore(columns,desk);
         return;
       }

@@ -43,10 +43,11 @@ function build(out,key){
  // Account status comes from the gateway on each page load. No access to player sessions.
  put('personal-center.js',get('personal-center.js').replace('nonameadmin://','nonamepreview://')
  .replace(/header.append\(make\('h2','Гостевой режим'[\s\S]*?header.append\(links\);/,"header.append(make('h2','Просмотр Preview'),make('p','Только опубликованные тестовые данные.'));")
+ .replace(",\n        entry('message','Обратная связь','',showFeedback)",'')
  .replace(/entry\('message','Обратная связь'.*showFeedback\),/,'')
  .replace(/entry\('video','NoName Highlights'.*publicHighlights\),/,'')
- .replace("if(n===5){desk.append(columns);","if(n===5){desk.append(app);")
- .replace("desk.replaceChildren();","columns.append(app);desk.replaceChildren();")
+
+
  .replaceAll("Аккаунт активен","Preview · Нажмите для выхода")
 
  );
