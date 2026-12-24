@@ -1,0 +1,36 @@
+name: Private 3.9.0 dashboard verification
+on:
+  push:
+    branches: [codex/dashboard-preview-verification-390]
+    paths: ['scripts/preview/**', '.github/workflows/dashboard-preview-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/codex/dashboard-preview-verification-390'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git diff --exit-code 3bf32a852e760562a67816b83269f40da189756d HEAD -- index.html personal-center.js hall.js award-web.js sw.js scripts/preview/build.cjs scripts/preview/server.cjs
+          node scripts/release-pwa.cjs --check
+          node scripts/test-hall.cjs
+          node scripts/preview/test.cjs
+      - run: |
+          npm install --prefix /tmp/nn-pw playwright@1.56.1
+          /tmp/nn-pw/node_modules/.bin/playwright install --with-deps chromium
+      - run: NODE_PATH=/tmp/nn-pw/node_modules node scripts/preview/dashboard-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-preview-dashboard-screens
+          path: preview-dashboard-*.png
+          if-no-files-found: ignore
