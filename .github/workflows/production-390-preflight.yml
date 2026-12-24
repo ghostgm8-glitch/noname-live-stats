@@ -1,0 +1,36 @@
+name: Production Web 3.9.0 packaging preflight (no deployment)
+on:
+  push:
+    branches: [codex/production-390-preflight]
+    paths: ['.github/workflows/production-390-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/codex/production-390-preflight'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git diff --exit-code 3bf32a852e760562a67816b83269f40da189756d HEAD -- . ':(exclude).github/workflows/production-390-preflight.yml'
+          node scripts/release-pwa.cjs --check
+          node scripts/test-honours.cjs
+          node scripts/test-hall.cjs
+          GITHUB_SHA=3bf32a852e760562a67816b83269f40da189756d node scripts/package-pages.cjs /tmp/noname-production-390
+          node <<'JS'
+          const assert=require('node:assert/strict'),fs=require('fs');
+          const root='/tmp/noname-production-390';
+          assert.equal(require(root+'/build-info.json').version,'3.9.0');
+          const html=fs.readFileSync(root+'/index.html','utf8'),net=fs.readFileSync(root+'/network.js','utf8');
+          assert(html.includes('odswnpydcbkqveqyulbi') && net.includes('?tag=stable'));
+          assert(!html.includes('svssdeyckznvmhkeynkc') && !net.includes('d4e7bmuubpepvdbtr4gi'));
+          assert(!fs.existsSync(root+'/scripts') && !fs.existsSync(root+'/ops'));
+          console.log('PASS production package; no deploy, no live database writes');
+          JS
