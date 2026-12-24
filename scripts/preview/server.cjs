@@ -1,0 +1,76 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto'),os=require('node:os');
+const {build}=require('./build.cjs');
+const host='preview.noname-stats.ru',origin='https://'+host;
+const db='https://svssdeyckznvmhkeynkc.supabase.co';
+const login=`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoName PREVIEW</title><style>body{background:#0c0c0e;color:white;font:16px system-ui;margin:1rem}form{max-width:22rem;margin:10vh auto;background:#19191d;padding:20px;border-radius:16px}input,button{box-sizing:border-box;display:block;width:100%;margin:8px 0 16px;padding:14px;background:#111114;color:white;border:1px solid #303037;border-radius:12px;font:inherit}button{background:#c91e33}strong{color:#e6bd71}</style>
+<form method="post" action="/_login"><strong>NONAME / PREVIEW</strong><h2>Вход владельца</h2><p>Используйте отдельный тестовый аккаунт.</p>
+<label>Почта<input type="email" name="email" autocomplete="username" required></label>
+<label>Пароль<input type="password" name="password" autocomplete="current-password" required></label><button>Войти</button></form></html>`;
+function createServer({key,owner,request=fetch}){
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(owner||''))throw Error('Missing PREVIEW_OWNER_ID');
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'noname-preview-')),out=path.join(tmp,'bundle');
+ const assets=new Map(),types={js:'text/javascript',html:'text/html',css:'text/css',webmanifest:'application/manifest+json',json:'application/json',png:'image/png'};
+ try{
+  build(out,key);
+  for(const name of fs.readdirSync(out,{recursive:true})){
+   const mime=types[name.split('.').pop()];
+   if(mime)assets.set('/'+name,{mime,bytes:fs.readFileSync(path.join(out,name))});
+  }
+ }finally{fs.rmSync(tmp,{recursive:true,force:true})}
+ const sessions=new Map(),attempts=[];
+ const cookie=(id,age)=>'__Host-preview='+id+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age;
+ async function api(endpoint,body,token){
+  const res=await request(db+endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+   headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
+  return res.ok?res.json():null;
+ }
+ const admin=async token=>await api('/rest/v1/rpc/is_noname_admin',{},token)===true;
+ return http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'");
+  res.setHeader('X-Robots-Tag','noindex');
+  const end=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body)};
+  try{
+   if(req.headers.host!==host||req.headers['x-forwarded-proto']!=='https')return end(403);
+   const name=req.url.split('?')[0],now=Date.now();
+   for(const [id,s] of sessions)if(s.until<=now)sessions.delete(id);
+   const sid=req.headers.cookie?.match(/(?:^|; *)__Host-preview=([a-f0-9]{64})(?:;|$)/)?.[1];
+   if(req.method==='POST'){
+    if(req.headers.origin!==origin)return end(403);
+    if(name==='/_logout'){
+     sessions.delete(sid);res.setHeader('Set-Cookie',cookie('',0));res.setHeader('Clear-Site-Data','"storage", "cache"');return end(204);
+    }
+    if(name!=='/_login'||req.headers['content-type']?.split(';')[0]!=='application/x-www-form-urlencoded')return end(403);
+    while(attempts.length&&attempts[0]<now-60000)attempts.shift();
+    if(attempts.length>=8)return end(429,'Повторите через минуту.','text/plain; charset=utf-8');
+    attempts.push(now);
+    let form='';
+    for await(const part of req){if(form.length+part.length>4096)return end(413);form+=part}
+    const params=new URLSearchParams(form),email=params.get('email')?.trim(),password=params.get('password');
+    const auth=email&&password&&await api('/auth/v1/token?grant_type=password',{email,password});
+    if(!auth?.access_token||auth.user?.id!==owner||!auth.user.email_confirmed_at||!(await admin(auth.access_token)))
+     return end(403,login.replace('<h2>','<p>Вход не выполнен. Проверьте доступ.</p><h2>'),'text/html');
+    sessions.delete(sid);
+    const id=crypto.randomBytes(32).toString('hex');
+    sessions.set(id,{token:auth.access_token,until:now+900000,checked:now});
+    res.setHeader('Set-Cookie',cookie(id,900));res.setHeader('Location','/');return end(303);
+   }
+   if(!['GET','HEAD'].includes(req.method))return end(405);
+   const page=name==='/'||name==='/index.html';
+   const session=sessions.get(sid);
+   if(session&&(page||name==='/_role'||now-session.checked>10000)){
+    if(await admin(session.token))session.checked=now;else sessions.delete(sid);
+   }
+   if(!sessions.has(sid))return page?end(401,login,'text/html'):end(401);
+   if(name==='/_role')return end(200,JSON.stringify({admin:true,subject:owner,polls:[]}),'application/json');
+   const file=assets.get(page?'/index.html':name);
+   return file?end(200,file.bytes,file.mime):end(404);
+  }catch{return end(503)}
+ });
+}
+module.exports={createServer};
+if(require.main===module)createServer({key:process.env.PREVIEW_PUBLISHABLE_KEY,owner:process.env.PREVIEW_OWNER_ID}).listen(3900,'127.0.0.1');
