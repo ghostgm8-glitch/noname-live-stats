@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Preview icon build dependency
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick
       - run: |
           git diff --exit-code 3bf32a852e760562a67816b83269f40da189756d HEAD -- index.html personal-center.js hall.js award-web.js sw.js scripts/preview/build.cjs scripts/preview/server.cjs
           node scripts/release-pwa.cjs --check
