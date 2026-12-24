@@ -34,3 +34,34 @@ jobs:
           assert(!fs.existsSync(root+'/scripts') && !fs.existsSync(root+'/ops'));
           console.log('PASS production package; no deploy, no live database writes');
           JS
+      - name: Freeze the public candidate for acceptance only
+        run: |
+          set -euo pipefail
+          root=/tmp/noname-production-390
+          node scripts/public-backup.cjs "$root/public-v1.json"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          root=Path('/tmp/noname-production-390')
+          for file in root.rglob('*'):
+              if file.is_file() and file.suffix in ('.js','.json','.html','.webmanifest','.css'):
+                  text=file.read_text()
+                  for denied in ['svssdeyckznvmhkeynkc','d4e7bmuubpepvdbtr4gi','preview.noname-stats.ru','sb_secret_']:
+                      assert denied not in text, file
+          data=json.loads((root/'public-v1.json').read_text())['data']
+          assert all(m['status']=='completed' and m['is_published'] for m in data['matches'])
+          assert len({m['id'] for m in data['matches']})==len(data['matches'])>=15
+          assert all(s['is_published'] for s in data['seasons'])
+          print('Public matches:',len(data['matches']))
+          PY
+          tar -cf candidate-390.tar -C "$root" .
+          sha256sum candidate-390.tar >candidate-390.sha256
+          cat candidate-390.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-390-acceptance
+          path: |
+            candidate-390.tar
+            candidate-390.sha256
+          retention-days: 7
+          if-no-files-found: error
