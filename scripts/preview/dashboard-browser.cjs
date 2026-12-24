@@ -68,7 +68,7 @@ function send(p,method='GET',cookie='',body=''){
    await home.locator('.desk-grid:not(.desk-quick) .desk-tile').filter({hasText:name}).click();
    const group=page.locator('#moreTab[data-desk="group"]');
    await group.waitFor();
-   for(const label of labels)assert.equal(await group.locator('.admin-desk .pc-entry strong').filter({hasText:label}).count(),1,name+' '+label);
+   for(const label of labels)assert.equal(await group.locator('.admin-desk .pc-entry:visible strong:visible').filter({hasText:label}).count(),1,name+' '+label);
    if(name==='Администрирование')await page.screenshot({path:'preview-dashboard-system.png',fullPage:true});
    await group.locator('.desk-back').click();
    await home.waitFor();
