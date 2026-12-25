@@ -1,0 +1,27 @@
+name: Check live official download page
+on:
+  push:
+    branches: [codex/download-live-check-390]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public HTTPS and exact page
+        run: |
+          set -euo pipefail
+          for p in / /download/ /build-info.json /sw.js; do
+            curl -fsS --proto '=https' --max-time 25 -H 'Cache-Control: no-cache' "https://noname-stats.ru${p}?check=$GITHUB_RUN_ID" -o "/tmp/live$(echo "$p" | tr '/' '_')" -w "HTTP %{http_code} %{url_effective}\n"
+          done
+          cmp /tmp/live_download_ ops/download-page/index.html
+          python3 - <<'PY'
+          import json,hashlib
+          meta=json.load(open('/tmp/live_build-info.json'))
+          assert meta['version']=='3.9.0' and meta['commit']=='3bf32a852e760562a67816b83269f40da189756d'
+          print('PASS official download page exact match; homepage and worker reachable; Production 3.9.0')
+          PY
