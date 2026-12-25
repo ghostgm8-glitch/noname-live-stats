@@ -1,0 +1,70 @@
+name: Publish official download page 3.9.0
+on:
+  push:
+    branches: [codex/official-download-390]
+    paths: ['ops/download-page/**', '.github/workflows/publish-download.yml']
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type ADD DOWNLOAD 3.9.0
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'noname-public-pages' || 'noname-download-page-test' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/codex/official-download-390') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' && inputs.confirmation == 'ADD DOWNLOAD 3.9.0') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify live source, immutable archive, and public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE: ${{ vars.PRODUCTION_APPROVAL_ENABLED }}
+          PAGE_CONFIRM: ${{ inputs.confirmation }}
+        run: bash ops/download-page/prepare.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Responsive browser acceptance
+        run: |
+          npm install --prefix /tmp/download-pw playwright@1.56.1
+          /tmp/download-pw/node_modules/.bin/playwright install --with-deps chromium
+          mkdir -p download-evidence
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public >/tmp/download-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/download/ >/dev/null && break; sleep 1; done
+          node ops/download-page/test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-page-evidence
+          path: download-evidence/
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: public
+  deploy:
+    needs: verify
+    if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' && inputs.confirmation == 'ADD DOWNLOAD 3.9.0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish only unchanged approved Web plus download page
+        id: deployment
+        uses: actions/deploy-pages@v4
