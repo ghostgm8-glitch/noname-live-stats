@@ -1,0 +1,18 @@
+name: Verify public APK 3.9.0 download
+on:
+  push:
+    branches: [codex/apk-390-download-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Download without authentication and verify original APK
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --proto '=https' --max-time 120 'https://s3.regru.cloud/noname-live-stats-releases/NoName-LIVE-STATS-3.9.0-27.apk' -o release.apk
+          test "$(stat -c %s release.apk)" = 35397219
+          echo '1fbe648e7ea574391e5cebf4c089260a9abd2ff99797d7881a1408de970fcdd9  release.apk' | sha256sum -c -
+          echo 'PASS public APK download, exact approved bytes, 35397219 bytes'
