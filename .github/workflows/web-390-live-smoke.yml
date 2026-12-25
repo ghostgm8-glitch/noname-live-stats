@@ -1,0 +1,41 @@
+name: Read-only deployed Web 3.9.0 smoke
+on:
+  push:
+    branches: [codex/web-390-live-smoke]
+    paths: ['.github/workflows/web-390-live-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read public HTTPS deployment and compare integrity
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,re,urllib.request,urllib.parse,time
+          base='https://noname-stats.ru/'
+          def get(path):
+              req=urllib.request.Request(urllib.parse.urljoin(base,path),headers={'Cache-Control':'no-cache','User-Agent':'NoName-release-smoke'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  assert r.status==200 and urllib.parse.urlparse(r.url).hostname=='noname-stats.ru'
+                  return r.read()
+          for attempt in range(5):
+              try:
+                  meta=json.loads(get('build-info.json?release=390'))
+                  assert meta['version']=='3.9.0' and meta['commit']=='3bf32a852e760562a67816b83269f40da189756d',meta
+                  break
+              except Exception:
+                  if attempt==4:raise
+                  time.sleep(5)
+          worker=get('sw.js?release=390').decode()
+          assert re.search(r"^const RELEASE = '3\.9\.0';$",worker,re.M)
+          integrity=json.loads(re.search(r'^const INTEGRITY = (.*);$',worker,re.M)[1])
+          for name,digest in integrity.items():
+              body=get(name)
+              assert hashlib.sha256(body).hexdigest()==digest,name
+          data=json.loads(get('public-v1.json'))['data']
+          assert all(s['is_published'] for s in data['seasons'])
+          assert len(data['matches'])==15 and all(m['status']=='completed' and m['is_published'] for m in data['matches'])
+          print('PASS deployed Web',meta['version'],meta['commit'],len(integrity),'integrity entries;',len(data['matches']),'published matches')
+          PY
