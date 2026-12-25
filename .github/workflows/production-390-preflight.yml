@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/production-390-preflight.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     if: github.ref == 'refs/heads/codex/production-390-preflight'
@@ -64,4 +65,90 @@ jobs:
             candidate-390.tar
             candidate-390.sha256
           retention-days: 7
+          if-no-files-found: error
+      - name: Check both closed Preview implementations on loopback only
+        run: |
+          set -euo pipefail
+          if ! command -v convert >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y imagemagick; fi
+          npm install --prefix /tmp/pw playwright@1.56.1
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+          node scripts/preview/test.cjs
+          dest=$(mktemp -d)
+          git archive 3bf32a852e760562a67816b83269f40da189756d | tar xf - -C "$dest"
+          cd "$dest"
+          node scripts/preview.cjs --offline
+          BROWSER_CHECK=1 NODE_PATH=/tmp/pw/node_modules node scripts/test-preview.cjs
+      - name: Recover pinned Pages deployment from GitHub without deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir /tmp/recovery
+          cd /tmp/recovery
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17814299038/zip" > old.zip
+          echo "f54a1be5fde4b505c7f10a45cd6714a2943015d0448315e96ec7927338aa8c54  old.zip" | sha256sum -c -
+          unzip old.zip artifact.tar
+          python3 - <<'PY'
+          import hashlib,json,re,tarfile
+          from pathlib import Path
+          with tarfile.open('artifact.tar') as a:
+              assert all(x.isfile() or x.isdir() for x in a)
+              a.extractall('restore25',filter='data')
+          d=Path('restore25')
+          assert json.loads((d/'build-info.json').read_text())==dict(version='3.8.0',commit='b99cb8a9ed002da3e94b3d86decca3406203b34b',run='51701829389')
+          digests=json.loads(re.search('const INTEGRITY = (.*);',(d/'sw.js').read_text())[1])
+          assert len(digests)==27
+          for name,h in digests.items():
+              assert hashlib.sha256((d/name.split('?')[0]).read_bytes()).hexdigest()==h
+          print("PASS 3.8.0 Pages backup, 27 matching files")
+          PY
+          sha256sum artifact.tar > artifact.sha256
+          cat artifact.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - name: Run 3.8 to 3.9 to 3.8 on an ephemeral local server
+        run: |
+          cd /tmp/recovery
+          ln -s /tmp/noname-production-390 rc
+          NODE_PATH=/tmp/pw/node_modules node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),assert=require('node:assert/strict');
+          let root='restore25';
+          const server=http.createServer((q,r)=>{
+           const p=new URL(q.url,'http://localhost').pathname;
+           try{const b=fs.readFileSync(root+(p==='/'?'/index.html':p));r.setHeader('content-type',({'/':'text/html',js:'application/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json',png:'image/png',json:'application/json'})[p.split('.').pop()]||'application/octet-stream');r.setHeader('cache-control','no-store');r.end(b)}catch{r.writeHead(404);r.end()}
+          });
+          server.listen(0,'127.0.0.1',async()=>{
+          const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});
+          try{
+          const p=await b.newPage({viewport:{width:360,height:800}});
+          p.setDefaultTimeout(9500);
+          await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.fulfill({json:[]}));
+          await p.goto('http://127.0.0.1:'+server.address().port);
+          await p.waitForFunction(()=>navigator.serviceWorker.controller);
+          await p.evaluate(()=>{localStorage.setItem('test_prefs','keep');sessionStorage.setItem('draft','keep')});
+          for(const version of ['3.8.0','3.9.0','3.8.0']){
+           if(root!==(version==='3.8.0'?'restore25':'rc')){
+            root=version==='3.8.0'?'restore25':'rc';
+            await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()});
+            await p.evaluate(async version=>{
+              const reg=await navigator.serviceWorker.getRegistration();
+              const poll=async fn=>{for(let n=0;n<200;n++){if(await fn())return;await new Promise(r=>setTimeout(r,50))}throw Error('timed out '+fn)};
+              await poll(()=>reg.waiting?.state==='installed');
+              const before=navigator.serviceWorker.controller;
+              reg.waiting.postMessage({type:'SKIP_WAITING'});
+              await poll(async()=>navigator.serviceWorker.controller!==before && reg.active?.state==='activated' && (await caches.keys()).filter(k=>k.startsWith('noname-public-shell')).every(k=>k.includes(version)));
+            },version);
+            await p.reload();
+           }
+           const state=await p.evaluate(async()=>({cache:(await caches.keys()).filter(k=>k.startsWith('noname-public-shell')),saved:localStorage.test_prefs+sessionStorage.draft,version:(await (await fetch('/releases.json')).json())[0].version}));
+           console.log(state);assert.equal(state.version,version);assert.equal(state.cache.length,1);assert(state.cache[0].includes(version));assert.equal(state.saved,'keepkeep')
+          }
+          }finally{await b.close();server.close()}
+          })
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-380-pages-backup
+          path: |
+            /tmp/recovery/artifact.tar
+            /tmp/recovery/artifact.sha256
+          retention-days: 30
           if-no-files-found: error
