@@ -23,6 +23,8 @@ case "$MODE" in
  *) exit 2 ;;
 esac
 test "$CONFIRM" = "$(printf '%s' "$MODE" | tr '[:lower:]' '[:upper:]') $digest"
+# Require the completed acceptance of these exact archives before either action.
+gh api "repos/$GITHUB_REPOSITORY/actions/runs/51725313199" | jq -e '.conclusion=="success" and .head_branch=="codex/web-390-frozen-acceptance" and .head_sha=="bacf600729b28af31d5f652099b026f48b3f3a0e" and .path==".github/workflows/frozen-390-acceptance.yml"' >/dev/null
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$work/archive.zip"

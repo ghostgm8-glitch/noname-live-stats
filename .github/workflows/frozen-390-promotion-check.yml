@@ -1,0 +1,32 @@
+name: Rehearse exact Web 3.9.0 promotion and rollback
+on:
+  push:
+    branches: [codex/web-390-frozen-promotion]
+    paths: ['ops/frozen-promotion/**', '.github/workflows/frozen-390-promotion-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dry-run:
+    if: github.ref == 'refs/heads/codex/web-390-frozen-promotion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise exact extraction only, no Pages permission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_GATE: ${{ vars.PRODUCTION_APPROVAL_ENABLED }}
+        run: |
+          set -euo pipefail
+          echo "Production approval variable currently enabled: $([ "$CURRENT_GATE" = true ] && echo yes || echo no)"
+          if GITHUB_REF=refs/heads/main GITHUB_RUN_ATTEMPT=1 GATE=true MODE=publish CONFIRM=wrong bash ops/frozen-promotion/prepare.sh; then exit 1;fi
+          if GITHUB_REF=refs/heads/main GITHUB_RUN_ATTEMPT=1 GATE=false MODE=publish CONFIRM='PUBLISH 91e3dfdcb583215100c87227d7a65e5954d0724365b722f02d582c5cc84a4f09' bash ops/frozen-promotion/prepare.sh; then exit 1;fi
+          test ! -e public
+          GITHUB_REF=refs/heads/main GITHUB_RUN_ATTEMPT=1 GATE=true MODE=publish CONFIRM='PUBLISH 91e3dfdcb583215100c87227d7a65e5954d0724365b722f02d582c5cc84a4f09' bash ops/frozen-promotion/prepare.sh
+          mv public /tmp/frozen-candidate
+          GITHUB_REF=refs/heads/main GITHUB_RUN_ATTEMPT=1 GATE=true MODE=restore CONFIRM='RESTORE d6e85e2626f6745c32ee83968bb9622814af227963b2bc10c2a52544394f245a' bash ops/frozen-promotion/prepare.sh
+          mv public /tmp/frozen-backup
+          echo 'PASS exact archive promotion and restore preparation, wrong confirmation and closed gate rejected; no deployment'
