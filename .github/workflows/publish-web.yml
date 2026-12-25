@@ -1,78 +1,55 @@
-name: Web release by exact approved digest
+name: Publish NoName frozen Web 3.9.0
+run-name: NoName frozen Web · ${{ inputs.action }}
 on:
   workflow_dispatch:
     inputs:
-      action: {type: choice, options: [prepare, publish, restore], required: true}
-      commit: {type: string, required: true}
-      run: {type: string, required: false}
-      confirmation: {type: string, description: 'PUBLISH or RESTORE followed by a space and the complete SHA256', required: false}
+      action:
+        description: Select the previously verified archive
+        type: choice
+        options: [publish, restore]
+        required: true
+      confirmation:
+        description: PUBLISH or RESTORE followed by the full approved SHA-256
+        required: true
+        type: string
 permissions: {}
 concurrency:
   group: noname-public-pages
   cancel-in-progress: false
 jobs:
-  prepare:
-    if: github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && inputs.action == 'prepare' && inputs.commit == github.sha
-    runs-on: ubuntu-latest
+  verify:
+    if: ${{ github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          node scripts/test-honours.cjs
-          node scripts/package-pages.cjs public
-          node scripts/public-backup.cjs public/public-v1.json
-          tar -cf web.tar -C public .
-          sha256sum web.tar >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: frozen-web
-          path: web.tar
-          retention-days: 90
-  verify:
-    if: github.actor == github.repository_owner && github.triggering_actor == github.actor && github.run_attempt == 1 && github.ref == 'refs/heads/main' && inputs.action != 'prepare' && vars.PRODUCTION_APPROVAL_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Require a successful owner preparation and Preview of the selected commit
+      - name: Fetch and verify exact accepted bytes without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run }}
-          REV: ${{ inputs.commit }}
           MODE: ${{ inputs.action }}
-        run: |
-          [[ $RUN =~ ^[0-9]+$ && $REV =~ ^[a-f0-9]{40}$ ]]
-          if [ "$MODE" = publish ];then test "$REV" = "$GITHUB_SHA";fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e --arg rev "$REV" --arg actor "$GITHUB_ACTOR" '.conclusion=="success" and .head_branch=="main" and .head_sha==$rev and .actor.login==$actor and .path==".github/workflows/publish-web.yml" and .event=="workflow_dispatch"'
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview-web.yml/runs?head_sha=$REV&status=success" | jq -e '.workflow_runs | length>0'
-      - uses: actions/download-artifact@v4
-        with:
-          name: frozen-web
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.run }}
-      - env:
           CONFIRM: ${{ inputs.confirmation }}
-          MODE: ${{ inputs.action }}
-          REV: ${{ inputs.commit }}
-        run: |
-          test "$CONFIRM" = "${MODE^^} $(sha256sum web.tar|cut -d' ' -f1)"
-          mkdir public && tar -xf web.tar -C public
-          jq -e --arg sha "$REV" '.commit==$sha' public/build-info.json
-          echo "$CONFIRM · $REV · $GITHUB_ACTOR" >> "$GITHUB_STEP_SUMMARY"
+          GATE: ${{ vars.PRODUCTION_APPROVAL_ENABLED }}
+        run: bash ops/frozen-promotion/prepare.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
-  publish:
+  deploy:
     needs: verify
-    if: github.run_attempt == 1 && github.actor == github.repository_owner && github.triggering_actor == github.actor
-    runs-on: ubuntu-latest
-    environment: github-pages
+    if: ${{ github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - name: Publish only approved frozen archive
+        id: deployment
+        uses: actions/deploy-pages@v4
