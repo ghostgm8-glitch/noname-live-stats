@@ -26,12 +26,21 @@ const server=http.createServer((req,res)=>{
  try{
   const c=await browser.newContext({viewport:{width:390,height:844},httpCredentials:{username:'owner',password:secret,origin:base},serviceWorkers:'block'});
   // No external network or real writes; use only the immutable public snapshot.
-  await c.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  await c.route('**/*',async r=>{
+   const request=r.request(),url=new URL(request.url());
+   if(url.origin!==base)return r.abort();
+   // This is an authorized CI client, not a deployed browser proxy.
+   // Supply the runner's Basic credential separately from the app's fetch policy.
+   const response=await fetch(url,{method:request.method(),headers:{authorization:auth},redirect:'error'});
+   const headers=Object.fromEntries(response.headers);
+   return r.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
+  });
   const page=await c.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(25000);
+  await page.clock.install({time:new Date(JSON.parse(fs.readFileSync(path.join(root,'public-v1.json'),'utf8')).generatedAt)});
   await page.goto(base+'/?tab=matches&season=autumn_2026',{waitUntil:'domcontentloaded'});
-  await page.locator('#backupNotice').waitFor();
+  try{await page.locator('#backupNotice').waitFor();}catch(e){console.error('UI state',await page.locator('#seasonStatus').innerText(),errors);await page.screenshot({path:path.join(out,'00-failure.png')});throw e;}
   const matches=JSON.parse(fs.readFileSync(path.join(root,'public-v1.json'),'utf8')).data.matches;
   const autumn=matches.filter(m=>m.season_id==='autumn_2026').length;
   assert.equal(autumn,11);
