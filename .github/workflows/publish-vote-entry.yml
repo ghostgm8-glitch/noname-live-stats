@@ -1,0 +1,58 @@
+name: Vote guest entry Web 3.9.0
+on:
+  push:
+    branches: [codex/vote-guest-entry-390]
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type VOTE ENTRY 3.9.0
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'noname-public-pages' || 'noname-vote-entry-test' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/codex/vote-guest-entry-390') || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' && inputs.confirmation == 'VOTE ENTRY 3.9.0') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/release-pwa.cjs --check
+          npm install --prefix /tmp/vote-entry-pw playwright@1.56.1
+          /tmp/vote-entry-pw/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/vote-entry-pw/node_modules node ops/vote-entry/test.cjs
+      - name: Verify frozen base, preserve downloads and current snapshot, overlay only vote UI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE: ${{ vars.PRODUCTION_APPROVAL_ENABLED }}
+          PAGE_CONFIRM: ${{ inputs.confirmation }}
+        run: bash ops/vote-entry/prepare.sh
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: public
+  deploy:
+    needs: verify
+    if: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.actor && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.PRODUCTION_APPROVAL_ENABLED == 'true' && inputs.confirmation == 'VOTE ENTRY 3.9.0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

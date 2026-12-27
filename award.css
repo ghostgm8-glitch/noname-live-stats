@@ -90,3 +90,6 @@ body:has(.pp){background:#0c0c0e;margin:0}body:has(.pp) main.app[hidden],body:ha
 .hc details.hc-card>summary>span>small{color:var(--metal)!important;font-size:11px!important}
 .hc details.hc-card>summary>span>strong{color:white!important}
 .ha-dialog .ha-close{position:static}
+
+/* Guest entry on the team vote page. */
+.pp .vote-auth{border-color:#645036}.pp .vote-auth p{line-height:1.55}.pp .vote-auth-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.pp .vote-auth-actions button{width:100%;font-size:14px;font-weight:700;min-height:44px}.pp .vote-auth-actions button:not(.red){border-color:#645036;color:#E6BD71}@media(max-width:370px){.pp .vote-auth-actions{grid-template-columns:1fr}}

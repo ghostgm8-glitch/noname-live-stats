@@ -8,7 +8,7 @@
  document.querySelector('main.app').hidden=true;
  document.body.append(root);
  document.title='Выбор команды · NoName LIVE STATS';
- const ui=TeamAward.mount(root,request,slug,()=>clubAccount.openLogin(),async url=>{
+ const ui=TeamAward.mount(root,request,slug,mode=>clubAccount.openLogin(mode),async url=>{
  if(navigator.share)await navigator.share({title:'NoName Players’ Player Award',url});
  else {await navigator.clipboard.writeText(url);alert('Ссылка скопирована')}
  });
