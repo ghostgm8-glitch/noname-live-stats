@@ -16,6 +16,8 @@ const names = ['hall.js','award.css','award.js','award-web.js','npr-engine.js', 
 const iconNames = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
   'icons/apple-touch-icon.png', 'icons/favicon.png'];
 const assetReferences = ['manifest.webmanifest', ...iconNames];
+// 3.9.0 vote-entry hotfix: old controlling workers must not serve old vote UI at the new shell's URLs.
+const assetVersion = name => version === '3.9.0' && ['award.js','award-web.js','award.css'].includes(name) ? version + '&r=vote-entry-1' : version;
 const assetPaths = new RegExp('"\\./(' + assetReferences.map(name => name.replaceAll('.', '\\.')).join('|') + ')(?:\\?v=[^"]+)?"', 'g');
 const versionAssets = data => data.replace(assetPaths, (_match, name) => '"./' + name + '?v=' + version + '"');
 const manifest = read('manifest.webmanifest').toString();
@@ -33,11 +35,11 @@ const policy=[
 const secured=html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/, '<meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 assert.ok(secured.includes('Content-Security-Policy'));
 const nextHTML = versionAssets(secured).replace(references,
-  (_tag, attribute, name) => attribute + '="./' + name + '?v=' + version + '" integrity="sha256-' + createHash('sha256').update(read(name)).digest('base64') + '"');
+  (_tag, attribute, name) => attribute + '="./' + name + '?v=' + assetVersion(name) + '" integrity="sha256-' + createHash('sha256').update(read(name)).digest('base64') + '"');
 const fingerprint = data => createHash('sha256').update(data).digest('hex');
 const integrity = Object.fromEntries([
   ['./index.html', fingerprint(nextHTML)],
-  ...names.map(name => ['./' + name + '?v=' + version, fingerprint(read(name))]),
+  ...names.map(name => ['./' + name + '?v=' + assetVersion(name), fingerprint(read(name))]),
   ['./manifest.webmanifest?v=' + version, fingerprint(nextManifest)],
   ...iconNames.map(name => ['./' + name + '?v=' + version, fingerprint(read(name))]),
 ]);

@@ -1,6 +1,14 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {readFileSync}=require('node:fs');
+// The old worker matches exact URLs. New vote assets must miss its old cache keys.
+const oldWorker=require('node:child_process').execFileSync('git',['show','0584d4214168bc14b51ab2d82b269a76ddc20198:sw.js'],{encoding:'utf8'});
+const keys=x=>JSON.parse(x.match(/^const INTEGRITY = (.*);$/m)[1]);
+for(const name of ['award.js','award-web.js','award.css']){
+ const previous='./'+name+'?v=3.9.0',next=previous+'&r=vote-entry-1';
+ assert(keys(oldWorker)[previous]);assert(!keys(oldWorker)[next]);assert(keys(readFileSync('sw.js','utf8'))[next]);
+ assert(readFileSync('index.html','utf8').includes(next));
+}
 (async()=>{
  const browser=await chromium.launch();
  try{
