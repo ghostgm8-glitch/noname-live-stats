@@ -1,0 +1,31 @@
+openapi: 3.0.0
+info:
+  title: NoName private Preview
+  version: 4.0.0
+paths:
+  /:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: PREVIEW_FUNCTION_ID
+        service_account_id: PREVIEW_INVOKER_ID
+        payload_format_version: '1.0'
+      responses:
+        default:
+          description: Owner login or protected Preview
+  /{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: PREVIEW_FUNCTION_ID
+        service_account_id: PREVIEW_INVOKER_ID
+        payload_format_version: '1.0'
+      responses:
+        default:
+          description: Protected Preview assets

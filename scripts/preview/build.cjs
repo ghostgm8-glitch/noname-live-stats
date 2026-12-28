@@ -19,11 +19,11 @@ function build(out,key){
    const f=url.split('?')[0].slice(2);
    assert(/^(?:icons\/)?[\w-]+\.(?:js|html|css|webmanifest|json|png)$/.test(f));
    if(f.startsWith('icons/'))continue;
-   put(f,replace(read(f)));
+   put(f,replace(read(f)).replaceAll(key,'preview-session'));
  }
  const get=f=>fs.readFileSync(path.join(out,f),'utf8');
  const manifest=JSON.parse(get('manifest.webmanifest'));
- Object.assign(manifest,{name:'NoName PREVIEW',short_name:'PREVIEW',id:'/preview',description:'Закрытая версия NoName'});
+ Object.assign(manifest,{name:'NoName PREVIEW',short_name:'PREVIEW',id:'/preview',start_url:'/?preview=1',scope:'/',theme_color:'#E6BD71',description:'Закрытая версия NoName'});
  put('manifest.webmanifest',JSON.stringify(manifest,null,2));
  fs.mkdirSync(path.join(out,'icons'));
  for(const f of ['noname-mark.png','notification-badge.png'])fs.copyFileSync(path.join(root,'icons',f),path.join(out,'icons',f));
@@ -36,10 +36,22 @@ function build(out,key){
  const start=html.indexOf('const historicalEdition = (');const end=html.indexOf('const periodDB=',start);
  assert(start>0&&end>start);
  html=html.slice(0,start)+'const historicalEdition={seasons:[],data:{matches:[]}};\n'+html.slice(end);
- html=html.replace('Red &amp; Black Edition','PREVIEW · 3.9.0');
- assert(html.includes('PREVIEW · 3.9.0'));
+ html=html.replace('Red &amp; Black Edition','PREVIEW · 4.0.0');
+ assert(html.includes('PREVIEW · 4.0.0'));
  html=html.replace("const backupKey='noname.public.v1';","const backupKey='noname.preview.v1';");
+ html=html.replace(/async function readBackup\(preferred\)[\s\S]*?const retryButton=/,'async function readBackup(){return null}\nconst retryButton=')
+ .replaceAll('noname.viewer.','noname.preview.viewer.').replace(/<title>.*?<\/title>/,'<title>NoName PREVIEW</title>')
+ .replaceAll("'https://"+ref+".supabase.co'", "location.origin+'/_data'");
+ assert(!html.includes('public-v1.json'));
  put('index.html',html);
+ const history=JSON.parse(get('releases.json'));
+ assert(!history.some(r=>r.version==='4.0.0'));
+ history.unshift({version:'4.0.0',title:'Preview Infrastructure & Release Management Completion',published:null,summary:'Закрытая тестовая версия Web и PWA.'});
+ put('releases.json',JSON.stringify(history));
+ put('network.js',get('network.js')
+ .replace("'https://"+ref+".supabase.co'","location.origin+'/_data'")
+ .replace("'https://functions.yandexcloud.net/"+gateway+"'","location.origin+'/_gateway'")
+ .replaceAll("credentials:'omit'","credentials:'same-origin'"));
  // Account status comes from the gateway on each page load. No access to player sessions.
  put('personal-center.js',get('personal-center.js').replace('nonameadmin://','nonamepreview://')
  .replace(/header.append\(make\('h2','Гостевой режим'[\s\S]*?header.append\(links\);/,"header.append(make('h2','Просмотр Preview'),make('p','Только опубликованные тестовые данные.'));")
@@ -83,13 +95,13 @@ self.addEventListener('fetch',event=>{if(new URL(event.request.url).origin===sel
 `;
  assert(worker.includes('async function installShell()')&&worker.includes('return entries.length;'));
  put('sw.js',worker);
- put('scripts/release-pwa.cjs',replace(read('scripts/release-pwa.cjs')));
+ put('scripts/release-pwa.cjs',replace(read('scripts/release-pwa.cjs')).replace('https://'+ref+'.supabase.co https://functions.yandexcloud.net/'+gateway,''));
  const release=path.join(out,'scripts/release-pwa.cjs');
- exec(process.execPath,[release,'3.9.0','--rebuild']);
+ exec(process.execPath,[release,'4.0.0','--rebuild']);
  exec(process.execPath,[release,'--check']);fs.unlinkSync(release);fs.rmdirSync(path.dirname(release));
  for(const f of fs.readdirSync(out)){
    if(f==='icons')continue;
-   assert(!/odswnpydcbkqveqyulbi|d4evqqehmqkulibcirir|sb_publishable_-eNnjcWWTKX|https:\/\/noname-stats\.ru|nonameadmin:|sb_secret_|s3\.regru\.cloud/.test(get(f)),f);
+   assert(!get(f).includes(ref)&&!get(f).includes(gateway)&&!get(f).includes(key)&&!/odswnpydcbkqveqyulbi|d4evqqehmqkulibcirir|sb_publishable_-eNnjcWWTKX|https:\/\/noname-stats\.ru|nonameadmin:|sb_secret_|s3\.regru\.cloud/.test(get(f)),f);
  }
 }
 module.exports={build};

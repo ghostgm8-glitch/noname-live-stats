@@ -1,0 +1,30 @@
+name: Private Web Preview verification
+on:
+  push:
+    branches: [codex/preview-infrastructure-400]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/codex/preview-infrastructure-400'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          node scripts/preview/test.cjs
+          node scripts/preview/package.cjs "$RUNNER_TEMP/preview"
+          node scripts/preview/test-function.cjs "$RUNNER_TEMP/preview"
+          cd "$RUNNER_TEMP/preview"
+          find . -type f -exec touch -t 202001010000 {} +
+          find . -type f | LC_ALL=C sort | zip -X -q ../preview.zip -@
+          test "$(stat -c %s ../preview.zip)" -lt 3300000
+          sha256sum ../preview.zip >> "$GITHUB_STEP_SUMMARY"
