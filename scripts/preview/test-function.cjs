@@ -24,6 +24,10 @@ const content=r=>Buffer.from(r.body,'base64').toString();
 (async()=>{
  for(const route of ['/','/_role','/_data/rest/v1/seasons','/sw.js','/manifest.webmanifest','/icons/icon-192.png'])assert.equal((await send(route)).statusCode,401);
  assert.equal((await send('/','GET',{requestContext:{}})).statusCode,403);
+ const proxy={version:'1.0',requestContext:{apiGateway:{},requestId:'fixture'},headers:{Host:host}};
+ assert.equal((await send('/','GET',proxy)).statusCode,401);
+ for(const x of [{headers:{Host:'other.invalid'}},{headers:{Host:host,'X-Forwarded-Proto':'http'}},{version:'0.1'},{requestContext:{}},{requestContext:{apiGateway:{}}}])
+  assert.equal((await send('/','GET',{...proxy,...x})).statusCode,403);
  const login=await send('/_login','POST');assert.equal(login.statusCode,303);
  cookie=login.headers['Set-Cookie'].split(';')[0];
  const page=await send('/');assert.equal(page.statusCode,200);assert.match(content(page),/PREVIEW · 4.0.0/);

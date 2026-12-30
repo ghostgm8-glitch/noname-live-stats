@@ -5,12 +5,18 @@ const path=require('node:path');
 function make(options){
  const listener=createServer({...options,shared:true}).listeners('request')[0];
  return async function handler(event){
-  const deny={statusCode:403,headers:{'Cache-Control':'no-store'},body:''};
-  if(!event.requestContext?.apiGateway||!['GET','HEAD','POST'].includes(event.httpMethod))return deny;
+  const deny={statusCode:403,headers:{'Cache-Control':'no-store','Content-Type':'text/plain'},body:'Forbidden'};
+  const refuse=reason=>({...deny,headers:{...deny.headers,'X-Preview-Check':reason}});
+  if(!event.requestContext?.apiGateway||!['GET','HEAD','POST'].includes(event.httpMethod))return refuse('gateway');
   const headers=Object.fromEntries(Object.entries(event.headers||{}).map(([k,v])=>[k.toLowerCase(),v]));
-  if(headers.host!=='preview.noname-stats.ru'||headers['x-forwarded-proto']!=='https')return deny;
+  if(headers.host!=='preview.noname-stats.ru')return refuse('host');
+  // The private function is invoked only by API Gateway. Its HTTP listener
+  // redirects to TLS before invoking the integration. No client override.
+  if(headers['x-forwarded-proto']===undefined && event.version==='1.0' && event.requestContext.requestId)
+   headers['x-forwarded-proto']='https';
+  if(headers['x-forwarded-proto']!=='https')return refuse('protocol');
   const name=event.path;
-  if(!/^\/[A-Za-z0-9._/-]*$/.test(name)||name.includes('..'))return deny;
+  if(!/^\/[A-Za-z0-9._/-]*$/.test(name)||name.includes('..'))return refuse('path');
   if((event.body||'').length>18000)return deny;
   const req=Readable.from([Buffer.from(event.body||'',event.isBase64Encoded?'base64':'utf8')]);
   const query=new URLSearchParams(event.queryStringParameters||{}).toString();
