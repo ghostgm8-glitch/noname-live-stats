@@ -14,6 +14,7 @@ const mock=async(url,o)=>{
  return Response.json(sessions.has(sid));
 };
 const root=path.resolve(process.argv[2]);
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'test-closed.cjs'),path.join(root,'bundle')],{stdio:'inherit'});
 const cold=()=>require(root+'/function.cjs').make({key:'sb_publishable_fixture',owner,bundle:root+'/bundle',request:mock});
 let cookie='';
 async function send(route,method='GET',extra={}){
