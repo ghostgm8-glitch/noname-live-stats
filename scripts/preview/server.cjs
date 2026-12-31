@@ -34,7 +34,7 @@ function createServer({key,owner,request=fetch,bundle,shared=false}){
  return http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Referrer-Policy','same-origin');
   res.setHeader('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'");
   res.setHeader('X-Robots-Tag','noindex');
   const end=(status,body='',type='text/plain')=>{res.writeHead(status,{'Content-Type':type});res.end(body)};

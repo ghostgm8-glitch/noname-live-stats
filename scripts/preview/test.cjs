@@ -19,6 +19,8 @@ function send(url,method='GET',cookie='',origin='https://'+host){
 }
 async function test(){
  for(const route of ['/','/index.html','/sw.js','/manifest.webmanifest','/icons/icon-192.png','/hall.js?v=3.9.0','/_role'])assert.equal((await send(route)).status,401);
+ assert.equal((await send('/')).headers['referrer-policy'],'same-origin');
+ assert.equal((await send('/_login','POST','','null')).status,403);
  const login=()=>send('/_login','POST');
  assert.equal((await send('/_login','POST','','https://example.invalid')).status,403);
  assert.equal((await login()).status,403);
