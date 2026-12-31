@@ -28,6 +28,22 @@ const content=r=>Buffer.from(r.body,'base64').toString();
  assert.equal((await send('/','GET',proxy)).statusCode,401);
  for(const x of [{headers:{Host:'other.invalid'}},{headers:{Host:host,'X-Forwarded-Proto':'http'}},{version:'0.1'},{resource:'/{path+}'},{requestContext:{...proxy.requestContext,httpMethod:'POST'}},{requestContext:{...proxy.requestContext,requestId:''}},{requestContext:{...proxy.requestContext,requestTimeEpoch:null}},{requestContext:{}},{requestContext:{apiGateway:{}}}])
   assert.equal((await send('/','GET',{...proxy,...x})).statusCode,403);
+ for(const path of ['/install/index.html','/install/sw.js','/install/favicon.png','/install/other.png','/install/manifest.webmanifest.bak','/install/_role'])
+  assert.equal((await send(path)).statusCode,401);
+ const manifest=await send('/install/manifest.webmanifest');
+ assert.equal(manifest.statusCode,200);
+ assert.equal(manifest.headers['Content-Type'],'application/manifest+json');
+ assert(!manifest.headers['Set-Cookie']);
+ const meta=JSON.parse(content(manifest));
+ assert.equal(meta.id,'/preview');assert.equal(meta.start_url,'/?preview=1');
+ assert.equal(new Set(meta.icons.map(i=>i.src)).size,3);
+ for(const icon of meta.icons){
+  const res=await send(icon.src);assert.equal(res.statusCode,200);
+  assert.equal(res.headers['Content-Type'],'image/png');
+  const png=Buffer.from(res.body,'base64');
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);
+  assert.equal((await send(icon.src,'POST')).statusCode,403);
+ }
  const login=await send('/_login','POST');assert.equal(login.statusCode,303);
  cookie=login.headers['Set-Cookie'].split(';')[0];
  const page=await send('/');assert.equal(page.statusCode,200);assert.match(content(page),/PREVIEW · 4.0.0/);
@@ -35,13 +51,7 @@ const content=r=>Buffer.from(r.body,'base64').toString();
  assert.equal((await send('/_data/rest/v1/app_admins','GET',{queryStringParameters:{select:'*'}})).statusCode,403);
  assert.equal((await send('/server.cjs')).statusCode,404);
  assert.equal(JSON.parse(content(await send('/manifest.webmanifest'))).id,'/preview');
- const icons=JSON.parse(content(await send('/manifest.webmanifest'))).icons;
- assert.equal(icons.length,3);
- for(const icon of icons){
-  assert(icon.src.startsWith('data:image/png;base64,'));
-  const png=Buffer.from(icon.src.split(',')[1],'base64');
-  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);
- }
+ assert.match(content(page),/rel="manifest" href="\/install\/manifest.webmanifest"/);
  assert.equal((await send('/_logout','POST')).statusCode,204);
  assert.equal((await send('/sw.js')).statusCode,401);
  console.log('Gateway v1 fixtures: access, cold start, allowlist, logout OK');

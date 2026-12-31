@@ -32,16 +32,15 @@ function build(out,key){
    assert(size>0);
    exec('convert',[file,'-fill','#E6BD71','-draw','polygon '+[[.48,.75],[.75,.48],[.75,.60],[.60,.75]].map(pt=>pt.map(n=>Math.round(n*size)).join(',')).join(' '),'-strip',path.join(out,'icons',f)]);
  }
- // The installer can fetch icons outside the session. Keep all PNGs private.
+ // The installation metadata is independent of the protected app shell.
  for(const icon of manifest.icons){
    const file=icon.src.split('?')[0];
    assert(/^\.\/icons\/icon-(192|512|512-maskable)\.png$/.test(file));
-   icon.src='data:image/png;base64,'+fs.readFileSync(path.join(out,file)).toString('base64');
+   icon.src='/install/'+file.split('/').pop();
  }
  put('manifest.webmanifest',JSON.stringify(manifest,null,2));
- // The browser fetches manifests without cookies unless explicitly opted in.
- let html=get('index.html').replace('<link rel="manifest" href="./manifest.webmanifest','<link rel="manifest" crossorigin="use-credentials" href="./manifest.webmanifest');
- assert(html.includes('<link rel="manifest" crossorigin="use-credentials" href="./manifest.webmanifest'));
+ let html=get('index.html').replace(/<link rel="manifest" href="[^"]+">/,'<link rel="manifest" href="/install/manifest.webmanifest">');
+ assert(html.includes('<link rel="manifest" href="/install/manifest.webmanifest">'));
  const start=html.indexOf('const historicalEdition = (');const end=html.indexOf('const periodDB=',start);
  assert(start>0&&end>start);
  html=html.slice(0,start)+'const historicalEdition={seasons:[],data:{matches:[]}};\n'+html.slice(end);

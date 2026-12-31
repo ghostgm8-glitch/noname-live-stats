@@ -20,6 +20,20 @@ function createServer({key,owner,request=fetch,bundle,shared=false}){
    if(mime)assets.set('/'+name,{mime,bytes:fs.readFileSync(path.join(out,name))});
   }
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
+ // Only installation metadata and three branded PNGs may be fetched without a session.
+ const installFiles=new Map();
+ for(const file of ['icon-192.png','icon-512.png','icon-512-maskable.png']){
+  const icon=assets.get('/icons/'+file);
+  if(!icon||icon.mime!=='image/png')throw Error('Missing Preview icon');
+  installFiles.set('/install/'+file,icon);
+ }
+ const meta=JSON.parse(assets.get('/manifest.webmanifest').bytes);
+ if(meta.id!=='/preview'||meta.name!=='NoName PREVIEW'||meta.start_url!=='/?preview=1'||
+    meta.icons.length!==3||!meta.icons.every(i=>installFiles.has(i.src)))throw Error('Unexpected Preview manifest');
+ const safe={id:meta.id,name:meta.name,short_name:'PREVIEW',start_url:meta.start_url,scope:'/',display:'standalone',
+  lang:'ru',theme_color:'#E6BD71',background_color:'#0C0C0E',
+  icons:meta.icons.map(({src})=>({src,type:'image/png',sizes:src.includes('192')?'192x192':'512x512',purpose:src.includes('maskable')?'maskable':'any'}))};
+ installFiles.set('/install/manifest.webmanifest',{mime:'application/manifest+json',bytes:Buffer.from(JSON.stringify(safe))});
  const sessions=new Map(),attempts=[];
  const cookie=(id,age)=>'__Host-preview='+id+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age;
  async function api(endpoint,body,token){
@@ -75,6 +89,8 @@ function createServer({key,owner,request=fetch,bundle,shared=false}){
     res.setHeader('Set-Cookie',cookie(id,900));res.setHeader('Location','/');return end(303);
    }
    if(!['GET','HEAD'].includes(req.method))return end(405);
+   const install=installFiles.get(name);
+   if(install)return end(200,install.bytes,install.mime);
    const page=name==='/'||name==='/index.html';
    const session=sessions.get(sid);
    if(session&&(page||name==='/_role'||now-session.checked>10000)){
