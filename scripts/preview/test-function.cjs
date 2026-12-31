@@ -35,6 +35,13 @@ const content=r=>Buffer.from(r.body,'base64').toString();
  assert.equal((await send('/_data/rest/v1/app_admins','GET',{queryStringParameters:{select:'*'}})).statusCode,403);
  assert.equal((await send('/server.cjs')).statusCode,404);
  assert.equal(JSON.parse(content(await send('/manifest.webmanifest'))).id,'/preview');
+ const icons=JSON.parse(content(await send('/manifest.webmanifest'))).icons;
+ assert.equal(icons.length,3);
+ for(const icon of icons){
+  assert(icon.src.startsWith('data:image/png;base64,'));
+  const png=Buffer.from(icon.src.split(',')[1],'base64');
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);
+ }
  assert.equal((await send('/_logout','POST')).statusCode,204);
  assert.equal((await send('/sw.js')).statusCode,401);
  console.log('Gateway v1 fixtures: access, cold start, allowlist, logout OK');

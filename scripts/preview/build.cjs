@@ -24,7 +24,7 @@ function build(out,key){
  const get=f=>fs.readFileSync(path.join(out,f),'utf8');
  const manifest=JSON.parse(get('manifest.webmanifest'));
  Object.assign(manifest,{name:'NoName PREVIEW',short_name:'PREVIEW',id:'/preview',start_url:'/?preview=1',scope:'/',theme_color:'#E6BD71',description:'Закрытая версия NoName'});
- put('manifest.webmanifest',JSON.stringify(manifest,null,2));
+
  fs.mkdirSync(path.join(out,'icons'));
  for(const f of ['noname-mark.png','notification-badge.png'])fs.copyFileSync(path.join(root,'icons',f),path.join(out,'icons',f));
  for(const f of ['icon-192.png','icon-512.png','icon-512-maskable.png','apple-touch-icon.png','favicon.png']){
@@ -32,6 +32,13 @@ function build(out,key){
    assert(size>0);
    exec('convert',[file,'-fill','#E6BD71','-draw','polygon '+[[.48,.75],[.75,.48],[.75,.60],[.60,.75]].map(pt=>pt.map(n=>Math.round(n*size)).join(',')).join(' '),'-strip',path.join(out,'icons',f)]);
  }
+ // The installer can fetch icons outside the session. Keep all PNGs private.
+ for(const icon of manifest.icons){
+   const file=icon.src.split('?')[0];
+   assert(/^\.\/icons\/icon-(192|512|512-maskable)\.png$/.test(file));
+   icon.src='data:image/png;base64,'+fs.readFileSync(path.join(out,file)).toString('base64');
+ }
+ put('manifest.webmanifest',JSON.stringify(manifest,null,2));
  // The browser fetches manifests without cookies unless explicitly opted in.
  let html=get('index.html').replace('<link rel="manifest" href="./manifest.webmanifest','<link rel="manifest" crossorigin="use-credentials" href="./manifest.webmanifest');
  assert(html.includes('<link rel="manifest" crossorigin="use-credentials" href="./manifest.webmanifest'));
