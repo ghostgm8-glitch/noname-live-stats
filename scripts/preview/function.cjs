@@ -7,12 +7,16 @@ function make(options){
  return async function handler(event){
   const deny={statusCode:403,headers:{'Cache-Control':'no-store','Content-Type':'text/plain'},body:'Forbidden'};
   const refuse=reason=>({...deny,headers:{...deny.headers,'X-Preview-Check':reason}});
-  if(!event.requestContext?.apiGateway||!['GET','HEAD','POST'].includes(event.httpMethod))return refuse('gateway');
+  // Yandex omits apiGateway for ordinary REST requests without extra context.
+  // IAM limits invocation to the Preview gateway. Validate both configured routes.
+  const ctx=event.requestContext;
+  if(event.version!=='1.0'||!ctx?.requestId||!ctx.requestTimeEpoch||ctx.httpMethod!==event.httpMethod||
+     !['GET','HEAD','POST'].includes(event.httpMethod)||event.resource!==(event.path==='/'?'/':'/{path+}'))return refuse('gateway');
   const headers=Object.fromEntries(Object.entries(event.headers||{}).map(([k,v])=>[k.toLowerCase(),v]));
   if(headers.host!=='preview.noname-stats.ru')return refuse('host');
   // The private function is invoked only by API Gateway. Its HTTP listener
   // redirects to TLS before invoking the integration. No client override.
-  if(headers['x-forwarded-proto']===undefined && event.version==='1.0' && event.requestContext.requestId)
+  if(headers['x-forwarded-proto']===undefined)
    headers['x-forwarded-proto']='https';
   if(headers['x-forwarded-proto']!=='https')return refuse('protocol');
   const name=event.path;

@@ -18,15 +18,15 @@ require('node:child_process').execFileSync(process.execPath,[path.join(__dirname
 const cold=()=>require(root+'/function.cjs').make({key:'sb_publishable_fixture',owner,bundle:root+'/bundle',request:mock});
 let cookie='';
 async function send(route,method='GET',extra={}){
- return cold()({httpMethod:method,path:route,requestContext:{apiGateway:{}},headers:{Host:host,Origin:'https://'+host,Cookie:cookie,'X-Forwarded-Proto':'https','Content-Type':'application/x-www-form-urlencoded'},body:method==='POST'?'email=owner%40example.invalid&password=test':'',...extra});
+ return cold()({version:'1.0',resource:route==='/'?'/':'/{path+}',httpMethod:method,path:route,requestContext:{requestId:'fixture',requestTimeEpoch:123,httpMethod:method},headers:{Host:host,Origin:'https://'+host,Cookie:cookie,'X-Forwarded-Proto':'https','Content-Type':'application/x-www-form-urlencoded'},body:method==='POST'?'email=owner%40example.invalid&password=test':'',...extra});
 }
 const content=r=>Buffer.from(r.body,'base64').toString();
 (async()=>{
  for(const route of ['/','/_role','/_data/rest/v1/seasons','/sw.js','/manifest.webmanifest','/icons/icon-192.png'])assert.equal((await send(route)).statusCode,401);
  assert.equal((await send('/','GET',{requestContext:{}})).statusCode,403);
- const proxy={version:'1.0',requestContext:{apiGateway:{},requestId:'fixture'},headers:{Host:host}};
+ const proxy={version:'1.0',requestContext:{requestId:'fixture',requestTimeEpoch:123,httpMethod:'GET'},headers:{Host:host}};
  assert.equal((await send('/','GET',proxy)).statusCode,401);
- for(const x of [{headers:{Host:'other.invalid'}},{headers:{Host:host,'X-Forwarded-Proto':'http'}},{version:'0.1'},{requestContext:{}},{requestContext:{apiGateway:{}}}])
+ for(const x of [{headers:{Host:'other.invalid'}},{headers:{Host:host,'X-Forwarded-Proto':'http'}},{version:'0.1'},{resource:'/{path+}'},{requestContext:{...proxy.requestContext,httpMethod:'POST'}},{requestContext:{...proxy.requestContext,requestId:''}},{requestContext:{...proxy.requestContext,requestTimeEpoch:null}},{requestContext:{}},{requestContext:{apiGateway:{}}}])
   assert.equal((await send('/','GET',{...proxy,...x})).statusCode,403);
  const login=await send('/_login','POST');assert.equal(login.statusCode,303);
  cookie=login.headers['Set-Cookie'].split(';')[0];

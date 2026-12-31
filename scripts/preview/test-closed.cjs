@@ -7,7 +7,7 @@ const api=require('./function.cjs').make({
 });
 const request=async url=>{
  const u=new URL(url);
- const r=await api({path:u.pathname,headers:{Host:u.host,'X-Forwarded-Proto':'https'},requestContext:{apiGateway:{}},httpMethod:'GET',queryStringParameters:Object.fromEntries(u.searchParams)});
+ const r=await api({path:u.pathname,headers:{Host:u.host,'X-Forwarded-Proto':'https'},version:'1.0',resource:u.pathname==='/'?'/':'/{path+}',requestContext:{requestId:'fixture',requestTimeEpoch:123,httpMethod:'GET'},httpMethod:'GET',queryStringParameters:Object.fromEntries(u.searchParams)});
  return new Response(Buffer.from(r.body,'base64'),{status:r.statusCode,headers:r.headers});
 };
 (async()=>{
